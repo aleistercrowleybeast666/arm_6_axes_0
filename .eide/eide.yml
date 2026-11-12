@@ -133,3 +133,199 @@ targets:
         interface: cmsis-dap
         target: stm32f4x
     uploader: OpenOCD
+  SingleMotor_CRC0:
+    cppPreprocessAttrs:
+      defineList:
+        - USE_HAL_DRIVER
+        - STM32F407xx
+        - ARM_ENABLE_DGUS_HMI=1
+        - ARM_DGUS_CRC=0
+        - ARM_SINGLE_AXIS_MODE=1
+        - ARM_ENABLE_MOTOR_OUTPUT=1
+        - ARM_NO_MOTOR_BRINGUP=0
+        - ARM_EXPERIMENTAL_CASCADE_PID=0
+      incList:
+        - App
+        - BSP
+        - Motor
+        - RobotMath
+        - RobotMotion
+        - Teach
+        - Task
+        - Safety
+        - Drivers/CyberGear
+        - Core/Inc
+        - Drivers/STM32F4xx_HAL_Driver/Inc
+        - Drivers/STM32F4xx_HAL_Driver/Inc/Legacy
+        - Drivers/CMSIS/Include
+        - Drivers/CMSIS/Device/ST/STM32F4xx/Include
+        - Middlewares/Third_Party/FreeRTOS/Source/include
+        - Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM4F
+        - Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS
+        - build/generated
+        - Track
+        - Storage
+        - Sensors
+        - UI
+        - Debug
+        - Motor/Backends
+        - FATFS/Target
+        - FATFS/App
+        - Middlewares/Third_Party/FatFs/src
+      libList: []
+    excludeList:
+      - Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_i2c.c
+      - Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_i2c_ex.c
+      - Core/Src/sysmem.c
+      - Core/Src/syscalls.c
+    settings:
+      debugger: cortex-debug
+    toolchain: GCC
+    toolchainConfigMap:
+      GCC:
+        archExtensions: ""
+        cpuType: Cortex-M4
+        floatingPointHardware: single
+        options:
+          version: 5
+          afterBuildTasks: []
+          asm-compiler:
+            ASM_FLAGS: ""
+          beforeBuildTasks:
+            - name: Version metadata
+              abortAfterFailed: true
+              command: python tools/version_header.py
+          c/cpp-compiler:
+            CXX_FLAGS: ""
+            C_FLAGS: -Wall -Wextra -Werror
+            language-c: c11
+            language-cpp: c++11
+            one-elf-section-per-data: true
+            one-elf-section-per-function: true
+            optimization: level-debug
+            warnings: all-warnings
+          global:
+            $float-abi-type: hard
+            arm-thumb-mode: thumb
+            misc-control: ""
+            not-use-syscalls: true
+            output-debug-info: enable
+            use-newlib-nano: true
+          linker:
+            $outputTaskExcludes: []
+            $toolName: auto
+            LD_FLAGS: -Wl,--undefined=RobotIK_Solve,--undefined=RobotFK_Solve,--undefined=RobotJacobian_Compute,--undefined=Version_GetInfo,--print-memory-usage
+            LIB_FLAGS: -lc -lm -lnosys
+            output-format: elf
+            remove-unused-input-sections: true
+            use-float-printf: false
+        scatterFilePath: STM32F407XX_FLASH.ld
+        storageLayout:
+          RAM: []
+          ROM: []
+        useCustomScatterFile: true
+    uploadConfigMap:
+      OpenOCD:
+        baseAddr: "0x08000000"
+        bin: ""
+        interface: cmsis-dap
+        target: stm32f4x
+    uploader: OpenOCD
+  SingleMotor_CRC1:
+    cppPreprocessAttrs:
+      defineList:
+        - USE_HAL_DRIVER
+        - STM32F407xx
+        - ARM_ENABLE_DGUS_HMI=1
+        - ARM_DGUS_CRC=1
+        - ARM_SINGLE_AXIS_MODE=1
+        - ARM_ENABLE_MOTOR_OUTPUT=1
+        - ARM_NO_MOTOR_BRINGUP=0
+        - ARM_EXPERIMENTAL_CASCADE_PID=0
+      incList:
+        - App
+        - BSP
+        - Motor
+        - RobotMath
+        - RobotMotion
+        - Teach
+        - Task
+        - Safety
+        - Drivers/CyberGear
+        - Core/Inc
+        - Drivers/STM32F4xx_HAL_Driver/Inc
+        - Drivers/STM32F4xx_HAL_Driver/Inc/Legacy
+        - Drivers/CMSIS/Include
+        - Drivers/CMSIS/Device/ST/STM32F4xx/Include
+        - Middlewares/Third_Party/FreeRTOS/Source/include
+        - Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM4F
+        - Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS
+        - build/generated
+        - Track
+        - Storage
+        - Sensors
+        - UI
+        - Debug
+        - Motor/Backends
+        - FATFS/Target
+        - FATFS/App
+        - Middlewares/Third_Party/FatFs/src
+      libList: []
+    excludeList:
+      - Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_i2c.c
+      - Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_i2c_ex.c
+      - Core/Src/sysmem.c
+      - Core/Src/syscalls.c
+    settings:
+      debugger: cortex-debug
+    toolchain: GCC
+    toolchainConfigMap:
+      GCC:
+        archExtensions: ""
+        cpuType: Cortex-M4
+        floatingPointHardware: single
+        options:
+          version: 5
+          afterBuildTasks: []
+          asm-compiler:
+            ASM_FLAGS: ""
+          beforeBuildTasks:
+            - name: Version metadata
+              abortAfterFailed: true
+              command: python tools/version_header.py
+          c/cpp-compiler:
+            CXX_FLAGS: ""
+            C_FLAGS: -Wall -Wextra -Werror
+            language-c: c11
+            language-cpp: c++11
+            one-elf-section-per-data: true
+            one-elf-section-per-function: true
+            optimization: level-debug
+            warnings: all-warnings
+          global:
+            $float-abi-type: hard
+            arm-thumb-mode: thumb
+            misc-control: ""
+            not-use-syscalls: true
+            output-debug-info: enable
+            use-newlib-nano: true
+          linker:
+            $outputTaskExcludes: []
+            $toolName: auto
+            LD_FLAGS: -Wl,--undefined=RobotIK_Solve,--undefined=RobotFK_Solve,--undefined=RobotJacobian_Compute,--undefined=Version_GetInfo,--print-memory-usage
+            LIB_FLAGS: -lc -lm -lnosys
+            output-format: elf
+            remove-unused-input-sections: true
+            use-float-printf: false
+        scatterFilePath: STM32F407XX_FLASH.ld
+        storageLayout:
+          RAM: []
+          ROM: []
+        useCustomScatterFile: true
+    uploadConfigMap:
+      OpenOCD:
+        baseAddr: "0x08000000"
+        bin: ""
+        interface: cmsis-dap
+        target: stm32f4x
+    uploader: OpenOCD

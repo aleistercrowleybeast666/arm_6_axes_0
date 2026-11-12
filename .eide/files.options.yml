@@ -5,3 +5,13 @@ options:
       'Drivers/STM32F4xx_HAL_Driver/**/*.c': '-Wno-unused-parameter'
       'Middlewares/**/*.c': '-Wno-unused-parameter'
     virtualPathFiles: {}
+  SingleMotor_CRC0:
+    files:
+      'Drivers/STM32F4xx_HAL_Driver/**/*.c': '-Wno-unused-parameter'
+      'Middlewares/**/*.c': '-Wno-unused-parameter'
+    virtualPathFiles: {}
+  SingleMotor_CRC1:
+    files:
+      'Drivers/STM32F4xx_HAL_Driver/**/*.c': '-Wno-unused-parameter'
+      'Middlewares/**/*.c': '-Wno-unused-parameter'
+    virtualPathFiles: {}
