@@ -53,6 +53,7 @@ static void UiTask(void *argument)
     (void)HmiUart_Init(); /* Optional UI failure never changes robot readiness or motor output gates. */
     static HmiGui gui;
     HmiGui_Init(&gui);
+    hmi.secure.local_navigation=true;gui.local_navigation=true;
     bool hmi_had_link = false;
 #endif
     uint32_t revision = 0;
@@ -124,6 +125,9 @@ static void UiTask(void *argument)
         if (HmiUart_IdleTime(&idle_cutoff))
             (void)HmiDgus_PollRxTimeout(&hmi, idle_cutoff); /* No next byte/GUI session required. */
 #endif
+#if ARM_ENABLE_DGUS_HMI
+        HmiGui_ObserveNavigation(&gui,&hmi,&ui,&a);
+#endif
         UiEvent event = UI_EVENT_NONE; /* Only validated DGUS input can create an event. */
         AppCommand cmd;
         bool hmi_stop = false;
@@ -192,6 +196,8 @@ static void UiTask(void *argument)
         }
         hmi_had_link = hmi.gui_connected;
         (void)HmiGui_Publish(&gui, &hmi, &ui, &a, &s, now, HmiUart_Write, NULL);
+        HmiCascade_Link(&hmi,gui.page==10U||gui.page==11U);
+        HmiSingle_Poll(&hmi,gui.page==HMI_SINGLE_PAGE,now,HmiUart_Write,NULL);
 #endif
         vTaskDelay(pdMS_TO_TICKS(10));
     }

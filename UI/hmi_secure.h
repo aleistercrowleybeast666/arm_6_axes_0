@@ -3,6 +3,7 @@
 #include "robot_math_types.h"
 #include "dgus_protocol.h"
 #define HMI_SECURE_VERSION 0x0301U
+#define HMI_SECURE_VP_LINK_COUNT 0x5900U /* Informational: changes only after a fresh matched round trip. */
 #define HMI_SECURE_VP_PAGE_NOW 0x0014U
 #define HMI_SECURE_VP_PAGE_SET 0x0084U
 #define HMI_SECURE_VP_TOUCH_SIM 0x00D4U
@@ -17,11 +18,11 @@
 #define HMI_SECURE_VP_REPLY 0x5720U
 #define HMI_SECURE_VP_GUARD 0x5730U
 #define HMI_SECURE_WORDS 12U
-#define HMI_SECURE_CONTEXT_BYTES 512U
+#define HMI_SECURE_CONTEXT_BYTES 640U
 #define HMI_SECURE_CACHE 8U
 #define HMI_SECURE_PRESS 0x8000U
 #define HMI_SECURE_QUERY 0x4000U
-#define HMI_SECURE_ACTIONS 30U
+#define HMI_SECURE_ACTIONS 32U
 #define HMI_SECURE_PROBE_MS 250U
 #define HMI_SECURE_READ_TIMEOUT_MS 100U
 /* Firmware supplies hardware entropy; deterministic sources are host fixtures only. */
@@ -66,6 +67,11 @@ typedef struct {
     bool commit_written, publication_ready;
     bool page_sent, page_pending, page_verified;
     bool page_seed_written, page_seed_verified, page_triggered, page_proof_read_sent;
+    uint16_t link_count, link_count_written;
+    bool link_count_dirty;
+    bool local_navigation, observed_page_valid, navigation_changed;
+    uint16_t observed_page, requested_picture;
+    uint32_t navigation_poll_ms;
     uint16_t picture;
     uint32_t page_sent_ms, page_proof_read_ms, page_seed_started_ms;
 } HmiSecure;

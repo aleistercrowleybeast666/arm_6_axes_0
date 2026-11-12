@@ -5,8 +5,8 @@
 _Static_assert(sizeof(float) == 4 && FLT_RADIX == 2 && FLT_MANT_DIG == 24, "Requires IEEE binary32");
 bool CyberGear_IsValidId(uint8_t id)
 {
-    return id > 0 && id < 0x7FU;
-} /* restricted commissioning subset */
+    return id <= 0x7FU;
+} /* Manual CAN_ID domain 0..127; host must differ from selected motor. */
 float CyberGear_GetPositionRange(CyberGearProfile p)
 {
     return p == CG_PROFILE_MANUAL_4PI ? 4.0f * ROBOT_PI : (p == CG_PROFILE_LEGACY_12_5 ? 12.5f : NAN);

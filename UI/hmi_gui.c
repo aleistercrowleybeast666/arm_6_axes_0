@@ -1,6 +1,8 @@
+#include "robot_hw_config.h"
 #include "hmi_gui.h"
 #include "text_format.h"
 #include <string.h>
+#include <math.h>
 #define BIT(n) (1UL << (n))
 static bool Busy(const AppSnapshot *a)
 {
@@ -11,6 +13,13 @@ static bool DeveloperIdle(const HmiGui *g, const LocalUi *u, const AppSnapshot *
 {
     return a->robot == ROBOT_DISABLED && !u->device.output_armed && !Busy(a) &&
         !g->waiting && !g->wait_ticket && !u->pending_command && !g->stop_pending;
+}
+/* PID service owns its power lease. A powered GUI trial must retain RUN/STOP
+ * controls; ordinary DeveloperIdle deliberately requires output unarmed. */
+static bool PidPageIdle(const HmiGui *g,const LocalUi *u,const AppSnapshot *a)
+{
+ return a->robot==ROBOT_DISABLED && !Busy(a) && !g->waiting && !g->wait_ticket &&
+        !u->pending_command && !g->stop_pending;
 }
 static bool Terminal(const AppSnapshot *a)
 {
@@ -84,8 +93,10 @@ void HmiGui_ResetLink(HmiGui *g, LocalUi *u)
     if (!g || !u)
         return;
     HmiDeveloper_Invalidate(&g->developer);
+    HmiSingle_Close();HmiCascade_Close();
     g->dialog = GUI_NORMAL;
     g->page = GUI_OPERATIONS;
+    if(g->local_navigation)g->navigation_resync=true;
     g->publish_token = 0;
     ++g->revision;
     /* Preserve the outstanding-command gate until the control-task revision acknowledges it. */
@@ -95,8 +106,39 @@ void HmiGui_ResetLink(HmiGui *g, LocalUi *u)
         u->navigation_depth = 0;
     }
 }
+void HmiGui_ObserveNavigation(HmiGui *g,HmiDgus *h,LocalUi *u,const AppSnapshot *a)
+{
+    if(!g || !h || !u || !a || !h->secure.local_navigation || !h->secure.navigation_changed)return;
+    /* Preserve the selected joint when leaving either cascade page. The old
+     * developer page is now only a navigation hub; it must not silently reset
+     * a J2..J6 trial to J1 when opening the PID editor or returning via the hub.
+     * Closing still revokes the trial; this only preserves selection, not motion. */
+    if(g->local_navigation && (g->page==10U || g->page==11U)) {
+        static CascadeTrial selected_trial;
+        HmiCascade_Get(&selected_trial);
+        if(selected_trial.axis<AXIS_COUNT)g->developer.axis=(uint16_t)selected_trial.axis;
+    }
+    HmiSecure *s=&h->secure;s->navigation_changed=false;
+    g->local_navigation=true;g->variant=s->observed_page<40U?s->observed_page/10U:(s->observed_page-40U)/2U;g->local_logical=s->observed_page<40U?s->observed_page%10U:10U+(s->observed_page-40U)%2U;
+    HmiSingle_Close();HmiCascade_Close();HmiDeveloper_Invalidate(&g->developer);
+    /* Browsing never submits a command, clears faults, or manufactures a confirmation. */
+    if(g->local_logical==0U || g->local_logical==1U || g->local_logical>=7U) {
+        g->dialog=GUI_NORMAL;
+        g->page=(HmiGuiPage)g->local_logical;
+        if(!g->waiting && !u->pending_command)u->navigation_depth=0;
+        if(g->local_logical==7U && DeveloperIdle(g,u,a))
+            (void)HmiDeveloper_Handle(&g->developer,HMI_DEV_ENTER,true,true);
+        if(g->local_logical>=10U && PidPageIdle(g,u,a))
+            HmiCascade_Open(g->developer.axis,s->session,u->device.now_ms);
+        /* Page 8 is a read-only shared PID status view, never the old MIT slider. */
+    }
+    ++g->revision;
+}
 static uint32_t Controls(const HmiGui *g, const LocalUi *u, const AppSnapshot *a, const StorageSnapshot *s)
 {
+    if (g->local_navigation && g->page==9U)return 0;
+    if (g->local_navigation && g->page==8U)return 0;
+    if (g->local_navigation && (g->page==10U||g->page==11U))return PidPageIdle(g,u,a)?HmiCascade_Controls(g->page==10U):BIT(26);
     if (g->dialog != GUI_NORMAL)
     {
         uint32_t mask = BIT(5);
@@ -108,6 +150,9 @@ static uint32_t Controls(const HmiGui *g, const LocalUi *u, const AppSnapshot *a
         return mask;
     }
     uint32_t mask = BIT(0) | BIT(1);
+    if(g->page==HMI_SINGLE_PAGE && a->robot==ROBOT_DISABLED && !Busy(a) && !g->waiting && !g->wait_ticket && !u->pending_command && !g->stop_pending) {
+        return BIT(18)|BIT(19)|BIT(20)|BIT(25)|BIT(26)|BIT(28);
+    }
     if (a->robot == ROBOT_FAULT) return mask | (g->fault_dismissed ? 0U : BIT(5));
     if (g->waiting || g->wait_ticket || u->pending_command || g->stop_pending)
         return mask;
@@ -118,7 +163,7 @@ static uint32_t Controls(const HmiGui *g, const LocalUi *u, const AppSnapshot *a
     if (ResultBlocks(g, u, a) || u->show_error || g->last_result != ARM_OK)
         return mask | BIT(5);
     if (g->developer_secure_channel && DeveloperIdle(g,u,a)) {
-        mask |= BIT(17); /* secure developer entry */
+        mask |= BIT(17)|BIT(27); /* secure developer/single-axis entry */
         if (g->page == GUI_DEVELOPER && g->developer.active) {
             mask = BIT(18) | BIT(19) | BIT(20) | BIT(25) | BIT(26);
             if (g->developer.kp > 0U) mask |= BIT(21);
@@ -151,6 +196,9 @@ void HmiGui_Sync(HmiGui *g, LocalUi *u, const AppSnapshot *a, const StorageSnaps
         HmiDeveloper_Invalidate(&g->developer);
         g->page = GUI_OPERATIONS;
         ++g->revision;
+    }
+    if(g->page==HMI_SINGLE_PAGE && (a->robot!=ROBOT_DISABLED || Busy(a) || g->waiting || g->wait_ticket || u->pending_command || g->stop_pending)) {
+        HmiSingle_Close();HmiCascade_Close();g->page=GUI_OPERATIONS;++g->revision;
     }
     if (a->robot != ROBOT_FAULT) g->fault_dismissed = false;
     if (!OfflineStartupFailure(u, a)) g->offline_startup_dismissed = false;
@@ -227,6 +275,8 @@ static unsigned ActionBit(uint16_t action)
     case HMI_GUI_DELETE_YES: return 14;
     case HMI_KEY_RECORD_FINISH: return 15;
     case HMI_KEY_BACK: return 16;
+    case HMI_SINGLE_ENTER: return 27;
+    case HMI_SINGLE_STOP: return 28;
     case HMI_DEV_ENTER: return 17;
     case HMI_DEV_EXIT: return 18;
     case HMI_DEV_AXIS_PREV: return 19;
@@ -261,6 +311,7 @@ bool HmiGui_Handle(HmiGui *g, LocalUi *u, uint16_t action, const AppSnapshot *a,
         g->waiting = false;
         g->stop_pending = true;
         HmiDeveloper_Invalidate(&g->developer);
+        HmiSingle_Close();HmiCascade_Close();
         u->pending_command = false;
         cmd->type = CMD_SOFT_STOP;
         ++g->revision;
@@ -272,12 +323,29 @@ bool HmiGui_Handle(HmiGui *g, LocalUi *u, uint16_t action, const AppSnapshot *a,
     g->last_action_accepted = true;
     ++g->revision;
     bool submit = false;
+    if(g->local_navigation && (g->page==10U || g->page==11U)) {
+        if(action==HMI_DEV_EXIT){HmiCascade_Close();g->page=GUI_DEVELOPER;g->local_logical=7U;}
+        else {ArmResult r=HmiCascade_Handle(action,g->page==10U,g->single_session,g->single_permit,u->device.now_ms,PidPageIdle(g,u,a));g->last_action_accepted=r==ARM_OK;}
+        return false;
+    }
+    if(action==HMI_SINGLE_ENTER || g->page==HMI_SINGLE_PAGE) {
+        if(!g->developer_secure_channel) {g->last_action_accepted=false;return false;}
+        if(action==HMI_SINGLE_ENTER) {HmiDeveloper_Invalidate(&g->developer);g->page=(HmiGuiPage)HMI_SINGLE_PAGE;HmiSingle_Open(g->developer.axis,g->single_session,u->device.now_ms);}
+        else if(action==HMI_DEV_EXIT) {HmiSingle_Close();HmiCascade_Close();g->page=GUI_OPERATIONS;}
+        else if(action==HMI_DEV_AXIS_PREV || action==HMI_DEV_AXIS_NEXT) {g->developer.axis=(uint16_t)((g->developer.axis+(action==HMI_DEV_AXIS_NEXT?1U:AXIS_COUNT-1U))%AXIS_COUNT);HmiSingle_Open(g->developer.axis,g->single_session,u->device.now_ms);}
+        else if(action==HMI_DEV_APPLY_RAM) {g->last_action_accepted=HmiSingle_Arm(g->single_permit,u->device.now_ms)==ARM_OK;}
+        else if(action==HMI_DEV_DISCARD || action==HMI_SINGLE_STOP) {HmiSingle_Close();HmiCascade_Close();HmiSingle_Open(g->developer.axis,g->single_session,u->device.now_ms);}
+        else g->last_action_accepted=false;
+        if(g->local_navigation)g->local_logical=(uint16_t)g->page;
+        return false;
+    }
     if (HmiDeveloper_IsAction(action)) {
         if (!g->developer_secure_channel) { g->last_action_accepted = false; return false; }
         ArmResult r = HmiDeveloper_Handle(&g->developer, action,
             a->robot == ROBOT_DISABLED && !u->device.output_armed, DeveloperIdle(g,u,a));
         g->last_action_accepted = r == ARM_OK;
         if (r == ARM_OK) g->page = g->developer.active ? GUI_DEVELOPER : GUI_OPERATIONS;
+        if(g->local_navigation)g->local_logical=(uint16_t)g->page;
         return false; /* RAM-only navigation/configuration, never an AppCommand. */
     }
     if (action == HMI_GUI_OPERATIONS || action == HMI_GUI_FILES)
@@ -369,6 +437,10 @@ bool HmiGui_Handle(HmiGui *g, LocalUi *u, uint16_t action, const AppSnapshot *a,
         g->wait_command = cmd->type;
         memcpy(g->wait_name, cmd->name, sizeof(g->wait_name));
     }
+    if(g->local_navigation) {
+        HmiGuiMode m=HmiGui_Mode(g,u,a);
+        g->local_logical=m==GUI_NORMAL?(uint16_t)g->page:(uint16_t)(m+1U);
+    }
     return submit;
 }
 void HmiGui_Acknowledge(HmiGui *g, LocalUi *u, uint32_t ticket, ArmResult result)
@@ -384,13 +456,16 @@ void HmiGui_Acknowledge(HmiGui *g, LocalUi *u, uint32_t ticket, ArmResult result
 void HmiGui_SecureSync(HmiGui *g, HmiDgus *h, const LocalUi *u, const AppSnapshot *a, const StorageSnapshot *s)
 {
     if (!g || !h || !u || !a || !s) return;
+    if(g->navigation_resync) {h->secure.observed_page_valid=false;g->navigation_resync=false;}
+    if(g->local_navigation)h->secure.requested_picture=(uint16_t)(g->local_logical<10U?g->variant*10U+g->local_logical:40U+g->variant*2U+g->local_logical-10U);
+    memcpy(g->single_session,h->secure.session,sizeof(g->single_session));g->single_permit=h->secure.permit;
     g->developer_secure_channel = h->secure.enabled;
     if (!h->secure.enabled) { HmiDeveloper_Invalidate(&g->developer); return; }
     /* Explicit, zero-initialized immutable context, compared byte-for-byte (no hash collision).
      * Include target names themselves: a buggy catalogue producer cannot reuse a revision. */
-    struct { uint32_t fields[60]; char names[8][STORAGE_NAME_BYTES]; } c = {0};
+    struct { uint32_t fields[62]; uint32_t single[6]; uint32_t cascade[24]; char names[8][STORAGE_NAME_BYTES]; } c = {0};
     const uint32_t fields[] = {
-        g->page,g->dialog,g->choice,g->first,g->selected,g->controls,g->waiting,g->wait_ticket,
+        g->variant,g->local_logical,g->page,g->dialog,g->choice,g->first,g->selected,g->controls,g->waiting,g->wait_ticket,
         g->stop_pending,g->last_result,g->fault_dismissed,g->offline_startup_dismissed,
         u->page,u->selected,u->error,u->start_command,u->show_error,u->pending_command,
         a->startup,a->robot,a->operation.state,a->operation.aborted,a->command_revision,
@@ -409,6 +484,10 @@ void HmiGui_SecureSync(HmiGui *g, HmiDgus *h, const LocalUi *u, const AppSnapsho
         g->developer.ram[5].kp | ((uint32_t)g->developer.ram[5].kd_tenths<<16) | ((uint32_t)g->developer.ram[5].valid<<31)};
     _Static_assert(sizeof(c)<=HMI_SECURE_CONTEXT_BYTES,"GUI immutable context buffer too small");
     memcpy(c.fields,fields,sizeof(fields));
+    SingleAxis sa;HmiSingle_Get(&sa);
+    c.single[0]=sa.axis;c.single[1]=sa.io.permitted;c.single[2]=sa.config[sa.axis].revision;
+    c.single[3]=sa.config[sa.axis].proofs | (sa.reference_confirmed[sa.axis]?0x80000000UL:0U);c.single[4]=sa.open;c.single[5]=SingleAxis_ValidConfig(&sa.config[sa.axis]);
+    HmiCascade_Bind(c.cascade);
     for (unsigned i=0;i<GUI_FILE_ROWS;i++)
         if (s->count<=MAX_CUSTOM_TRACKS && g->first+i<s->count) memcpy(c.names[i],s->names[g->first+i],STORAGE_NAME_BYTES);
     memcpy(c.names[3],g->custom,STORAGE_NAME_BYTES);
@@ -422,7 +501,7 @@ void HmiGui_SecureSync(HmiGui *g, HmiDgus *h, const LocalUi *u, const AppSnapsho
         HMI_GUI_REFRESH,HMI_GUI_FILE_PREV,HMI_GUI_FILE_NEXT,HMI_GUI_FILE_0,HMI_GUI_FILE_1,HMI_GUI_FILE_2,
         HMI_GUI_USE_FILE,HMI_GUI_DELETE,HMI_GUI_DELETE_YES,
         HMI_DEV_ENTER,HMI_DEV_EXIT,HMI_DEV_AXIS_PREV,HMI_DEV_AXIS_NEXT,HMI_DEV_KP_DOWN,HMI_DEV_KP_UP,
-        HMI_DEV_KD_DOWN,HMI_DEV_KD_UP,HMI_DEV_APPLY_RAM,HMI_DEV_DISCARD};
+        HMI_DEV_KD_DOWN,HMI_DEV_KD_UP,HMI_DEV_APPLY_RAM,HMI_DEV_DISCARD,HMI_SINGLE_ENTER,HMI_SINGLE_STOP};
     for (unsigned i=0;i<sizeof(actions)/sizeof(actions[0]);i++)
         if (g->controls & BIT(ActionBit(actions[i]))) allowed |= BIT(i);
     HmiDgus_SecureBind(h,&c,sizeof(c),allowed);
@@ -436,6 +515,36 @@ void HmiGui_SubmitResult(HmiGui *g, LocalUi *u, ArmResult r)
         LocalUi_SetCommandResult(u, r);
         ++g->revision;
     }
+}
+static const char *PidStageName(const CurrentPidTrial*t,bool en)
+{
+ switch(t->mode){
+ case CPT_IDLE:return en?"Not prepared":"未准备";
+ case CPT_PREPARING:return en?"Preparing":"准备中";
+ case CPT_READY:return t->reference_confirmed?(en?"Ready to enable":"待使能"):(en?"Confirm space":"待确认净空");
+ case CPT_ENABLING:return en?"Enabling":"使能中";
+ case CPT_VERIFYING:return en?"Checking":"校验参数中";
+ case CPT_HOLDING:return en?"Ready to RUN":"可运行";
+ case CPT_RUNNING:return en?"Running":"运行中";
+ case CPT_STOPPING:return en?"Stopping":"停止中";
+ case CPT_DONE:return en?"Stop confirmed":"已确认停止";
+ default:return en?"Fault - inspect":"故障，请检查";
+ }
+}
+static const char *PidResultName(ArmResult r,bool en)
+{
+ switch(r){
+ case ARM_OK:return en?"OK":"正常";
+ case ARM_INVALID_ARGUMENT:return en?"Invalid value":"参数无效";
+ case ARM_OUT_OF_LIMIT:return en?"Range limit":"超过试验范围";
+ case ARM_NOT_READY:return en?"Not ready":"条件未就绪";
+ case ARM_OUTPUT_DISABLED:return en?"Output locked":"输出被锁定";
+ case ARM_BUS_ERROR:return en?"CAN error":"CAN通信异常";
+ case ARM_TIMEOUT:return en?"Timed out":"已超时";
+ case ARM_FAULT:return en?"Inspect motor":"请检查电机故障";
+ case ARM_NOT_CONFIGURED:return en?"Set PID/cfg":"请配置电机及PID";
+ default:return en?"Request rejected":"请求被拒绝";
+ }
 }
 static const char *ArmMessage(ArmResult result)
 {
@@ -576,7 +685,7 @@ static void Model(HmiGui *g, const LocalUi *u, const AppSnapshot *a, const Stora
     (void)Text_Format(g->text[1], 64, "%s", message);
     if (!g->waiting && a->operation.file_kind != OP_FILE_NONE && a->operation.file_state != OP_FILE_INACTIVE)
         FileMessage(g, a); /* Accepted I/O outcome is independent of the motion-stop flag. */
-    const char *control = a->startup == STARTUP_UI_ONLY ? "UI only; CAN disabled" : !u->device.can_ready ? "CAN通信异常" :
+    const char *control = a->startup == STARTUP_UI_ONLY ? (ARM_NO_MOTOR_BRINGUP ? "UI only; CAN disabled" : "Single-axis commissioning") : !u->device.can_ready ? "CAN通信异常" :
         (a->robot == ROBOT_FAULT ? "设备故障" :
          (a->robot == ROBOT_SOFT_STOPPED ? "软件停止" :
           (a->startup == STARTUP_READY ? "设备已就绪" : "设备未就绪")));
@@ -602,6 +711,101 @@ static void Model(HmiGui *g, const LocalUi *u, const AppSnapshot *a, const Stora
         (void)Text_Format(g->text[9],64,"%s result:%u",d->dirty?"Unsaved draft":"No pending edits",(unsigned)d->last_result);
         (void)Text_Format(g->text[11],64,"CyberGear Kp/Kd; no Ki");
         (void)Text_Format(g->text[12],64,"Volatile RAM; no motor readback");
+    }
+    if(g->page==HMI_SINGLE_PAGE) {
+        SingleAxis sa;HmiSingle_Get(&sa);const SingleAxisConfig *cfg=&sa.config[sa.axis];
+        (void)Text_Format(g->text[0],64,"Single CyberGear J%u",sa.axis+1U);
+        (void)Text_Format(g->text[1],64,"mode:%u result:%u",(unsigned)sa.mode,(unsigned)sa.result);
+        if(SingleAxis_ValidConfig(cfg) && sa.feedback[sa.axis].online) {
+            float q=(float)cfg->sign*(sa.feedback[sa.axis].position_rad-cfg->zero_motor_rad)/cfg->motor_per_joint;
+            (void)Text_Format(g->text[6],64,"Feedback 0.1deg:%d",(int)(q*572.957795f));
+        } else (void)Text_Format(g->text[6],64,"Joint feedback unavailable");
+        (void)Text_Format(g->text[7],64,"Target 0.1deg:%d",(int)(sa.active_target_rad*572.957795f));
+        (void)Text_Format(g->text[8],64,"Limits 0.1deg:%d / %d",(int)(cfg->lower_rad*572.957795f),(int)(cfg->upper_rad*572.957795f));
+        (void)Text_Format(g->text[9],64,"%s",!SingleAxis_ValidConfig(cfg)?"NOT commissioned: no motion":(sa.reference_confirmed[sa.axis]?"Reference confirmed this session":"Reference required this session"));
+        (void)Text_Format(g->text[10],64,"Release is NOT stop; support load");
+        (void)Text_Format(g->text[11],64,"10s max powered session");
+        (void)Text_Format(g->text[12],64,"%s",sa.io.permitted?"Output build gate ON":"Output build gate OFF");
+    }
+    /* Localized live data, not decorative online/success claims. Filename bytes stay intact. */
+    if(g->local_navigation && g->variant>=2U) {
+        const char *state=a->robot==ROBOT_FAULT?"Fault: motion blocked":
+            g->stop_pending?"Stopping; support the load":
+            (g->waiting||u->pending_command)?"Preparing your request":
+            a->operation.state==OP_RECORDING?"Recording: save or cancel":
+            a->operation.state==OP_ERROR?"Operation failed; check status":
+            a->operation.state==OP_DONE?"Operation completed":
+            Busy(a)?"Operation in progress":
+            g->dialog==GUI_DELETE_CONFIRM?"Confirm deletion of selected file":
+            !CanStart(g,u,a,s)?"Device not ready to move":"Choose action, then confirm";
+        if(g->page!=7U && g->page!=8U) {
+            const char *names[]={"Home","Factory small","Factory medium","Factory large"};
+            const char *name=g->choice<=CMD_EXEC_FACTORY_LARGE?names[g->choice]:g->custom;
+            if(a->operation.name[0]&&(Busy(a)||Terminal(a)))name=a->operation.name;
+            (void)Text_Format(g->text[0],64,"%s",name);
+            (void)Text_Format(g->text[1],64,"%s",state);
+            if(g->last_result!=ARM_OK)(void)Text_Format(g->text[1],64,"Request failed; check device");
+            if(g->choice!=CMD_EXEC_CUSTOM)(void)Text_Format(g->text[11],64,"%s",name);
+            (void)Text_Format(g->text[10],64,"%s",u->device.output_armed?"Motor output enabled":"Motor output disabled");
+        }
+        (void)Text_Format(g->text[2],64,"%s",a->startup==STARTUP_UI_ONLY?(ARM_NO_MOTOR_BRINGUP?"UI only; CAN disabled":"Single-axis commissioning"):!u->device.can_ready?"CAN not ready":a->startup==STARTUP_READY?"Startup ready":"Device not ready");
+        (void)Text_Format(g->text[3],64,"%s %u/6",u->device.motors_configured?"Motors online":"Unconfigured motors",u->device.online_motors);
+        (void)Text_Format(g->text[4],64,"%s",!u->device.force_online?"Force sensor offline":!u->device.force_calibrated?"Force calibration required":u->device.force_valid?"Force reading valid":"Force reading invalid");
+        (void)Text_Format(g->text[5],64,"%s",!s->mounted?"TF card not mounted":s->last_error!=TRACK_OK?"TF card reports error":"TF card ready");
+    }
+    if(g->local_navigation && g->variant<2U && g->page==7U) {
+        (void)Text_Format(g->text[0],64,"开发者 关节%u/6",(unsigned)g->developer.axis+1U);
+        (void)Text_Format(g->text[1],64,"仅修改内存，不驱动电机");
+        (void)Text_Format(g->text[9],64,"%s 结果:%u",g->developer.dirty?"尚未应用":"无待应用修改",(unsigned)g->developer.last_result);
+        (void)Text_Format(g->text[10],64,"Kp/Kd不是完整PID，无Ki");
+        const HmiDeveloperGains *saved=&g->developer.ram[g->developer.axis];
+        (void)Text_Format(g->text[8],64,"%s Kp:%u Kd:%u.%u",saved->valid?"已应用":"未应用",saved->kp,saved->kd_tenths/10U,saved->kd_tenths%10U);
+    }
+    if(g->local_navigation && g->variant<2U && g->page==8U) {
+        SingleAxis live;HmiSingle_Get(&live);
+        (void)Text_Format(g->text[0],64,"单轴 关节%u/6",live.axis+1U);
+        (void)Text_Format(g->text[1],64,"状态:%u 结果:%u",(unsigned)live.mode,(unsigned)live.result);
+        const SingleAxisConfig *cfg=&live.config[live.axis];
+        if(SingleAxis_ValidConfig(cfg) && live.feedback[live.axis].online) {
+            float q=(float)cfg->sign*(live.feedback[live.axis].position_rad-cfg->zero_motor_rad)/cfg->motor_per_joint;
+            (void)Text_Format(g->text[6],64,"实际(0.1度):%d",(int)(q*572.957795f));
+        } else (void)Text_Format(g->text[6],64,"尚无有效关节反馈");
+        (void)Text_Format(g->text[7],64,"目标(0.1度):%d",(int)(live.active_target_rad*572.957795f));
+        (void)Text_Format(g->text[8],64,"限位(0.1度):%d/%d",(int)(cfg->lower_rad*572.957795f),(int)(cfg->upper_rad*572.957795f));
+        (void)Text_Format(g->text[9],64,"%s",!SingleAxis_ValidConfig(cfg)?"未完成校准，禁止运动":live.reference_confirmed[live.axis]?"本次上电参考已确认":"需确认本次上电参考");
+        (void)Text_Format(g->text[10],64,"松手不停机，停用前托住负载");
+        (void)Text_Format(g->text[11],64,"通电最多10秒，到期重新使能");
+        (void)Text_Format(g->text[12],64,"%s",live.io.permitted?"构建允许输出，仍需使能":"构建禁止电机输出");
+    }
+    if(g->local_navigation && (g->page==8U||g->page==10U||g->page==11U)) {
+        static PidCliSnapshot ps;static CascadeTrial ct;HmiCascade_Snapshot(&ps);HmiCascade_Get(&ct);bool en=g->variant>=2U;
+        const CurrentPidTrial *t=&ps.trial;const CurrentPidTrialConfig *cfg=&ps.config;
+        if(ps.config_ready)(void)Text_Format(g->text[0],64,en?"Motor ID %u / Profile %u":"电机ID %u / 协议档 %u",cfg->motor_id,cfg->profile);
+        else (void)Text_Format(g->text[0],64,en?"Configure motor via CLI first":"请先用串口配置单电机");
+        (void)Text_Format(g->text[1],64,"%s / %s",PidStageName(t,en),PidResultName(ct.result?ct.result:t->result,en));
+        if(g->page==10U) {
+            const char *labels_en[]={"Pos Kp","Pos Ki","Pos Kd","Speed Kp","Speed Ki","Speed Kd"};
+            const char *labels_zh[]={"位置Kp","位置Ki","位置Kd","速度Kp","速度Ki","速度Kd"};
+            bool changed=false;
+            for(unsigned i=0;i<6;i++) {const CascadePidGains *gain=&ct.gains[ct.axis][i/3U];float value=i%3U==0?gain->kp:i%3U==1?gain->ki:gain->kd;unsigned micro=(unsigned)lroundf(value*1000000.0f);changed|=micro!=ps.gains_u[i];unsigned milli=(micro+500)/1000;
+                (void)Text_Format(g->text[6+i],64,"%s%s %u.%03u",i==ct.field?"> ":"",en?labels_en[i]:labels_zh[i],milli/1000U,milli%1000U);}
+            (void)Text_Format(g->text[12],64,en?(changed?"Draft changed; apply while stopped":"Matches applied RAM gains"):(changed?"草稿已改，请停用后应用":"与已应用内存参数一致"));
+        }else{
+            (void)Text_Format(g->text[6],64,ct.velocity_mode?(en?"Speed 0.1deg/s %d":"速度(0.1度/秒) %d"):(en?"Step 0.1deg %d":"步进(0.1度) %d"),ct.target_tenths);
+            (void)Text_Format(g->text[7],64,en?"Duration %u.%us":"持续 %u.%u秒",(unsigned)ct.duration_ms/1000U,(unsigned)(ct.duration_ms%1000U)/100U);
+            (void)Text_Format(g->text[8],64,en?"mrad %d/%d; travel %d":"净空mrad %d/%d 位移帽%d",(int)lroundf(cfg->lower_delta*1000),(int)lroundf(cfg->upper_delta*1000),(int)lroundf(fminf(.1f,fminf(-cfg->lower_delta,cfg->upper_delta))*1000));
+            (void)Text_Format(g->text[9],64,en?"IQ cap %umA; ref %u":"电流命令限幅%umA 参考%u",(unsigned)lroundf(cfg->current_a*1000),t->reference_confirmed);
+            const char* owner=ps.owner==PID_OWNER_SCREEN?(en?"Screen":"触屏"):ps.owner==PID_OWNER_CLI?(en?"Serial":"串口"):(en?"None":"无");
+            (void)Text_Format(g->text[10],64,"%s / %s",owner,PidStageName(t,en));
+            (void)Text_Format(g->text[11],64,en?"Support motor; PREPARE unloads":"先支撑电机；准备操作会卸力");
+            if(t->feedback.online&&(uint32_t)(u->device.now_ms-t->feedback.last_rx_tick)<=100U)(void)Text_Format(g->text[12],64,en?"Actual 0.1deg %d":"实际(0.1度) %d",(int)lroundf(t->feedback.position_rad*572.957795f));
+            else (void)Text_Format(g->text[12],64,en?"No fresh motor feedback":"暂无新鲜电机反馈");
+            if(g->page==8U) {
+                memcpy(g->text[6],g->text[12],64);
+                (void)Text_Format(g->text[7],64,en?"Target mrad %d; speed mode %u":"目标mrad %d 速度模式%u",(int)lroundf(t->target_position*1000),t->velocity_mode);
+                (void)Text_Format(g->text[12],64,en?"Read only / owner %s":"只读状态 / 来源 %s",owner);
+            }
+        }
     }
     uint16_t flags = (s->mounted ? 1U : 0U) | (u->device.output_armed ? 2U : 0U) |
         (u->device.motors_configured ? 4U : 0U) | (u->device.can_ready ? 8U : 0U) |
@@ -637,7 +841,8 @@ bool HmiGui_Publish(HmiGui *g, HmiDgus *h, const LocalUi *u, const AppSnapshot *
             const char *link_message = !h->secure.entropy_ok ? "屏幕权限未启用：随机源故障" :
                 (h->secure.config_failed ? "屏幕通信配置校验失败" :
                  (!h->gui_connected ? "正在连接屏幕，请等待通信确认" : NULL));
-            if (link_message) (void)Text_Format(g->text[1],64,"%s",link_message);
+            if (link_message) (void)Text_Format(g->text[1],64,"%s",g->variant>=2U?
+                (h->secure.config_failed?"Display connection unavailable":"Connecting to controller"):link_message);
         }
         g->status[1] = h->token;
         g->status[29] = h->gui_connected ? 1U : 0U;
@@ -652,6 +857,15 @@ bool HmiGui_Publish(HmiGui *g, HmiDgus *h, const LocalUi *u, const AppSnapshot *
         bool ready=HmiDgus_SecurePublish(h,(const char (*)[64])g->text,g->status,write,context);
         if (ready && (uint32_t)(now-g->publish_started_ms)>=300U)
         {
+            if(g->page==HMI_SINGLE_PAGE || g->page>=10U) {
+                Model(g,u,a,s);
+                const unsigned rows[]={1,6,7,8,9,10,11,12};
+                for(unsigned r=0;r<8;r++) {
+                    uint8_t text_data[64],text_frame[DGUS_MAX_FRAME];HmiDgus_EncodeText(g->text[rows[r]],text_data);
+                    size_t bytes=Dgus_Write(text_frame,sizeof(text_frame),h->parser.crc,(uint16_t)(GUI_SECURE_VP_TEXT+rows[r]*GUI_SECURE_TEXT_STRIDE),text_data,64);
+                    if(bytes) (void)write(context,text_frame,bytes);
+                }
+            }
             /* Progress-only refresh cannot change any action target or confirmation context. */
             uint8_t data[6],frame[DGUS_MAX_FRAME];
             const uint16_t progress[]={(uint16_t)a->operation.progress_percent,(uint16_t)a->operation.samples,(uint16_t)(a->operation.elapsed_ms/1000U)};

@@ -1,0 +1,495 @@
+{
+  "head": "c2681a1d88fa1f1a4f46a712d597bd4d47342e76",
+  "candidate_manifest_ok": true,
+  "changes": [
+    {
+      "path": ".vscode/extensions.json",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "9bb99314f4c862608317c081213bd2607d54e12d4a8be0a359537d11b063af1b"
+    },
+    {
+      "path": ".vscode/settings.json",
+      "state": "modified",
+      "main_sha256": "25bc1abf16f167728612de7e5db68a559a8ab874315d4bb261e7183c48a55fef",
+      "candidate_sha256": "d41224748bb6948eeb9ac1beaf95c6480107893b5dea42cb082cfe5e4dcfc562"
+    },
+    {
+      "path": ".vscode/tasks.json",
+      "state": "modified",
+      "main_sha256": "a3c1b247e64c8b71696097fb0699137c11060f71249f502816e4e3d680213a23",
+      "candidate_sha256": "6681afe8e25ce863d62f1b85c57b902efb856565f8c730c91f90f9051d46b105"
+    },
+    {
+      "path": "App/app_tasks.c",
+      "state": "modified",
+      "main_sha256": "f5949d947c239479c7f1488a120d24553ec5c2106aebf2ebd623bb8284203cbc",
+      "candidate_sha256": "613ec2d7604c3e751640274b7298b532fea0df95f99edf17fd9977f028c6f696"
+    },
+    {
+      "path": "App/operation_manager.c",
+      "state": "modified",
+      "main_sha256": "282753de1158f20c8d9ff6d22f02f7a21f62114c3150132ac97435f31a90380f",
+      "candidate_sha256": "dbd46586131fb68a936108658166732b2b70954eb0d170477be3f1ee924103d5"
+    },
+    {
+      "path": "App/service_tasks.c",
+      "state": "modified",
+      "main_sha256": "000fcee9c8bfdfdfc3f9fc5f77c7a44ff15998b90e83d5901e187f62ffbfa321",
+      "candidate_sha256": "d78694b404d195a04291e75499b489854c3895cc174a7d8ff6b452fa4610cb03"
+    },
+    {
+      "path": "App/startup_manager.c",
+      "state": "modified",
+      "main_sha256": "071d4dfe2c3017ee0bceda1d1173476286d8a60763eded19165f08ce3c918679",
+      "candidate_sha256": "feafcbf96364614b27e164b71d9fa5257510cd27005ac1a832a8f2dceb3df0c9"
+    },
+    {
+      "path": "arm-cascade-candidate.code-workspace",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "59b5643fad73aa27eae832d73429c3f4d4944fddcbab35a6a084f033c8ef4d2c"
+    },
+    {
+      "path": "BSP/can_transport.c",
+      "state": "modified",
+      "main_sha256": "843b77bd10834921ffe218e0fc18aca5457cfff654f88a29b0b997b6da0d7557",
+      "candidate_sha256": "ca83b92ce2325c312c8c732adbf687f532a15e7a2d4bb1fa5278acd46323beac"
+    },
+    {
+      "path": "BSP/can_transport.h",
+      "state": "modified",
+      "main_sha256": "29262a32528ff22eb2740471da12d605528e6a0e289027d64fd69c44929a85aa",
+      "candidate_sha256": "1ea1a7b6f088c3f15d5aa399f32524c4701d184a477895683065afd006369c75"
+    },
+    {
+      "path": "CMakeLists.txt",
+      "state": "modified",
+      "main_sha256": "12f41971166cbc6b71f19af603395caf0be14af31b388ae4d389905a63aba3a4",
+      "candidate_sha256": "0d02687b2dd054a3bb0c2acdb96eddac6e42115c36fae8aece026205c0512a69"
+    },
+    {
+      "path": "CMakePresets.json",
+      "state": "modified",
+      "main_sha256": "c226c9371d8d436cd0135610c181308e36a44511b153df0271fa7543d39644cf",
+      "candidate_sha256": "65856a692359433e137b74ca53f7d75e187f79f2f08ab097e93afc80712287fa"
+    },
+    {
+      "path": "Debug/commission_cli.c",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "79fb774a778aaa5660232aabcabc2c0ad4f8acfe8b57edc235bf22fafb1107af"
+    },
+    {
+      "path": "Debug/commission_cli.h",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "f6bc3ff8dc270648e1a83adcc6d121d3f051a56cac2c6d37a7a66d07940f09cc"
+    },
+    {
+      "path": "Debug/debug_cli.c",
+      "state": "modified",
+      "main_sha256": "1d271890d835ba1db0180a50816730213c8caf16520ab184fa0bffd9d1e73c65",
+      "candidate_sha256": "ae3f299a8f00d547fd1ec78431902289a9cdd44670e5a0466fc298cf7a0c48df"
+    },
+    {
+      "path": "Debug/debug_uart.c",
+      "state": "modified",
+      "main_sha256": "fd17a9ef4dda86cceeae457c89c9743b3470f04850410427ee441c8eb43990ba",
+      "candidate_sha256": "a4b5d6e12dbc4a49ddb3be48ba51e144b5b0dd5fffe425460177d4a4a9c8e55b"
+    },
+    {
+      "path": "Debug/identity_cli.c",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "20180f835e10250a963db23cfb8d44f8a4905f6233ecd6de08fac294853988f1"
+    },
+    {
+      "path": "Debug/identity_cli.h",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "af8b9df4c54e7002b05ab5ad11b0662c87901038c2905dcf6b00214777f0495c"
+    },
+    {
+      "path": "Debug/pid_cli.c",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "c9d5715b40a3cddbce000d45cae3c7a92c8da681f8222efa9789587cf4493f3d"
+    },
+    {
+      "path": "Debug/pid_cli.h",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "ed3e44fcea012b9a61bafd87fbebcb47152509886989b909c3b9db30f29dd00f"
+    },
+    {
+      "path": "Debug/velocity_cli.c",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "9cb6ea06e1bd7495093e9f716f873a1df2ae894fc84c0440a2fd9bdc17d87e27"
+    },
+    {
+      "path": "Debug/velocity_cli.h",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "dee92262c7cc8fdc9c975ecd0a0d4538c12c704657da8439bce21b3a11131136"
+    },
+    {
+      "path": "Drivers/CyberGear/cybergear_protocol.c",
+      "state": "modified",
+      "main_sha256": "69e055c9530d8276bad40f00f52002adc6a0af225482ddf1b685c581d18822f5",
+      "candidate_sha256": "0f09cff9d341f2f76c8a2148e7adcace2948452ad18018878148f03b873a1ec3"
+    },
+    {
+      "path": "FATFS/Target/ffconf.h",
+      "state": "modified",
+      "main_sha256": "61505cb75a3baa7423cdb79eaf69e25b2110cbf8798df69c707987548ec470d6",
+      "candidate_sha256": "0e0d8f3fde2e8c366bbc28bc31581e745f16c57d1fdafa3b82c35a43039e90b8"
+    },
+    {
+      "path": "hmi/dgus_secure/TFT/00_operations.bmp.tft",
+      "state": "modified",
+      "main_sha256": "4b33d966f79bc7c3e76c0e80626b3b3787d5d735980dcde7665a87e544c3a65e",
+      "candidate_sha256": "b248994166b694f17e34f1c32ea897cf935409b32de54dcc86b4a93b09dc8519"
+    },
+    {
+      "path": "hmi/dgus_secure/TFT/01_files.bmp.tft",
+      "state": "modified",
+      "main_sha256": "3b04e62b697e4bf61df5e4aee81b9f067a0d600813c7f0a9f593b8af93edd4ae",
+      "candidate_sha256": "f79b5abe5fa7365ed0c4c708950a5b38d19f268999c49dba5208fabe93a8f90d"
+    },
+    {
+      "path": "hmi/dgus_secure/TFT/02_start-confirm.bmp.tft",
+      "state": "modified",
+      "main_sha256": "d02d7872cd57268e77a85f9be6b80ec753ed7b8924284f3d3d8f405fd417b9b1",
+      "candidate_sha256": "af2c1c59102bfa74758d469293a5fe90d07c0d04182c0d70f8b2ed923be6715e"
+    },
+    {
+      "path": "hmi/dgus_secure/TFT/03_delete-confirm.bmp.tft",
+      "state": "modified",
+      "main_sha256": "dc3784fa79bad204568c34fcfc723cd3aa7930043f76ec98f5dfd934731d447b",
+      "candidate_sha256": "b0e76c8ca84f30ee17f5f48a19c83a2d909e285ec8b7f16525a60b883435df3d"
+    },
+    {
+      "path": "hmi/dgus_secure/TFT/04_running.bmp.tft",
+      "state": "modified",
+      "main_sha256": "62b52793e6d6aebc99ae6688e76d0c62caad978bbd9fd5857bea21a058df5d18",
+      "candidate_sha256": "989f967e577a2857a25dac6846e6bc319d06fac0ab330b78b00b165ee36138e1"
+    },
+    {
+      "path": "hmi/dgus_secure/TFT/05_recording.bmp.tft",
+      "state": "modified",
+      "main_sha256": "5691d24f0c3c5efd0d6f108a149a78dec25d7368280bba61664a40d1e0f3aa0b",
+      "candidate_sha256": "044b275625f80a0768bd61dc0fa688cd2cff5e2138dff2a81b96306e9b8e7e02"
+    },
+    {
+      "path": "hmi/dgus_secure/TFT/06_result.bmp.tft",
+      "state": "modified",
+      "main_sha256": "bc19ecd7a98bb1d7717c1c6f8c40ee11aff4d3ce312ec1bd8d16376eba2d6a48",
+      "candidate_sha256": "875c15cb9e67d9c72106c4a4e8f44cb3cc43255c2cb5787a4449dd22cf621767"
+    },
+    {
+      "path": "Motor/cascade_pid.c",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "3eeb85043757a9b97ee1c52c427f318e503f80d46bf2cc9c5012e85ba2ac9389"
+    },
+    {
+      "path": "Motor/cascade_pid.h",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "3b01f4280da1860600c85681d757f8cd365e7ae966b826034634240de3e84b30"
+    },
+    {
+      "path": "Motor/cascade_trial.c",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "547b1cd739bae0dc7b746271b168f2ecd7e6faca35c54c1a9856754b364b8301"
+    },
+    {
+      "path": "Motor/cascade_trial.h",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "552007e3bac5fcab2c87d6875d05f517febb0954317310dd1fc64af7a69ed4d5"
+    },
+    {
+      "path": "Motor/current_pid_trial.c",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "f468b821e06ac645cf13b4569590fa2aca7c43b292fd279fb60f5b41e5fc2002"
+    },
+    {
+      "path": "Motor/current_pid_trial.h",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "194b96610e56e288f31ffb3561e60429710e026ca81dc29e1f5e2293f8c1d5d0"
+    },
+    {
+      "path": "Motor/motor_discovery.c",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "5f4ad77510ccaf37c6c0de7b2939d9dfa25f7a7f91cbfb13fe074c8ff41ec86e"
+    },
+    {
+      "path": "Motor/motor_discovery.h",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "def89d77c76b36b02db999c22c4bd4f68e40eec3c546e602666c52f17658c8ad"
+    },
+    {
+      "path": "Motor/motor_identity.c",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "9c86746effb0a987151e9fb3ccea4d5c712fe7b6c9aed5a1be8ef0034f5ebcc4"
+    },
+    {
+      "path": "Motor/motor_identity.h",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "96a6d76928f9eb59649beaf756606bf985787cf4cff0c6b5ca305ca2aeaa58d0"
+    },
+    {
+      "path": "Motor/robot_hw_config.h",
+      "state": "modified",
+      "main_sha256": "f1a9ca56f83b51ab6082425f1c478aabb2f1cc61940a37213c3865f9f87c315c",
+      "candidate_sha256": "3c16daf47e92c761d23331122c7d1b75f97dc6c83c6d8a1327f7f9dc29213460"
+    },
+    {
+      "path": "Motor/single_axis.c",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "8cfeb89630002375e8e3804ebb11533c88e8ed8da667a9453baa97d80825e5f8"
+    },
+    {
+      "path": "Motor/single_axis.h",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "81a5233179eb3af4d8c5d8ca6b5c67d7dd189401871ed98cd27618a33bfb7ee6"
+    },
+    {
+      "path": "Motor/velocity_trial.c",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "60af2eca6ad0a090c464df0f511a3826c5181ef57bceeb0938a9ff400a31a721"
+    },
+    {
+      "path": "Motor/velocity_trial.h",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "b97d0119c1e411664b63b0e73cab11e6fe5b399b7e5ea62024ff53e61e700b5c"
+    },
+    {
+      "path": "single-pid-gui.code-workspace",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "59b5643fad73aa27eae832d73429c3f4d4944fddcbab35a6a084f033c8ef4d2c"
+    },
+    {
+      "path": "single-pid.code-workspace",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "59b5643fad73aa27eae832d73429c3f4d4944fddcbab35a6a084f033c8ef4d2c"
+    },
+    {
+      "path": "single-velocity.code-workspace",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "59b5643fad73aa27eae832d73429c3f4d4944fddcbab35a6a084f033c8ef4d2c"
+    },
+    {
+      "path": "single-vofa.code-workspace",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "59b5643fad73aa27eae832d73429c3f4d4944fddcbab35a6a084f033c8ef4d2c"
+    },
+    {
+      "path": "tests/fatfs64/stubs/bsp_driver_sd.h",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "0de67afdfd8536cf7a1a65e11f2ed04cff3b92f2452fc3eb71daf7c1003dc93e"
+    },
+    {
+      "path": "tests/fatfs64/stubs/main.h",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "4c802decb1ed50d6a372249c3fbf88c6b82a2930523f23ed2c53d4fd4fa20ede"
+    },
+    {
+      "path": "tests/fatfs64/stubs/stm32f4xx_hal.h",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "0de67afdfd8536cf7a1a65e11f2ed04cff3b92f2452fc3eb71daf7c1003dc93e"
+    },
+    {
+      "path": "tests/fatfs64/test_fatfs64.c",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "7fbfc68ff9156113dd0b67b5b708f512f9d7054605b03f8000fa028dc0fd7988"
+    },
+    {
+      "path": "tests/host/test_cascade_pid.c",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "0868c6611c6cc98d2335b802a7fbe1573389b56d61db1f1566ab4253283a37b6"
+    },
+    {
+      "path": "tests/host/test_cascade_trial.c",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "2bc4f1c350318e107d0f09e1367799d82012b8618e9028c90557ccddf0089e93"
+    },
+    {
+      "path": "tests/host/test_commission_cli.c",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "0aa61aca4595672e2636dbcda61c924eb0861b82f0100c83e3fb5ed8c47e2698"
+    },
+    {
+      "path": "tests/host/test_current_pid_trial.c",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "a9ebb49e9ba646a70c8dd7fb7fb3979a8a21558136203f3a0247d657bd77ab4a"
+    },
+    {
+      "path": "tests/host/test_hmi_gui.c",
+      "state": "modified",
+      "main_sha256": "6239e54083be1c10fd3667b81a9f7273dae8ffd411660f056b473eba25541d0f",
+      "candidate_sha256": "4650cd287c448bfeea3bcae448473b0e0378e034a3f3ec313e1efe05b2ac7071"
+    },
+    {
+      "path": "tests/host/test_hmi_pid_adapter.c",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "300012e71f45e0b20533860f220c37afb07878059c897db5a31384485451609f"
+    },
+    {
+      "path": "tests/host/test_hmi_secure.c",
+      "state": "modified",
+      "main_sha256": "8e6091eb7d7f38ecb58816981b6b53bb39d48d09ed359475b362e5784dfbab26",
+      "candidate_sha256": "d59ef3f4e7d6b54fcb152646ca98b9b759eae8d2cbe3553351508371fd2647f8"
+    },
+    {
+      "path": "tests/host/test_identity_cli.c",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "733dd9ea013d43dcab2ef56e8b25047bc4dfcf1819f48f021892c4923b365e2f"
+    },
+    {
+      "path": "tests/host/test_motor_discovery.c",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "a80e6c5ce3cf0fda07070b0141708da89c5e7d0742d54a1ca42a4028b294bda3"
+    },
+    {
+      "path": "tests/host/test_motor_identity.c",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "ae173332936c4e6cbd26fe66d03a9300733de59907320c4e759ee993f4d168de"
+    },
+    {
+      "path": "tests/host/test_pid_cli.c",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "36829ca4c0c3e319cdcfac3e3a56b8ec88b992c3a2e9cd0902fd937bca88c4af"
+    },
+    {
+      "path": "tests/host/test_single_axis.c",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "08f42bd384d98980e0c5936ea278297c30595ee468b271c2ac866f7cfc368820"
+    },
+    {
+      "path": "tests/host/test_single_stream.c",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "f856151f5dced5a32fcba5b190804f590262fcd09dc206a036c673207eb75863"
+    },
+    {
+      "path": "tests/host/test_transport.c",
+      "state": "modified",
+      "main_sha256": "c9ce5322bc9062eb57aad0ac0d8c80049ab7e28adbcd33188907cb25015984cb",
+      "candidate_sha256": "aa04865d509b77f09ac63e8153b19767d2b434fcd62de3b06bceb441546b405e"
+    },
+    {
+      "path": "tests/host/test_velocity_cli.c",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "c5bd9bd8677ba0b5bd7893b3ab5d3ae184c6658f475f8ebd1fa5657873b49cb6"
+    },
+    {
+      "path": "tests/host/test_velocity_trial.c",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "5e839f4f8541a0f907c52b23aa2daffdd64446cf4a26d18fc4f0f05ca2df756a"
+    },
+    {
+      "path": "UI/hmi_cascade.c",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "b8d69a78a504d8d2d95c46e510d80d2b573860cd69f9a63a6e8b674a12f2ca97"
+    },
+    {
+      "path": "UI/hmi_cascade.h",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "53b345c4bd531754c68b3f7899102ce1e65a1c6f0cf0e3433290204ffe3333de"
+    },
+    {
+      "path": "UI/hmi_dgus.c",
+      "state": "modified",
+      "main_sha256": "04d91a07dfa803a3625332d9a30293ddb3b753bd27e5b4f5d86ff069b28d7ddf",
+      "candidate_sha256": "d197a815cfbe1deb2abb3c3fe3c3f9d6c1eed609d004fae9fc33cd25e780e3f3"
+    },
+    {
+      "path": "UI/hmi_gui.c",
+      "state": "modified",
+      "main_sha256": "fb33fef05c065639f24f11f3e97806fbc283f9dd48d8322cc794651366ed0131",
+      "candidate_sha256": "8891d93848621f97c932ac8df929204e00fdf060bd0fde262740988918ae1f45"
+    },
+    {
+      "path": "UI/hmi_gui.h",
+      "state": "modified",
+      "main_sha256": "ab36a4890c1098ae59e46abbe7873756c1f6e15678f00cc69f4b790c4f96559d",
+      "candidate_sha256": "0e907127f20f8bffb1834af0ecd43d9bfa57c86e4f83f0ee6d5123e12961d98b"
+    },
+    {
+      "path": "UI/hmi_secure.c",
+      "state": "modified",
+      "main_sha256": "11378cb2c0a62418b0cfd140f2e91a9e6e467791dd013c01ba8970253c271080",
+      "candidate_sha256": "30dc9009d88d3826e9771dbb215b5741f7354333bf3d8a6afaf15a041a459c7b"
+    },
+    {
+      "path": "UI/hmi_secure.h",
+      "state": "modified",
+      "main_sha256": "bb49df8af58466ba4c55cd281e0cdeb8619404170b1fa375f45ee01e4c66f153",
+      "candidate_sha256": "36ba08a3019f75c6f4fb40cefe83ac8098e155709a68534ed270a028167a7d1c"
+    },
+    {
+      "path": "UI/hmi_single_axis.c",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "4ec9cc628539c9c6675b1f69bd1ed0b384482000b61d5bf691ed77f62abcf450"
+    },
+    {
+      "path": "UI/hmi_single_axis.h",
+      "state": "new",
+      "main_sha256": null,
+      "candidate_sha256": "5a4a94cb688aba26e4c0d8d4f1d466a0cd1fdd2ad77bb993c51b77212099e0a0"
+    }
+  ],
+  "checkpoint_commit": "5a74d1c46aeaf97ec1fd36e729881c086955b8a7",
+  "branch": "integration/single-pid-gui-20261112",
+  "source_candidate_manifest_sha256": "85f7de884d9ebffc39a3069c90af4d5192c58d18c0dceaafa5d0af63aa67d8fe",
+  "copy_policy": "67 source/config changes; no candidate hmi TFT or redundant workspace copies; current VSCode/CMake entries merged and renamed",
+  "validation": {
+    "host": "43/43 PASS",
+    "ARM_motor_crc0": "PASS",
+    "ARM_motor_crc1": "PASS",
+    "invariants": "PASS",
+    "geometry": "51 records / 49 distinct points; not commissioned",
+    "firefox_monitor": "8/8 PASS; mode2 only"
+  },
+  "hardware_actions": "none",
+  "git_push": "none",
+  "screen_validation": "See hmi/gui_v5 manifest; native official compilation tracked separately"
+}

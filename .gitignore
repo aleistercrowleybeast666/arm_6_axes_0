@@ -37,3 +37,7 @@ MXTmpFiles/
 !/hmi/dgus_secure/DWIN_SET/13TouchFile.bin
 !/hmi/dgus_secure/DWIN_SET/14ShowFile.bin
 !/hmi/dgus_secure/DWIN_SET/22_Config.bin
+
+# Reproducible local builds and superseded offline candidates
+/deliverables/
+/release/

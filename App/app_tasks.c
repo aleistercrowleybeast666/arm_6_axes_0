@@ -1,3 +1,11 @@
+#include "hmi_single_axis.h"
+#include "hmi_cascade.h"
+#include "commission_cli.h"
+#include "velocity_cli.h"
+#include "identity_cli.h"
+#include "pid_cli.h"
+#include <string.h>
+#include "hmi_entropy.h"
 #include "app_main.h"
 #include "app_snapshot.h"
 #include "service_tasks.h"
@@ -79,9 +87,15 @@ void App_GetSnapshot(AppSnapshot *s)
         taskEXIT_CRITICAL();
     }
 }
+static ArmResult identity_send(void*c,const CanFrame*f){(void)c;return CanTransport_IdentitySubmit(f);}
+static ArmResult velocity_arm(void*c){(void)c;return CanTransport_CommissionArm();}
+static ArmResult velocity_send(void*c,const CanFrame*f,size_t n){(void)c;for(size_t i=0;i<n;i++){ArmResult r=CanTransport_CommissionSubmit(f+i);if(r!=ARM_OK)return r;}return ARM_OK;}
+static void velocity_revoke(void*c){(void)c;CanTransport_RevokeOutput();}
+static ArmResult commission_read(void *ctx,const CanFrame*f){(void)ctx;return CanTransport_ReadMode(f);}
 void App_RequestSoftStop(void)
 {
     taskENTER_CRITICAL();
+    HmiSingle_Close();HmiCascade_Close();CommissionCli_Cancel();VelocityCli_Stop(HAL_GetTick());IdentityCli_Cancel();PidCli_Stop(HAL_GetTick());
     soft_stop_latched = true;
     CommandManager_Clear();
     taskEXIT_CRITICAL();
@@ -109,6 +123,7 @@ static void RobotControlTask(void *argument)
         taskEXIT_CRITICAL();
         if (fault != ARM_OK)
         {
+            HmiSingle_Close();HmiCascade_Close();CommissionCli_Cancel();VelocityCli_Stop(HAL_GetTick());IdentityCli_Cancel();PidCli_Stop(HAL_GetTick());
             RobotControl_Fault(&robot, fault);
             CommandManager_Clear();
         }
@@ -133,7 +148,13 @@ static void RobotControlTask(void *argument)
             taskEXIT_CRITICAL();
         }
         OperationManager_Step(&operation, &robot, now);
-#if !ARM_NO_MOTOR_BRINGUP
+        IdentityCli_Step(now,!CanTransport_HasFault() && robot.machine.state==ROBOT_DISABLED && operation.snapshot.state==OP_IDLE);
+        PidCli_Step(now,!CanTransport_HasFault() && robot.machine.state==ROBOT_DISABLED && operation.snapshot.state==OP_IDLE);
+        VelocityCli_Step(now,!CanTransport_HasFault() && robot.machine.state==ROBOT_DISABLED && operation.snapshot.state==OP_IDLE);
+        CommissionCli_Step(now, !CanTransport_IdentityOwned() && !CanTransport_CommissionOwned() && !CanTransport_IsArmed() && !CanTransport_HasFault() && robot.machine.state==ROBOT_DISABLED && operation.snapshot.state==OP_IDLE);
+        HmiCascade_Tick(now, ARM_SINGLE_AXIS_MODE && robot.machine.state == ROBOT_DISABLED && !robot.teach_active && !robot.enable_pending && !robot.stopping.active && operation.snapshot.state == OP_IDLE);
+        HmiSingle_Tick(now, ARM_SINGLE_AXIS_MODE && robot.machine.state == ROBOT_DISABLED && !robot.teach_active && !robot.enable_pending && !robot.stopping.active && operation.snapshot.state == OP_IDLE);
+#if !ARM_NO_MOTOR_BRINGUP && !ARM_SINGLE_AXIS_MODE
         (void)RobotControl_Step(&robot, now);
 #endif
         taskENTER_CRITICAL();
@@ -156,10 +177,10 @@ static void CanRxTask(void *argument)
         CanFrame f;
         if (BspCan_Receive(&f, 1) == ARM_OK)
         {
-            (void)MotorManager_ProcessFeedback(&f);
+            { (void)MotorManager_ProcessFeedback(&f); HmiSingle_Feedback(&f);HmiCascade_Feedback(&f);CommissionCli_Receive(&f);VelocityCli_Receive(&f);IdentityCli_Receive(&f);PidCli_Receive(&f); }
             /* Bounded burst, then give transport a chance to service mailboxes. */
             for (unsigned i = 0; i < 5 && BspCan_Receive(&f, 0) == ARM_OK; ++i)
-                (void)MotorManager_ProcessFeedback(&f);
+                { (void)MotorManager_ProcessFeedback(&f); HmiSingle_Feedback(&f);HmiCascade_Feedback(&f);CommissionCli_Receive(&f);VelocityCli_Receive(&f);IdentityCli_Receive(&f);PidCli_Receive(&f); }
         }
         CanTransport_Pump(HAL_GetTick());
     }
@@ -182,7 +203,7 @@ static void SupervisorTask(void *argument)
         taskEXIT_CRITICAL();
         if (state == ROBOT_READY || state == ROBOT_RUNNING || CanTransport_IsArmed())
         {
-            if (!MotorManager_IsHealthy(&s, false) || d.hal_errors || d.rx_overflow ||
+            if ((!ARM_SINGLE_AXIS_MODE && !MotorManager_IsHealthy(&s, false)) || d.hal_errors || d.rx_overflow ||
                 CanTransport_HasFault() || (uint32_t)(now - heartbeat) > APP_CONTROL_DEADLINE_MS)
                 App_RequestFault(ARM_FAULT);
         }
@@ -210,6 +231,13 @@ void App_Init(void)
     (void)MotorManager_Init(configs); /* UNASSIGNED is the expected safe boot configuration. */
     if (RobotControl_Init(&robot) != ARM_OK || CanTransport_Init() != ARM_OK)
         App_Fatal(APP_FATAL_RTOS_OBJECT);
+    HmiSingle_Init();HmiCascade_Init();CommissionCli_Init((MotorDiscoveryIo){commission_read,NULL});
+    uint32_t velocity_seed[4]={0};bool entropy_ok=HmiEntropy_Hardware(NULL,velocity_seed);
+    VelocityCli_Init((VelocityCliIo){.motor={velocity_arm,velocity_send,velocity_revoke,NULL,ARM_ENABLE_MOTOR_OUTPUT&&ARM_SINGLE_AXIS_MODE&&!ARM_NO_MOTOR_BRINGUP},.begin=CanTransport_CommissionBegin,.end=CanTransport_CommissionEnd,.seed=entropy_ok?velocity_seed[0]:0});
+    IdentityCliIo identity_io={.motor={identity_send,NULL},.begin=CanTransport_IdentityBegin,.end=CanTransport_IdentityEnd};
+    if(entropy_ok)memcpy(identity_io.seed,velocity_seed,sizeof velocity_seed);
+    IdentityCli_Init(identity_io);
+    PidCli_Init((PidCliIo){.motor={velocity_arm,velocity_send,velocity_revoke,NULL,ARM_ENABLE_MOTOR_OUTPUT&&ARM_SINGLE_AXIS_MODE&&!ARM_NO_MOTOR_BRINGUP},.begin=CanTransport_PidBegin,.end=CanTransport_CommissionEnd,.seed=entropy_ok?velocity_seed[1]:0});
     App_InitServices();
     OperationManager_Init(&operation, HAL_GetTick());
     published_state = ROBOT_DISABLED;

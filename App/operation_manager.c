@@ -260,7 +260,7 @@ void OperationManager_SoftStop(OperationManager *o, RobotControl *c, uint32_t no
     TrackPlayer_Stop(&o->player);
     TrackRecorder_Abort(&o->recorder);
     (void)TrackBuffer_Transfer(TRACK_OWNER_READY, TRACK_OWNER_FREE);
-#if ARM_NO_MOTOR_BRINGUP
+#if ARM_NO_MOTOR_BRINGUP || ARM_SINGLE_AXIS_MODE
     /* STOP cancels queued intent, but there is no physical motion to decelerate.
      * Do not enter SOFT_STOPPED/STOPPING: UI_ONLY never runs RobotControl_Step.
      * An in-flight storage operation keeps its ticket and is drained normally. */

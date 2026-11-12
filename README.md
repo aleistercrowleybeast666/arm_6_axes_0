@@ -1,3 +1,5 @@
+> 当前开发入口：打开仓库根目录 `arm-development.code-workspace`。单电机/VOFA/共享触屏 PID 的现行说明见 [当前开发说明](docs/CURRENT_DEVELOPMENT.md)。以下原有六轴整机说明保留作背景，不代表当前单电机固件已经完成整机校准。
+
 # arm_0 Prototype 0 六轴机械臂控制固件
 
 `arm_6_axes_0`，版本 **0.0.2**。STM32F407VET6 / CAN1 / 6× CyberGear / STM32 HAL / 全静态 FreeRTOS；包含独立 FK、Jacobian、数值 IK、关节限位及同步五次关节轨迹。

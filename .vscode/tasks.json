@@ -1,11 +1,105 @@
 {
-  "version":"2.0.0",
-  "tasks":[
-    {"label":"Firmware configure","type":"process","command":"cmake","args":["--preset","firmware"],"problemMatcher":[]},
-    {"label":"Firmware build","type":"process","command":"cmake","args":["--build","--preset","firmware"],"dependsOn":"Firmware configure","problemMatcher":"$gcc","group":{"kind":"build","isDefault":true}},
-    {"label":"Host configure","type":"process","command":"cmake","args":["--preset","host"],"problemMatcher":[]},
-    {"label":"Host build","type":"process","command":"cmake","args":["--build","--preset","host"],"dependsOn":"Host configure","problemMatcher":"$gcc"},
-    {"label":"Host tests","type":"process","command":"ctest","args":["--preset","host"],"dependsOn":"Host build","problemMatcher":[]},
-    {"label":"Flash CMSIS-DAP","type":"process","command":"openocd","args":["-f","openocd.cfg","-c","program build/firmware/arm_6_axes_0.elf verify reset exit"],"dependsOn":"Firmware build","problemMatcher":[]}
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Configure CRC0",
+      "type": "process",
+      "command": "D:/msys64/ucrt64/bin/cmake.exe",
+      "args": [
+        "--preset",
+        "motor-crc0"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "PATH": "D:\\msys64\\ucrt64\\bin;D:\\Arm GNU Toolchain\\14.3 rel1\\bin;${env:PATH}"
+        }
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Build CRC0",
+      "type": "process",
+      "command": "D:/msys64/ucrt64/bin/cmake.exe",
+      "args": [
+        "--build",
+        "--preset",
+        "motor-crc0"
+      ],
+      "dependsOn": "Configure CRC0",
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "PATH": "D:\\msys64\\ucrt64\\bin;D:\\Arm GNU Toolchain\\14.3 rel1\\bin;${env:PATH}"
+        }
+      },
+      "problemMatcher": "$gcc"
+    },
+    {
+      "label": "FLASH CRC0 - user initiated hardware write",
+      "type": "process",
+      "command": "D:/OpenOCD-20250710-0.12.0/bin/openocd.exe",
+      "args": [
+        "-f",
+        "${workspaceFolder}/openocd.cfg",
+        "-c",
+        "program build/motor-crc0/arm_6_axes_0.elf verify reset exit"
+      ],
+      "dependsOn": "Build CRC0",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Configure CRC1",
+      "type": "process",
+      "command": "D:/msys64/ucrt64/bin/cmake.exe",
+      "args": [
+        "--preset",
+        "motor-crc1"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "PATH": "D:\\msys64\\ucrt64\\bin;D:\\Arm GNU Toolchain\\14.3 rel1\\bin;${env:PATH}"
+        }
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Build CRC1",
+      "type": "process",
+      "command": "D:/msys64/ucrt64/bin/cmake.exe",
+      "args": [
+        "--build",
+        "--preset",
+        "motor-crc1"
+      ],
+      "dependsOn": "Configure CRC1",
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "PATH": "D:\\msys64\\ucrt64\\bin;D:\\Arm GNU Toolchain\\14.3 rel1\\bin;${env:PATH}"
+        }
+      },
+      "problemMatcher": "$gcc"
+    },
+    {
+      "label": "FLASH CRC1 - user initiated hardware write",
+      "type": "process",
+      "command": "D:/OpenOCD-20250710-0.12.0/bin/openocd.exe",
+      "args": [
+        "-f",
+        "${workspaceFolder}/openocd.cfg",
+        "-c",
+        "program build/motor-crc1/arm_6_axes_0.elf verify reset exit"
+      ],
+      "dependsOn": "Build CRC1",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    }
   ]
 }

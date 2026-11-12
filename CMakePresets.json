@@ -1,9 +1,75 @@
 {
   "version": 3,
   "configurePresets": [
-    {"name":"firmware","generator":"Ninja","binaryDir":"${sourceDir}/build/firmware","toolchainFile":"${sourceDir}/cmake/arm-gcc.cmake","cacheVariables":{"ARM_BUILD_FIRMWARE":"ON","ARM_ENABLE_DGUS_HMI":"ON","CMAKE_BUILD_TYPE":"Debug","CMAKE_C_FLAGS_DEBUG":"-Og -g3"}},
-    {"name":"host","generator":"Ninja","binaryDir":"${sourceDir}/build/host","cacheVariables":{"CMAKE_C_COMPILER":"gcc","ARM_BUILD_FIRMWARE":"OFF","CMAKE_BUILD_TYPE":"Debug"}}
+    {
+      "name": "firmware",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/firmware",
+      "toolchainFile": "${sourceDir}/cmake/arm-gcc.cmake",
+      "cacheVariables": {
+        "ARM_BUILD_FIRMWARE": "ON",
+        "ARM_ENABLE_DGUS_HMI": "ON",
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_C_FLAGS_DEBUG": "-Og -g3"
+      },
+      "hidden": true
+    },
+    {
+      "name": "host",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/host",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "gcc",
+        "ARM_BUILD_FIRMWARE": "OFF",
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "motor-crc0",
+      "inherits": "firmware",
+      "binaryDir": "${sourceDir}/build/motor-crc0",
+      "cacheVariables": {
+        "ARM_NO_MOTOR_BRINGUP": "OFF",
+        "ARM_SINGLE_AXIS_MODE": "ON",
+        "ARM_ENABLE_MOTOR_OUTPUT": "ON",
+        "ARM_DGUS_CRC": "OFF",
+        "ARM_EXPERIMENTAL_CASCADE_PID": "OFF"
+      }
+    },
+    {
+      "name": "motor-crc1",
+      "inherits": "firmware",
+      "binaryDir": "${sourceDir}/build/motor-crc1",
+      "cacheVariables": {
+        "ARM_NO_MOTOR_BRINGUP": "OFF",
+        "ARM_SINGLE_AXIS_MODE": "ON",
+        "ARM_ENABLE_MOTOR_OUTPUT": "ON",
+        "ARM_DGUS_CRC": "ON",
+        "ARM_EXPERIMENTAL_CASCADE_PID": "OFF"
+      }
+    }
   ],
-  "buildPresets":[{"name":"firmware","configurePreset":"firmware"},{"name":"host","configurePreset":"host"}],
-  "testPresets":[{"name":"host","configurePreset":"host","output":{"outputOnFailure":true}}]
+  "buildPresets": [
+    {
+      "name": "host",
+      "configurePreset": "host"
+    },
+    {
+      "name": "motor-crc0",
+      "configurePreset": "motor-crc0"
+    },
+    {
+      "name": "motor-crc1",
+      "configurePreset": "motor-crc1"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "host",
+      "configurePreset": "host",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
 }

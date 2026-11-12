@@ -6,9 +6,9 @@
 void StartupManager_Init(StartupManager *s, StartupPositionPolicy p, uint32_t now)
 {
     if (s)
-        *s = (StartupManager){.state = ARM_NO_MOTOR_BRINGUP ? STARTUP_UI_ONLY : STARTUP_BOOT, .policy = p, .began_ms = now};
+        *s = (StartupManager){.state = (ARM_NO_MOTOR_BRINGUP || ARM_SINGLE_AXIS_MODE) ? STARTUP_UI_ONLY : STARTUP_BOOT, .policy = p, .began_ms = now};
 }
-#if !ARM_NO_MOTOR_BRINGUP
+#if !ARM_NO_MOTOR_BRINGUP && !ARM_SINGLE_AXIS_MODE
 static ArmResult Startup_Fail(StartupManager *s, RobotControl *c, ArmResult r)
 {
     s->state = STARTUP_FAILED;
@@ -22,7 +22,7 @@ ArmResult StartupManager_Step(StartupManager *s, RobotControl *c, uint32_t now)
 {
     if (!s || !c)
         return ARM_INVALID_ARGUMENT;
-#if ARM_NO_MOTOR_BRINGUP
+#if ARM_NO_MOTOR_BRINGUP || ARM_SINGLE_AXIS_MODE
     (void)now;
     s->state = STARTUP_UI_ONLY;
     s->result = ARM_OUTPUT_DISABLED;

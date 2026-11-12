@@ -1,4 +1,8 @@
 #include "debug_cli.h"
+#include "commission_cli.h"
+#include "velocity_cli.h"
+#include "identity_cli.h"
+#include "pid_cli.h"
 #include "app_snapshot.h"
 #include "force_sensor.h"
 #include "storage_service.h"
@@ -54,13 +58,17 @@ void DebugCli_Execute(const char *line, uint32_t now, char *out, size_t n)
 {
     if (!line || !out || !n)
         return;
+    if (PidCli_Execute(line,now,out,n)) return;
+    if (IdentityCli_Execute(line,now,out,n)) return;
+    if (VelocityCli_Execute(line,now,out,n)) return;
+    if (CommissionCli_Execute(line,now,out,n)) return;
     AppSnapshot app;
     App_GetSnapshot(&app);
     if (!strcmp(line, "help"))
     {
         (void)Text_Format(out, n,
-                          "help status motors can fault tf tracks track info force [raw|tare|cal "
-                          "<N>|save]\r\nMotion commands disabled.\r\n");
+                          "help motor help status motors can fault tf tracks track info force [raw|tare|cal "
+                          "<N>|save]\r\nLegacy motion disabled; use motor test help for bounded experiment.\r\n");
         return;
     }
     if (!strcmp(line, "status") || !strcmp(line, "fault"))

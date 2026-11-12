@@ -1,0 +1,213 @@
+{
+  "schema": "SRA.SingleAxisGeometricReference.v1",
+  "purpose": "commissioning reference only, NOT firmware-ready calibrated limits",
+  "source_step_sha256": "724fb2727abb10fb3b9cc81ac3feea76a80c719270e2f1f173f1dad7674283b2",
+  "reference": "STEP export pose; physically reproducible per user; not encoder zero",
+  "conditions": [
+    "all other joints remain at STEP reference pose",
+    "C labels must be mapped to actual joint and CAN ID",
+    "read and confirm motor reference after each power-on; no assumed persistent type6 zero",
+    "direction and transmission ratio must be physically confirmed",
+    "check excluded copper posts, cables, load deformation and environment",
+    "endpoint checks are not continuous-path or Cartesian-product safety proof"
+  ],
+  "excluded": [
+    "top-level copper posts",
+    "cables",
+    "load deformation",
+    "external environment"
+  ],
+  "firmware_formula": "q_joint = sign*(m_motor - m0_current_boot)/motor_per_joint; q_rel_degrees*pi/180 for candidate joint limits",
+  "margin": "5 degrees engineering reserve from sampled structural collision, not verified uncertainty bound",
+  "axes": [
+    {
+      "candidate_axis": "C1",
+      "hardware_joint_index": null,
+      "motor_id": null,
+      "motor_sign": null,
+      "motor_per_joint": null,
+      "current_boot_reference_motor_rad": null,
+      "reference_confirmed": false,
+      "axis_point_step_mm": [
+        -61.13073212267441,
+        67.43840281014108,
+        185.89034801602727
+      ],
+      "axis_right_hand_direction": [
+        4.1469342295357494e-13,
+        5.786791233385859e-14,
+        -1.0
+      ],
+      "structural_candidate_relative_deg": {
+        "lower": null,
+        "upper": null
+      },
+      "structural_candidate_relative_rad": {
+        "lower": null,
+        "upper": null
+      },
+      "motor_envelope_checked_points_deg": [],
+      "hardware_applicable": false,
+      "complete_interval_verified": false
+    },
+    {
+      "candidate_axis": "C2",
+      "hardware_joint_index": null,
+      "motor_id": null,
+      "motor_sign": null,
+      "motor_per_joint": null,
+      "current_boot_reference_motor_rad": null,
+      "reference_confirmed": false,
+      "axis_point_step_mm": [
+        -68.4844019973145,
+        48.3027413538153,
+        295.2003480160032
+      ],
+      "axis_right_hand_direction": [
+        -0.358715603643824,
+        -0.9334469003121962,
+        9.596527401266926e-14
+      ],
+      "structural_candidate_relative_deg": {
+        "lower": -90.75,
+        "upper": 63.5
+      },
+      "structural_candidate_relative_rad": {
+        "lower": -1.583886296184854,
+        "upper": 1.1082840750163994
+      },
+      "motor_envelope_checked_points_deg": [
+        63.5,
+        -90.75
+      ],
+      "hardware_applicable": false,
+      "complete_interval_verified": false
+    },
+    {
+      "candidate_axis": "C3",
+      "hardware_joint_index": null,
+      "motor_id": null,
+      "motor_sign": null,
+      "motor_per_joint": null,
+      "current_boot_reference_motor_rad": null,
+      "reference_confirmed": false,
+      "axis_point_step_mm": [
+        -272.46545165114856,
+        126.69090176618292,
+        528.9673852331669
+      ],
+      "axis_right_hand_direction": [
+        -0.3587156036437312,
+        -0.9334469003122319,
+        -3.2900262786411213e-13
+      ],
+      "structural_candidate_relative_deg": {
+        "lower": -2.75,
+        "upper": null
+      },
+      "structural_candidate_relative_rad": {
+        "lower": -0.04799655442984406,
+        "upper": null
+      },
+      "motor_envelope_checked_points_deg": [
+        -2.75
+      ],
+      "hardware_applicable": false,
+      "complete_interval_verified": false
+    },
+    {
+      "candidate_axis": "C4",
+      "hardware_joint_index": null,
+      "motor_id": null,
+      "motor_sign": null,
+      "motor_per_joint": null,
+      "current_boot_reference_motor_rad": null,
+      "reference_confirmed": false,
+      "axis_point_step_mm": [
+        -227.09818798378183,
+        93.7228289582317,
+        485.4309916947152
+      ],
+      "axis_right_hand_direction": [
+        -0.7276063298032399,
+        0.2796128453832805,
+        0.6264229286408061
+      ],
+      "structural_candidate_relative_deg": {
+        "lower": -130.25,
+        "upper": 17.25
+      },
+      "structural_candidate_relative_rad": {
+        "lower": -2.2732913507226145,
+        "upper": 0.3010692959690218
+      },
+      "motor_envelope_checked_points_deg": [
+        17.25,
+        -130.25
+      ],
+      "hardware_applicable": false,
+      "complete_interval_verified": false
+    },
+    {
+      "candidate_axis": "C5",
+      "hardware_joint_index": null,
+      "motor_id": null,
+      "motor_sign": null,
+      "motor_per_joint": null,
+      "current_boot_reference_motor_rad": null,
+      "reference_confirmed": false,
+      "axis_point_step_mm": [
+        -64.01824984878645,
+        38.762051775448754,
+        425.6083642921012
+      ],
+      "axis_right_hand_direction": [
+        0.6226902857525315,
+        -0.11393779186309205,
+        0.7741285342982737
+      ],
+      "structural_candidate_relative_deg": {
+        "lower": null,
+        "upper": null
+      },
+      "structural_candidate_relative_rad": {
+        "lower": null,
+        "upper": null
+      },
+      "motor_envelope_checked_points_deg": [],
+      "hardware_applicable": false,
+      "complete_interval_verified": false
+    },
+    {
+      "candidate_axis": "C6",
+      "hardware_joint_index": null,
+      "motor_id": null,
+      "motor_sign": null,
+      "motor_per_joint": null,
+      "current_boot_reference_motor_rad": null,
+      "reference_confirmed": false,
+      "axis_point_step_mm": [
+        -35.925259696376195,
+        103.714882198008,
+        431.30166948971237
+      ],
+      "axis_right_hand_direction": [
+        -0.2743018850396416,
+        -0.9583442936196161,
+        0.07959077051026908
+      ],
+      "structural_candidate_relative_deg": {
+        "lower": null,
+        "upper": null
+      },
+      "structural_candidate_relative_rad": {
+        "lower": null,
+        "upper": null
+      },
+      "motor_envelope_checked_points_deg": [],
+      "hardware_applicable": false,
+      "complete_interval_verified": false
+    }
+  ],
+  "source_evidence": "D:\\3D_model\\Arm\\actual_20261112_SRA_ver1\\step_20261112"
+}

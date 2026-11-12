@@ -1,0 +1,136 @@
+{
+  "schema": "sra.gui.current-pid.v5",
+  "firmware": "single-pid-gui-20261112",
+  "layout_sha256": "8c54308882ea76119ea86f7e0f2ae53186aab4445db87ba63239f63209ccc68b",
+  "text_vp_base": 28682,
+  "text_row_word_stride": 48,
+  "status_vp_base": 29962,
+  "stop_action": 5,
+  "pid_page": {
+    "logical": 10,
+    "physical_pages": [
+      40,
+      42,
+      44,
+      46
+    ],
+    "actions": {
+      "previous_field": 114,
+      "next_field": 115,
+      "decrease_gain": 116,
+      "increase_gain": 117,
+      "apply_all_gains": 120,
+      "clear_draft": 121
+    },
+    "rows": {
+      "0": "actual motor id/profile or not configured",
+      "1": "state/result",
+      "6": "position Kp draft",
+      "7": "position Ki draft",
+      "8": "position Kd draft",
+      "9": "velocity Kp draft",
+      "10": "velocity Ki draft",
+      "11": "velocity Kd draft",
+      "12": "dirty/applied status"
+    }
+  },
+  "trial_page": {
+    "logical": 11,
+    "physical_pages": [
+      41,
+      43,
+      45,
+      47
+    ],
+    "actions": {
+      "position_mode": 114,
+      "velocity_mode": 115,
+      "decrease_target": 116,
+      "increase_target": 117,
+      "decrease_time": 118,
+      "increase_time": 119,
+      "prepare": 112,
+      "confirm_clearance_reference": 122,
+      "enable": 123,
+      "run": 120
+    },
+    "rows": {
+      "0": "actual motor id/profile or not configured",
+      "1": "stage/result",
+      "6": "signed target in 0.1 degree or 0.1 degree per second",
+      "7": "duration",
+      "8": "configured clearance mrad low/high",
+      "9": "command current cap mA/reference flag",
+      "10": "stage/owner",
+      "11": "support load; prepare unloads or refusal",
+      "12": "fresh actual angle or no valid feedback"
+    }
+  },
+  "status_page": {
+    "logical": 8,
+    "physical_pages": [
+      8,
+      18,
+      28,
+      38
+    ],
+    "actions": {},
+    "read_only": true
+  },
+  "constraints": [
+    "Global STOP 5 on every page",
+    "All motion lifecycle stages are separate explicit actions",
+    "Configuration is staged by CLI without CAN; GUI prepare must acquire a fresh GUI owner",
+    "Do not seize CLI owner/session",
+    "Leaving trial page requests STOP; never resumes a prior run",
+    "A missing or stale feedback sample must not be shown as measured zero",
+    "No automatic motor id/profile inference",
+    "No screen firmware mixing with previous action semantics"
+  ],
+  "native_source_slabs": {
+    "70": {
+      "release": 28160,
+      "press": 28176
+    },
+    "72": {
+      "release": 28224,
+      "press": 28240
+    },
+    "73": {
+      "release": 28256,
+      "press": 28272
+    },
+    "74": {
+      "release": 28288,
+      "press": 28304
+    },
+    "75": {
+      "release": 28320,
+      "press": 28336
+    },
+    "76": {
+      "release": 28352,
+      "press": 28368
+    },
+    "77": {
+      "release": 28384,
+      "press": 28400
+    },
+    "78": {
+      "release": 28416,
+      "press": 28432
+    },
+    "79": {
+      "release": 28448,
+      "press": 28464
+    },
+    "7A": {
+      "release": 28480,
+      "press": 28496
+    },
+    "7B": {
+      "release": 28512,
+      "press": 28528
+    }
+  }
+}

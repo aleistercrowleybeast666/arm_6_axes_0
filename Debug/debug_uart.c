@@ -1,5 +1,9 @@
 #include "debug_uart.h"
 #include "debug_cli.h"
+#include "commission_cli.h"
+#include "velocity_cli.h"
+#include "identity_cli.h"
+#include "pid_cli.h"
 #include "usart.h"
 #include "board_config.h"
 #include "platform_lock.h"
@@ -26,18 +30,24 @@ static void Debug_Enqueue(const char *s)
         return;
     for (size_t i = 0; i < n; ++i)
     {
-        tx[tx_head] = (uint8_t)s[i];
+        /* FireWater reserves colon-prefixed CSV for actual sample rows only. */
+        tx[tx_head] = (uint8_t)((strncmp(s,"ARMF:",5)!=0 && strncmp(s,"PCF:",4)!=0 && s[i]==':') ? '=' : s[i]);
         tx_head = (tx_head + 1) % DEBUG_TX_BYTES;
     }
 }
 void DebugUart_Poll(uint32_t now)
 {
     char response[256];
+    if (PidCli_Poll(now,response,sizeof(response)))
+        Debug_Enqueue(response);
+    if (CommissionCli_Poll(now,response,sizeof(response)))
+        Debug_Enqueue(response);
     if (DebugCli_Poll(response, sizeof(response)))
         Debug_Enqueue(response);
     Platform_EnterCritical();
     if (rx_overflow)
     {
+        VelocityCli_Stop(now);IdentityCli_Cancel();PidCli_Stop(now);
         rx_tail = rx_head;
         rx_overflow = false;
         discard_line = true;
@@ -47,6 +57,7 @@ void DebugUart_Poll(uint32_t now)
     Platform_ExitCritical();
     if (error)
     {
+        VelocityCli_Stop(now);IdentityCli_Cancel();PidCli_Stop(now);
         (void)HAL_UART_AbortReceive(Uart_GetHandle());
         (void)DebugUart_Init();
         discard_line = true;

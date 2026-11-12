@@ -237,8 +237,33 @@ static void Publishing(bool crc)
     assert(!Press(HMI_GUI_START));Publish();assert(last_status[3]==GUI_START_CONFIRM);
     assert(Press(HMI_GUI_START_YES));Publish();assert(last_status[22]&64U);
 }
+static void CascadeSelectionAcrossPages(void)
+{
+    Setup(false,false,0);
+    HmiSingle_Init();HmiCascade_Init();
+    const uint32_t session[4]={11,22,33,44};
+    memcpy(hmi.secure.session,session,sizeof(session));
+    hmi.secure.local_navigation=true;
+    gui.local_navigation=true;gui.page=11;gui.local_logical=11;
+    HmiCascade_Open(4,session,100);
+    hmi.secure.navigation_changed=true;hmi.secure.observed_page=40;
+    HmiGui_ObserveNavigation(&gui,&hmi,&ui,&app);
+    CascadeTrial state;HmiCascade_Get(&state);
+    assert(gui.page==10&&gui.developer.axis==4&&state.axis==4&&state.open);
+    PidCliSnapshot shared;PidCli_Snapshot(&shared);assert(shared.owner==PID_OWNER_NONE && shared.trial.mode==CPT_IDLE); /* browsing has no motor owner */
+    hmi.secure.navigation_changed=true;hmi.secure.observed_page=7;
+    HmiGui_ObserveNavigation(&gui,&hmi,&ui,&app);
+    HmiCascade_Get(&state);
+    assert(gui.page==7&&gui.developer.axis==4&&!state.open);
+    hmi.secure.navigation_changed=true;hmi.secure.observed_page=41;
+    HmiGui_ObserveNavigation(&gui,&hmi,&ui,&app);
+    HmiCascade_Get(&state);
+    assert(gui.page==11&&state.axis==4&&state.open);
+    assert(state.target_tenths==0); /* do not restore an old movement target */
+}
 int main(void)
 {
+    CascadeSelectionAcrossPages();
     for(unsigned crc=0;crc<2;++crc)
     {
         Actions(crc!=0);Files(crc!=0);FastCompletion(crc!=0);Recording(crc!=0);ErrorMessages(crc!=0);Session(crc!=0);Publishing(crc!=0);

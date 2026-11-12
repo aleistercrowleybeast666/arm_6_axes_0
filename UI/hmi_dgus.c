@@ -1,3 +1,4 @@
+#include "hmi_single_axis.h"
 #include "hmi_dgus.h"
 #include <string.h>
 static void Hmi_RecoverStop(void *context, const DgusFrame *f)
@@ -136,6 +137,7 @@ static void Hmi_Receive(void *context, const DgusFrame *f)
     {
         Hmi_RecoverStop(h, f);
         if (h->pending_stop) { HmiDgus_Invalidate(h); return; }
+        if (HmiSingle_Receive(h,f)) return;
         (void)HmiSecure_Receive(h, f);
         return; /* Production closes ALL ordinary legacy token/menu entry points. */
     }

@@ -2,6 +2,8 @@
 #define ARM_HMI_GUI_H
 #include "hmi_dgus.h"
 #include "hmi_developer.h"
+#include "hmi_single_axis.h"
+#include "hmi_cascade.h"
 #define GUI_FILE_ROWS 3U
 #define GUI_TEXT_FIELDS 13U
 #define GUI_STATUS_WORDS 32U
@@ -16,6 +18,9 @@ typedef enum { GUI_OPERATIONS, GUI_FILES, GUI_DEVELOPER = 7 } HmiGuiPage;
 typedef enum { GUI_NORMAL, GUI_START_CONFIRM, GUI_DELETE_CONFIRM, GUI_RUNNING, GUI_RECORDING, GUI_RESULT } HmiGuiMode;
 typedef struct
 {
+    bool local_navigation, navigation_resync;
+    uint16_t variant, local_logical;
+    uint32_t single_session[4],single_permit;
     HmiDeveloper developer;
     bool developer_secure_channel;
     HmiGuiPage page;
@@ -35,6 +40,7 @@ typedef struct
     char text[GUI_TEXT_FIELDS][64];
     uint16_t status[GUI_STATUS_WORDS];
 } HmiGui;
+void HmiGui_ObserveNavigation(HmiGui*, HmiDgus*, LocalUi*, const AppSnapshot*);
 void HmiGui_Init(HmiGui *gui);
 void HmiGui_ResetLink(HmiGui *gui, LocalUi *ui); /* Cancel dialogs; never replay or submit a command. */
 void HmiGui_Sync(HmiGui *gui, LocalUi *ui, const AppSnapshot *app, const StorageSnapshot *storage);

@@ -1,5 +1,6 @@
 #include "hmi_dgus.h"
 #include "hmi_gui.h"
+#include "hmi_single_axis.h"
 #include <string.h>
 #include <limits.h>
 static const uint16_t actions[HMI_SECURE_ACTIONS] = {
@@ -9,7 +10,7 @@ static const uint16_t actions[HMI_SECURE_ACTIONS] = {
     HMI_GUI_REFRESH,HMI_GUI_FILE_PREV,HMI_GUI_FILE_NEXT,
     HMI_GUI_FILE_0,HMI_GUI_FILE_1,HMI_GUI_FILE_2,
     HMI_GUI_USE_FILE,HMI_GUI_DELETE,HMI_GUI_DELETE_YES,
-    0x70U,0x71U,0x72U,0x73U,0x74U,0x75U,0x76U,0x77U,0x78U,0x79U};
+    0x70U,0x71U,0x72U,0x73U,0x74U,0x75U,0x76U,0x77U,0x78U,0x79U,0x7AU,0x7BU};
 _Static_assert(GUI_SECURE_BLOCK_WORDS*2U+6U<=DGUS_MAX_BODY,"Tagged read reply exceeds DGUS parser body");
 static void Word(uint8_t *p,uint16_t v) {p[0]=(uint8_t)(v>>8);p[1]=(uint8_t)v;}
 static void Dword(uint8_t *p,uint32_t v) {Word(p,(uint16_t)(v>>16));Word(p+2,(uint16_t)v);}
@@ -33,6 +34,8 @@ static bool NewSession(HmiDgus *h)
     bool ok=s->entropy && s->entropy(s->entropy_context,nonce);
     uint32_t any=nonce[0]|nonce[1]|nonce[2]|nonce[3];
     ok=ok && any && memcmp(nonce,s->session,sizeof(nonce));
+    s->observed_page_valid=false;s->navigation_changed=false;
+    s->link_count=0;s->link_count_dirty=true;
     s->entropy_ok=ok;s->permit=1;s->probe=0;s->probe_pending=false;s->probe_written=false;s->probe_read_sent=false;
     s->pressed_action=0;s->pressed_permit=0;s->publication_ready=false;
     s->guard_written=s->probe_matched=s->guard_matched=false;
@@ -101,6 +104,8 @@ static void ProbeMatched(HmiDgus *h)
 {
     HmiSecure *s=&h->secure;
     if(!s->probe_matched || !s->guard_matched)return;
+    if(!s->probe_pending)return; /* Duplicate replies do not advance the indicator. */
+    ++s->link_count;s->link_count_dirty=true;
     s->probe_pending=false;s->probe_written=false;s->probe_read_sent=false;
     h->last_gui_ms=h->parser.last_byte_ms;
     if(!h->gui_connected)
@@ -112,8 +117,18 @@ bool HmiSecure_Receive(HmiDgus *h,const DgusFrame *f)
     if(f->recovered || f->command!=0x83){++h->stale_events;return false;}
     if(f->vp==HMI_SECURE_VP_PAGE_NOW)
     {
+        /* Advisory only: may revoke, never authorizes a page or action. */
+        if(s->local_navigation && f->words==2) {
+            uint16_t page=Dgus_GetWord(f->data);
+            if(!s->observed_page_valid || page!=s->observed_page || Dgus_GetWord(f->data+2)!=0) {
+                HmiSingle_Close();HmiCascade_Close();
+                HmiDgus_Invalidate(h);
+                s->observed_page=page;s->observed_page_valid=page<48U && Dgus_GetWord(f->data+2)==0;
+                s->navigation_changed=s->observed_page_valid;
+            }
+        }
         ++h->stale_events;
-        return false; /* Untagged historical PIC_Now replies never authorize the current page. */
+        return false; /* Fresh tagged proof is still mandatory. */
     }
     if(f->vp==HMI_SECURE_VP_PAGE_PROOF && f->words==HMI_SECURE_WORDS && s->page_pending)
     {
@@ -241,6 +256,12 @@ void HmiDgus_SecureService(HmiDgus *h,uint32_t now,HmiWrite write,void *context)
 {
     if(!h || !h->secure.enabled || !write)return;
     HmiSecure *s=&h->secure;s->now_ms=now;
+    if(s->link_count_dirty) {
+        uint8_t indicator[2];Word(indicator,s->link_count);
+        if(Send(h,HMI_SECURE_VP_LINK_COUNT,indicator,2,write,context)) {
+            s->link_count_written=s->link_count;s->link_count_dirty=false;
+        }
+    }
     if(s->reply_pending)
     {
         HmiCachedReply *r=&s->cache[s->reply_entry];uint8_t data[28];
@@ -284,6 +305,11 @@ void HmiDgus_SecureService(HmiDgus *h,uint32_t now,HmiWrite write,void *context)
             if(n && write(context,frame,n)){s->config_pending=true;s->config_read_ms=now;}
         }
         return;
+    }
+    if(s->local_navigation && (!s->observed_page_valid ||
+       (uint32_t)(now-s->navigation_poll_ms)>=100U)) {
+        uint8_t frame[16];size_t n=Dgus_Read(frame,sizeof(frame),h->parser.crc,HMI_SECURE_VP_PAGE_NOW,2);
+        if(n && write(context,frame,n))s->navigation_poll_ms=now;
     }
     if(!s->entropy_ok)return;
     if(!s->guard_written)
@@ -375,11 +401,16 @@ bool HmiDgus_SecurePublish(HmiDgus *h,const char text[][64],const uint16_t statu
          * Missing helper, unsupported system-VP copy, busy GUI or any loss keeps
          * ordinary permission closed. No untagged PIC_Now response is trusted. */
         s->picture=status[3]==GUI_NORMAL ? status[2] : (uint16_t)(status[3]+1U);
-        if(s->picture>7U)return false;
+        if(s->local_navigation) {
+            if(!s->observed_page_valid || s->navigation_changed)return false;
+            s->picture=s->requested_picture;
+            if(s->picture>=48U)return false;
+        } else if(s->picture>8U)return false;
         if(!s->page_sent)
         {
             uint8_t page[4]={0x5a,0x01,0,0};Word(page+2,s->picture);
-            if(!Send(h,HMI_SECURE_VP_PAGE_SET,page,4,write,context))return false;
+            if((!s->local_navigation || s->picture!=s->observed_page) &&
+               !Send(h,HMI_SECURE_VP_PAGE_SET,page,4,write,context))return false;
             s->page_sent=true;
         }
         /* Initialize identity and poisoned result in one frame, then verify it
@@ -418,6 +449,13 @@ bool HmiDgus_SecurePublish(HmiDgus *h,const char text[][64],const uint16_t statu
             {s->page_proof_read_sent=true;s->page_proof_read_ms=s->now_ms;}
         }
         return false;
+    }
+    /* Inactive controls never grant authority. Do not spend a powered trial's
+     * deadline publishing 64 irrelevant packets. Receive still checks allowed,
+     * session and permit, so stale inactive slabs cannot become new requests. */
+    while(s->slab_cursor<2U*HMI_SECURE_ACTIONS &&
+          !(s->allowed & (1UL<<(s->slab_cursor/2U)))) {
+        s->slab_cursor+=2U; s->slab_written=false;
     }
     if(s->slab_cursor<2U*HMI_SECURE_ACTIONS)
     {

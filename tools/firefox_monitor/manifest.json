@@ -1,0 +1,19 @@
+{
+  "at": "2026-11-12T14:40:40.434796+00:00",
+  "tests": "8/8 unit and loopback HTTP; JS node --check pass",
+  "hardware_run": false,
+  "unverified": [
+    "Firefox visual rendering",
+    "DAPLink real UART",
+    "MCU/motor behavior"
+  ],
+  "files": {
+    "bridge.py": "43b9eb88a445575aedaf9b57c3e40299cbbb303a87d98f935a50c1b17eb479a0",
+    "index.html": "0bd5d9caa9c529aefe53542c6ab236fd66beddc22e15e632631b95d13d3263a3",
+    "test_bridge.py": "bed7df2e556e7e45501c3b709feb617170ce8e69e440f24fdf5a256a47e4feea",
+    "README.md": "9fa89e2102a369e245fd26112bcefbd27d0c3da4db376c8385c96209e9fff3d7",
+    "start_monitor.bat": "13a7dedcc3c50421994cbaab2eeca4183328b31748deaed777d1a0d39c4008ef",
+    "ui_syntax_check.js": "208c51c94feda1b38050f7d70494329bb759fd5d667d99ce6a9e2708e4231dfa",
+    "validation-tests.log": "d1bdafcdb69b127cbe87c4b42f807fac0ecb4a40e475e116c580a92807d7d156"
+  }
+}

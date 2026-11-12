@@ -1,0 +1,1151 @@
+{
+  "schema": "SRA.SingleAxisGeometricReference.v1",
+  "purpose": "commissioning reference only, NOT firmware-ready calibrated limits",
+  "source_step_sha256": "724fb2727abb10fb3b9cc81ac3feea76a80c719270e2f1f173f1dad7674283b2",
+  "reference": "STEP export pose; physically reproducible per user; not encoder zero",
+  "conditions": [
+    "all other joints remain at STEP reference pose",
+    "C labels must be mapped to actual joint and CAN ID",
+    "read and confirm motor reference after each power-on; no assumed persistent type6 zero",
+    "direction and transmission ratio must be physically confirmed",
+    "check excluded copper posts, cables, load deformation and environment",
+    "endpoint checks are not continuous-path or Cartesian-product safety proof",
+    "discrete motor-envelope clear samples do not certify intervals between samples or a multi-axis safe box"
+  ],
+  "excluded": [
+    "top-level copper posts",
+    "cables",
+    "load deformation",
+    "external environment"
+  ],
+  "firmware_formula": "q_joint = sign*(m_motor - m0_current_boot)/motor_per_joint; q_rel_degrees*pi/180 for candidate joint limits",
+  "margin": "5 degrees engineering reserve from sampled structural collision, not verified uncertainty bound",
+  "axes": [
+    {
+      "candidate_axis": "C1",
+      "hardware_joint_index": null,
+      "motor_id": null,
+      "motor_sign": null,
+      "motor_per_joint": null,
+      "current_boot_reference_motor_rad": null,
+      "reference_confirmed": false,
+      "axis_point_step_mm": [
+        -61.13073212267441,
+        67.43840281014108,
+        185.89034801602727
+      ],
+      "axis_right_hand_direction": [
+        4.1469342295357494e-13,
+        5.786791233385859e-14,
+        -1.0
+      ],
+      "structural_candidate_relative_deg": {
+        "lower": null,
+        "upper": null
+      },
+      "structural_candidate_relative_rad": {
+        "lower": null,
+        "upper": null
+      },
+      "motor_envelope_checked_points_deg": [],
+      "hardware_applicable": false,
+      "complete_interval_verified": false,
+      "motor_envelope_discrete_path": {
+        "checked_points_deg": [],
+        "clear_points_deg": [],
+        "collision_or_error_points": [],
+        "directions": [],
+        "other_axes_must_remain_at_step_reference": true,
+        "hardware_applicable": false,
+        "complete_interval_verified": false
+      }
+    },
+    {
+      "candidate_axis": "C2",
+      "hardware_joint_index": null,
+      "motor_id": null,
+      "motor_sign": null,
+      "motor_per_joint": null,
+      "current_boot_reference_motor_rad": null,
+      "reference_confirmed": false,
+      "axis_point_step_mm": [
+        -68.4844019973145,
+        48.3027413538153,
+        295.2003480160032
+      ],
+      "axis_right_hand_direction": [
+        -0.358715603643824,
+        -0.9334469003121962,
+        9.596527401266926e-14
+      ],
+      "structural_candidate_relative_deg": {
+        "lower": -90.75,
+        "upper": 63.5
+      },
+      "structural_candidate_relative_rad": {
+        "lower": -1.583886296184854,
+        "upper": 1.1082840750163994
+      },
+      "motor_envelope_checked_points_deg": [
+        63.5,
+        -90.75
+      ],
+      "hardware_applicable": false,
+      "complete_interval_verified": false,
+      "motor_envelope_discrete_path": {
+        "checked_points_deg": [
+          -90.75,
+          -90,
+          -80,
+          -70,
+          -60,
+          -50,
+          -40,
+          -30,
+          -20,
+          -10,
+          0,
+          10,
+          20,
+          30,
+          40,
+          50,
+          60,
+          63.5
+        ],
+        "clear_points_deg": [
+          -90.75,
+          -90,
+          -80,
+          -70,
+          -60,
+          -50,
+          -40,
+          -30,
+          -20,
+          -10,
+          0,
+          10,
+          20,
+          30,
+          40,
+          50,
+          60,
+          63.5
+        ],
+        "collision_or_error_points": [],
+        "directions": [
+          {
+            "axis": 2,
+            "sign": 1,
+            "requested_samples_deg": [
+              0,
+              10,
+              20,
+              30,
+              40,
+              50,
+              60,
+              63.5
+            ],
+            "status": "all_requested_discrete_points_clear",
+            "completed_samples_deg": [
+              0,
+              10,
+              20,
+              30,
+              40,
+              50,
+              60,
+              63.5
+            ]
+          },
+          {
+            "axis": 2,
+            "sign": -1,
+            "requested_samples_deg": [
+              0,
+              -10,
+              -20,
+              -30,
+              -40,
+              -50,
+              -60,
+              -70,
+              -80,
+              -90,
+              -90.75
+            ],
+            "status": "all_requested_discrete_points_clear",
+            "completed_samples_deg": [
+              0,
+              -10,
+              -20,
+              -30,
+              -40,
+              -50,
+              -60,
+              -70,
+              -80,
+              -90,
+              -90.75
+            ]
+          }
+        ],
+        "other_axes_must_remain_at_step_reference": true,
+        "hardware_applicable": false,
+        "complete_interval_verified": false
+      }
+    },
+    {
+      "candidate_axis": "C3",
+      "hardware_joint_index": null,
+      "motor_id": null,
+      "motor_sign": null,
+      "motor_per_joint": null,
+      "current_boot_reference_motor_rad": null,
+      "reference_confirmed": false,
+      "axis_point_step_mm": [
+        -272.46545165114856,
+        126.69090176618292,
+        528.9673852331669
+      ],
+      "axis_right_hand_direction": [
+        -0.3587156036437312,
+        -0.9334469003122319,
+        -3.2900262786411213e-13
+      ],
+      "structural_candidate_relative_deg": {
+        "lower": -2.75,
+        "upper": null
+      },
+      "structural_candidate_relative_rad": {
+        "lower": -0.04799655442984406,
+        "upper": null
+      },
+      "motor_envelope_checked_points_deg": [
+        -2.75
+      ],
+      "hardware_applicable": false,
+      "complete_interval_verified": false,
+      "motor_envelope_discrete_path": {
+        "checked_points_deg": [
+          -2.75,
+          -2.5,
+          -2,
+          -1.5,
+          -1,
+          -0.5,
+          0
+        ],
+        "clear_points_deg": [
+          -2.75,
+          -2.5,
+          -2,
+          -1.5,
+          -1,
+          -0.5,
+          0
+        ],
+        "collision_or_error_points": [],
+        "directions": [
+          {
+            "axis": 3,
+            "sign": -1,
+            "requested_samples_deg": [
+              0,
+              -0.5,
+              -1,
+              -1.5,
+              -2,
+              -2.5,
+              -2.75
+            ],
+            "status": "all_requested_discrete_points_clear",
+            "completed_samples_deg": [
+              0,
+              -0.5,
+              -1,
+              -1.5,
+              -2,
+              -2.5,
+              -2.75
+            ]
+          }
+        ],
+        "other_axes_must_remain_at_step_reference": true,
+        "hardware_applicable": false,
+        "complete_interval_verified": false
+      }
+    },
+    {
+      "candidate_axis": "C4",
+      "hardware_joint_index": null,
+      "motor_id": null,
+      "motor_sign": null,
+      "motor_per_joint": null,
+      "current_boot_reference_motor_rad": null,
+      "reference_confirmed": false,
+      "axis_point_step_mm": [
+        -227.09818798378183,
+        93.7228289582317,
+        485.4309916947152
+      ],
+      "axis_right_hand_direction": [
+        -0.7276063298032399,
+        0.2796128453832805,
+        0.6264229286408061
+      ],
+      "structural_candidate_relative_deg": {
+        "lower": -130.25,
+        "upper": 17.25
+      },
+      "structural_candidate_relative_rad": {
+        "lower": -2.2732913507226145,
+        "upper": 0.3010692959690218
+      },
+      "motor_envelope_checked_points_deg": [
+        17.25,
+        -130.25
+      ],
+      "hardware_applicable": false,
+      "complete_interval_verified": false,
+      "motor_envelope_discrete_path": {
+        "checked_points_deg": [
+          -130.25,
+          -130,
+          -120,
+          -110,
+          -100,
+          -90,
+          -80,
+          -70,
+          -60,
+          -50,
+          -40,
+          -30,
+          -20,
+          -10,
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          17.25
+        ],
+        "clear_points_deg": [
+          -130.25,
+          -130,
+          -120,
+          -110,
+          -100,
+          -90,
+          -80,
+          -70,
+          -60,
+          -50,
+          -40,
+          -30,
+          -20,
+          -10,
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          17.25
+        ],
+        "collision_or_error_points": [],
+        "directions": [
+          {
+            "axis": 4,
+            "sign": 1,
+            "requested_samples_deg": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              17.25
+            ],
+            "status": "all_requested_discrete_points_clear",
+            "completed_samples_deg": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              17.25
+            ]
+          },
+          {
+            "axis": 4,
+            "sign": -1,
+            "requested_samples_deg": [
+              0,
+              -10,
+              -20,
+              -30,
+              -40,
+              -50,
+              -60,
+              -70,
+              -80,
+              -90,
+              -100,
+              -110,
+              -120,
+              -130,
+              -130.25
+            ],
+            "status": "all_requested_discrete_points_clear",
+            "completed_samples_deg": [
+              0,
+              -10,
+              -20,
+              -30,
+              -40,
+              -50,
+              -60,
+              -70,
+              -80,
+              -90,
+              -100,
+              -110,
+              -120,
+              -130,
+              -130.25
+            ]
+          }
+        ],
+        "other_axes_must_remain_at_step_reference": true,
+        "hardware_applicable": false,
+        "complete_interval_verified": false
+      }
+    },
+    {
+      "candidate_axis": "C5",
+      "hardware_joint_index": null,
+      "motor_id": null,
+      "motor_sign": null,
+      "motor_per_joint": null,
+      "current_boot_reference_motor_rad": null,
+      "reference_confirmed": false,
+      "axis_point_step_mm": [
+        -64.01824984878645,
+        38.762051775448754,
+        425.6083642921012
+      ],
+      "axis_right_hand_direction": [
+        0.6226902857525315,
+        -0.11393779186309205,
+        0.7741285342982737
+      ],
+      "structural_candidate_relative_deg": {
+        "lower": null,
+        "upper": null
+      },
+      "structural_candidate_relative_rad": {
+        "lower": null,
+        "upper": null
+      },
+      "motor_envelope_checked_points_deg": [],
+      "hardware_applicable": false,
+      "complete_interval_verified": false,
+      "motor_envelope_discrete_path": {
+        "checked_points_deg": [],
+        "clear_points_deg": [],
+        "collision_or_error_points": [],
+        "directions": [],
+        "other_axes_must_remain_at_step_reference": true,
+        "hardware_applicable": false,
+        "complete_interval_verified": false
+      }
+    },
+    {
+      "candidate_axis": "C6",
+      "hardware_joint_index": null,
+      "motor_id": null,
+      "motor_sign": null,
+      "motor_per_joint": null,
+      "current_boot_reference_motor_rad": null,
+      "reference_confirmed": false,
+      "axis_point_step_mm": [
+        -35.925259696376195,
+        103.714882198008,
+        431.30166948971237
+      ],
+      "axis_right_hand_direction": [
+        -0.2743018850396416,
+        -0.9583442936196161,
+        0.07959077051026908
+      ],
+      "structural_candidate_relative_deg": {
+        "lower": null,
+        "upper": null
+      },
+      "structural_candidate_relative_rad": {
+        "lower": null,
+        "upper": null
+      },
+      "motor_envelope_checked_points_deg": [],
+      "hardware_applicable": false,
+      "complete_interval_verified": false,
+      "motor_envelope_discrete_path": {
+        "checked_points_deg": [],
+        "clear_points_deg": [],
+        "collision_or_error_points": [],
+        "directions": [],
+        "other_axes_must_remain_at_step_reference": true,
+        "hardware_applicable": false,
+        "complete_interval_verified": false
+      }
+    }
+  ],
+  "source_evidence": "D:\\3D_model\\Arm\\actual_20261112_SRA_ver1\\step_20261112",
+  "motor_envelope_discrete_path": {
+    "schema": "SRA.CrossMotorDiscretePath.v1",
+    "hardware_applicable": false,
+    "continuous_sweep_proven": false,
+    "cartesian_product_is_safe_box": false,
+    "applicability_conditions": {
+      "other_axes": "all other candidate joints fixed exactly at STEP reference pose",
+      "reference_pose_required": true,
+      "cartesian_product_is_safe_box": false,
+      "hardware_applicable": false,
+      "hardware_release_requires": [
+        "onsite motor ID, m0, sign, ratio and multi-turn domain mapping",
+        "uncovered posts/cables/load clearance verification",
+        "appropriate path/multi-axis collision validation"
+      ]
+    },
+    "source_step_sha256": "724fb2727abb10fb3b9cc81ac3feea76a80c719270e2f1f173f1dad7674283b2",
+    "grouping_sha256": "97bb30848b8146ac7ec4a644988ecdcb31baa25fc4cc869a7e7b4d63796d682f",
+    "groups_with_motors": {
+      "0": [
+        "机械臂底座",
+        "CyberGearmotor_stp"
+      ],
+      "1": [
+        "Part__Feature021",
+        "Part__Feature022",
+        "CyberGearmotor_stp001"
+      ],
+      "2": [
+        "Part__Feature041",
+        "CyberGearmotor_stp002"
+      ],
+      "3": [
+        "Part__Feature060",
+        "CyberGearmotor_stp003"
+      ],
+      "4": [
+        "Part__Feature079",
+        "CyberGearmotor_stp004"
+      ],
+      "5": [
+        "Part__Feature098",
+        "CyberGearmotor_stp005"
+      ],
+      "6": [
+        "Part__Feature117"
+      ]
+    },
+    "external_motor_coverage": "all six complete motors; k<j fixed/k>j moving; active j checked both whole-fixed and whole-moving against external opposite-side bodies; no internal active-motor self-collision test",
+    "excluded": [
+      "top-level copper posts",
+      "cables",
+      "load deformation",
+      "external environment"
+    ],
+    "overlap_threshold_mm3": 0.01,
+    "reference_axes": [
+      {
+        "candidate_joint": 1,
+        "part": "CyberGearmotor_stp",
+        "source_face": 563,
+        "source_radius_mm": 31.500000000000007,
+        "point_mm": [
+          -61.13073212267441,
+          67.43840281014108,
+          185.89034801602727
+        ],
+        "axis_unoriented": [
+          4.1469342295357494e-13,
+          5.786791233385859e-14,
+          -1.0
+        ],
+        "status": "geometric motor cylinder axis only; numbering inferred from assembly order; motor/encoder zero and sign unknown"
+      },
+      {
+        "candidate_joint": 2,
+        "part": "CyberGearmotor_stp001",
+        "source_face": 563,
+        "source_radius_mm": 31.5,
+        "point_mm": [
+          -68.4844019973145,
+          48.3027413538153,
+          295.2003480160032
+        ],
+        "axis_unoriented": [
+          -0.358715603643824,
+          -0.9334469003121962,
+          9.596527401266926e-14
+        ],
+        "status": "geometric motor cylinder axis only; numbering inferred from assembly order; motor/encoder zero and sign unknown"
+      },
+      {
+        "candidate_joint": 3,
+        "part": "CyberGearmotor_stp002",
+        "source_face": 563,
+        "source_radius_mm": 31.5,
+        "point_mm": [
+          -272.46545165114856,
+          126.69090176618292,
+          528.9673852331669
+        ],
+        "axis_unoriented": [
+          -0.3587156036437312,
+          -0.9334469003122319,
+          -3.2900262786411213e-13
+        ],
+        "status": "geometric motor cylinder axis only; numbering inferred from assembly order; motor/encoder zero and sign unknown"
+      },
+      {
+        "candidate_joint": 4,
+        "part": "CyberGearmotor_stp003",
+        "source_face": 563,
+        "source_radius_mm": 31.5,
+        "point_mm": [
+          -227.09818798378183,
+          93.7228289582317,
+          485.4309916947152
+        ],
+        "axis_unoriented": [
+          -0.7276063298032399,
+          0.2796128453832805,
+          0.6264229286408061
+        ],
+        "status": "geometric motor cylinder axis only; numbering inferred from assembly order; motor/encoder zero and sign unknown"
+      },
+      {
+        "candidate_joint": 5,
+        "part": "CyberGearmotor_stp004",
+        "source_face": 563,
+        "source_radius_mm": 31.500000000000007,
+        "point_mm": [
+          -64.01824984878645,
+          38.762051775448754,
+          425.6083642921012
+        ],
+        "axis_unoriented": [
+          0.6226902857525315,
+          -0.11393779186309205,
+          0.7741285342982737
+        ],
+        "status": "geometric motor cylinder axis only; numbering inferred from assembly order; motor/encoder zero and sign unknown"
+      },
+      {
+        "candidate_joint": 6,
+        "part": "CyberGearmotor_stp005",
+        "source_face": 563,
+        "source_radius_mm": 31.500000000000007,
+        "point_mm": [
+          -35.925259696376195,
+          103.714882198008,
+          431.30166948971237
+        ],
+        "axis_unoriented": [
+          -0.2743018850396416,
+          -0.9583442936196161,
+          0.07959077051026908
+        ],
+        "status": "geometric motor cylinder axis only; numbering inferred from assembly order; motor/encoder zero and sign unknown"
+      }
+    ],
+    "directions": [
+      {
+        "axis": 3,
+        "sign": -1,
+        "requested_samples_deg": [
+          0,
+          -0.5,
+          -1,
+          -1.5,
+          -2,
+          -2.5,
+          -2.75
+        ],
+        "status": "all_requested_discrete_points_clear",
+        "completed_samples_deg": [
+          0,
+          -0.5,
+          -1,
+          -1.5,
+          -2,
+          -2.5,
+          -2.75
+        ]
+      },
+      {
+        "axis": 4,
+        "sign": 1,
+        "requested_samples_deg": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          17.25
+        ],
+        "status": "all_requested_discrete_points_clear",
+        "completed_samples_deg": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          17.25
+        ]
+      },
+      {
+        "axis": 2,
+        "sign": 1,
+        "requested_samples_deg": [
+          0,
+          10,
+          20,
+          30,
+          40,
+          50,
+          60,
+          63.5
+        ],
+        "status": "all_requested_discrete_points_clear",
+        "completed_samples_deg": [
+          0,
+          10,
+          20,
+          30,
+          40,
+          50,
+          60,
+          63.5
+        ]
+      },
+      {
+        "axis": 2,
+        "sign": -1,
+        "requested_samples_deg": [
+          0,
+          -10,
+          -20,
+          -30,
+          -40,
+          -50,
+          -60,
+          -70,
+          -80,
+          -90,
+          -90.75
+        ],
+        "status": "all_requested_discrete_points_clear",
+        "completed_samples_deg": [
+          0,
+          -10,
+          -20,
+          -30,
+          -40,
+          -50,
+          -60,
+          -70,
+          -80,
+          -90,
+          -90.75
+        ]
+      },
+      {
+        "axis": 4,
+        "sign": -1,
+        "requested_samples_deg": [
+          0,
+          -10,
+          -20,
+          -30,
+          -40,
+          -50,
+          -60,
+          -70,
+          -80,
+          -90,
+          -100,
+          -110,
+          -120,
+          -130,
+          -130.25
+        ],
+        "status": "all_requested_discrete_points_clear",
+        "completed_samples_deg": [
+          0,
+          -10,
+          -20,
+          -30,
+          -40,
+          -50,
+          -60,
+          -70,
+          -80,
+          -90,
+          -100,
+          -110,
+          -120,
+          -130,
+          -130.25
+        ]
+      }
+    ],
+    "points": [
+      {
+        "axis": 3,
+        "relative_deg": 0,
+        "overlap_or_error": null,
+        "elapsed_s": 16.890999999988708
+      },
+      {
+        "axis": 3,
+        "relative_deg": -0.5,
+        "overlap_or_error": null,
+        "elapsed_s": 18.5
+      },
+      {
+        "axis": 3,
+        "relative_deg": -1,
+        "overlap_or_error": null,
+        "elapsed_s": 18.468000000008033
+      },
+      {
+        "axis": 3,
+        "relative_deg": -1.5,
+        "overlap_or_error": null,
+        "elapsed_s": 18.796999999991385
+      },
+      {
+        "axis": 3,
+        "relative_deg": -2,
+        "overlap_or_error": null,
+        "elapsed_s": 18.562000000005355
+      },
+      {
+        "axis": 3,
+        "relative_deg": -2.5,
+        "overlap_or_error": null,
+        "elapsed_s": 18.656000000002678
+      },
+      {
+        "axis": 3,
+        "relative_deg": -2.75,
+        "overlap_or_error": null,
+        "elapsed_s": 9.75,
+        "reused_prior_endpoint_or_sample": true
+      },
+      {
+        "axis": 4,
+        "relative_deg": 0,
+        "overlap_or_error": null,
+        "elapsed_s": 17.639999999999418
+      },
+      {
+        "axis": 4,
+        "relative_deg": 2,
+        "overlap_or_error": null,
+        "elapsed_s": 17.485000000000582
+      },
+      {
+        "axis": 4,
+        "relative_deg": 4,
+        "overlap_or_error": null,
+        "elapsed_s": 17.593999999997322
+      },
+      {
+        "axis": 4,
+        "relative_deg": 6,
+        "overlap_or_error": null,
+        "elapsed_s": 17.375
+      },
+      {
+        "axis": 4,
+        "relative_deg": 8,
+        "overlap_or_error": null,
+        "elapsed_s": 17.48399999999674
+      },
+      {
+        "axis": 4,
+        "relative_deg": 10,
+        "overlap_or_error": null,
+        "elapsed_s": 17.860000000000582
+      },
+      {
+        "axis": 4,
+        "relative_deg": 12,
+        "overlap_or_error": null,
+        "elapsed_s": 18.264999999999418
+      },
+      {
+        "axis": 4,
+        "relative_deg": 14,
+        "overlap_or_error": null,
+        "elapsed_s": 18.578000000008615
+      },
+      {
+        "axis": 4,
+        "relative_deg": 16,
+        "overlap_or_error": null,
+        "elapsed_s": 19.546999999991385
+      },
+      {
+        "axis": 4,
+        "relative_deg": 17.25,
+        "overlap_or_error": null,
+        "elapsed_s": 13.421000000002095,
+        "reused_prior_endpoint_or_sample": true
+      },
+      {
+        "axis": 2,
+        "relative_deg": 0,
+        "overlap_or_error": null,
+        "elapsed_s": 11.468999999997322
+      },
+      {
+        "axis": 2,
+        "relative_deg": 10,
+        "overlap_or_error": null,
+        "elapsed_s": 11.453000000008615
+      },
+      {
+        "axis": 2,
+        "relative_deg": 20,
+        "overlap_or_error": null,
+        "elapsed_s": 11.796999999991385
+      },
+      {
+        "axis": 2,
+        "relative_deg": 30,
+        "overlap_or_error": null,
+        "elapsed_s": 11.797000000005937
+      },
+      {
+        "axis": 2,
+        "relative_deg": 40,
+        "overlap_or_error": null,
+        "elapsed_s": 10.843999999997322
+      },
+      {
+        "axis": 2,
+        "relative_deg": 50,
+        "overlap_or_error": null,
+        "elapsed_s": 10.187000000005355
+      },
+      {
+        "axis": 2,
+        "relative_deg": 60,
+        "overlap_or_error": null,
+        "elapsed_s": 12.453999999997905
+      },
+      {
+        "axis": 2,
+        "relative_deg": 63.5,
+        "overlap_or_error": null,
+        "elapsed_s": 12.110000000000582,
+        "reused_prior_endpoint_or_sample": true
+      },
+      {
+        "axis": 2,
+        "relative_deg": 0,
+        "overlap_or_error": null,
+        "elapsed_s": 11.468999999997322,
+        "reused_prior_endpoint_or_sample": true
+      },
+      {
+        "axis": 2,
+        "relative_deg": -10,
+        "overlap_or_error": null,
+        "elapsed_s": 10.985000000000582
+      },
+      {
+        "axis": 2,
+        "relative_deg": -20,
+        "overlap_or_error": null,
+        "elapsed_s": 10.797000000005937
+      },
+      {
+        "axis": 2,
+        "relative_deg": -30,
+        "overlap_or_error": null,
+        "elapsed_s": 10.672000000005937
+      },
+      {
+        "axis": 2,
+        "relative_deg": -40,
+        "overlap_or_error": null,
+        "elapsed_s": 10.406000000002678
+      },
+      {
+        "axis": 2,
+        "relative_deg": -50,
+        "overlap_or_error": null,
+        "elapsed_s": 11.0
+      },
+      {
+        "axis": 2,
+        "relative_deg": -60,
+        "overlap_or_error": null,
+        "elapsed_s": 10.922000000005937
+      },
+      {
+        "axis": 2,
+        "relative_deg": -70,
+        "overlap_or_error": null,
+        "elapsed_s": 11.202999999994063
+      },
+      {
+        "axis": 2,
+        "relative_deg": -80,
+        "overlap_or_error": null,
+        "elapsed_s": 11.156000000002678
+      },
+      {
+        "axis": 2,
+        "relative_deg": -90,
+        "overlap_or_error": null,
+        "elapsed_s": 11.203000000008615
+      },
+      {
+        "axis": 2,
+        "relative_deg": -90.75,
+        "overlap_or_error": null,
+        "elapsed_s": 10.827999999994063,
+        "reused_prior_endpoint_or_sample": true
+      },
+      {
+        "axis": 4,
+        "relative_deg": 0,
+        "overlap_or_error": null,
+        "elapsed_s": 17.639999999999418,
+        "reused_prior_endpoint_or_sample": true
+      },
+      {
+        "axis": 4,
+        "relative_deg": -10,
+        "overlap_or_error": null,
+        "elapsed_s": 19.047000000005937
+      },
+      {
+        "axis": 4,
+        "relative_deg": -20,
+        "overlap_or_error": null,
+        "elapsed_s": 20.35899999999674
+      },
+      {
+        "axis": 4,
+        "relative_deg": -30,
+        "overlap_or_error": null,
+        "elapsed_s": 19.264999999999418
+      },
+      {
+        "axis": 4,
+        "relative_deg": -40,
+        "overlap_or_error": null,
+        "elapsed_s": 18.375
+      },
+      {
+        "axis": 4,
+        "relative_deg": -50,
+        "overlap_or_error": null,
+        "elapsed_s": 16.906000000002678
+      },
+      {
+        "axis": 4,
+        "relative_deg": -60,
+        "overlap_or_error": null,
+        "elapsed_s": 15.405999999988126
+      },
+      {
+        "axis": 4,
+        "relative_deg": -70,
+        "overlap_or_error": null,
+        "elapsed_s": 13.25
+      },
+      {
+        "axis": 4,
+        "relative_deg": -80,
+        "overlap_or_error": null,
+        "elapsed_s": 12.453000000008615
+      },
+      {
+        "axis": 4,
+        "relative_deg": -90,
+        "overlap_or_error": null,
+        "elapsed_s": 12.155999999988126
+      },
+      {
+        "axis": 4,
+        "relative_deg": -100,
+        "overlap_or_error": null,
+        "elapsed_s": 12.65700000000652
+      },
+      {
+        "axis": 4,
+        "relative_deg": -110,
+        "overlap_or_error": null,
+        "elapsed_s": 14.187999999994645
+      },
+      {
+        "axis": 4,
+        "relative_deg": -120,
+        "overlap_or_error": null,
+        "elapsed_s": 15.389999999999418
+      },
+      {
+        "axis": 4,
+        "relative_deg": -130,
+        "overlap_or_error": null,
+        "elapsed_s": 15.828000000008615
+      },
+      {
+        "axis": 4,
+        "relative_deg": -130.25,
+        "overlap_or_error": null,
+        "elapsed_s": 15.703000000008615,
+        "reused_prior_endpoint_or_sample": true
+      }
+    ],
+    "status": "completed_discrete_only",
+    "elapsed_s": 655.7810000000027
+  },
+  "hardware_applicable": false,
+  "complete_interval_verified": false
+}

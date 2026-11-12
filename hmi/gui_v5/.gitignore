@@ -1,0 +1,13 @@
+# Reproducible visual outputs remain locally available.
+/design-v5/backgrounds/
+/design-v5/previews/
+/native-v5/DWIN_SET/
+/native-v5/image/
+/native-v5/ICON/
+/native-v5/sources/__pycache__/
+/dist/*.zip
+# Keep one exact official restore image.
+!/dist/DWIN_SET/13TouchFile.bin
+!/dist/DWIN_SET/14ShowFile.bin
+!/dist/DWIN_SET/22_Config.bin
+!/dist/DWIN_SET/23_Unicode16.bin

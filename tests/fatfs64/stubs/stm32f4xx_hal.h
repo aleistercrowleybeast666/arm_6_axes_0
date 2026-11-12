@@ -1,0 +1,1 @@
+/* Host-only: hardware-free FatFs core test. */

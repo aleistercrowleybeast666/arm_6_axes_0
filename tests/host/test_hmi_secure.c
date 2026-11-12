@@ -110,6 +110,7 @@ static void Step(void)
     Sync();
     size_t count=rx_used;rx_used=0;
     for(size_t i=0;i<count;i++)HmiDgus_Push(&h,rx[i],now);
+    HmiGui_ObserveNavigation(&g,&h,&u,&a);
     bool stop;UiEvent event;uint16_t action;
     AppCommand command;bool submitted=false,ordinary=false;
     if(HmiDgus_TakeEvent(&h,&event,&stop)&&stop)
@@ -210,7 +211,9 @@ static void NativeAndReplay(bool crc)
 }
 static void RejectedAndStale(bool crc)
 {
-    Setup(crc);Ready();uint8_t down[24],up[24];CopySlab(HMI_GUI_DELETE_YES,true,down);CopySlab(HMI_GUI_DELETE_YES,false,up);
+    Setup(crc);Ready();uint8_t down[24],up[24];CopySlab(HMI_GUI_FILES,true,down);CopySlab(HMI_GUI_FILES,false,up);
+    down[2]=(uint8_t)((HMI_GUI_DELETE_YES|HMI_SECURE_PRESS)>>8);down[3]=(uint8_t)HMI_GUI_DELETE_YES;
+    up[2]=(uint8_t)(HMI_GUI_DELETE_YES>>8);up[3]=(uint8_t)HMI_GUI_DELETE_YES;
     Report(HMI_SECURE_VP_REQUEST,down,12);Report(HMI_SECURE_VP_REQUEST,up,12);
     assert(!h.exposed);assert(Reply(up)&&Reply(up)->state==HMI_REPLY_REJECTED);Step();
     assert(dispatches==0);
@@ -459,6 +462,18 @@ static void DeveloperNative(bool crc)
     HmiGui_ResetLink(&g,&u);assert(!g.developer.active&&!g.developer.dirty&&g.developer.ram[0].valid);
     assert(dispatches==0); /* no business/motor command in developer flow */
 }
+static void ConnectionIndicator(bool crc)
+{
+    Setup(crc);
+    uint16_t before=h.secure.link_count;
+    for(unsigned i=0;i<50;i++)Step();
+    assert(h.secure.link_count!=before);
+    assert(Dgus_GetWord(memory+2U*HMI_SECURE_VP_LINK_COUNT)==h.secure.link_count_written);
+    /* Freeze both directions: the last displayed number remains, never falsely advances. */
+    block_tx=true;before=h.secure.link_count;rx_used=0;
+    for(unsigned i=0;i<30;i++)Step();
+    assert(h.secure.link_count==before);
+}
 static void Tickets(void)
 {
     CommandManager_Init();AppCommand c={.source=CONTROL_SOURCE_LOCAL,.type=CMD_SCAN_TRACKS};
@@ -470,12 +485,64 @@ static void Tickets(void)
     CommandManager_Clear();assert(CommandManager_TakeResult(second,&r)&&r==ARM_NOT_READY);
     assert(!CommandManager_TakeResult(first,&r));
 }
+static void LocalNavigation40(bool crc)
+{
+    Setup(crc);h.secure.local_navigation=true;g.local_navigation=true;
+    a.robot=ROBOT_DISABLED;u.device.output_armed=false;
+    for(unsigned variant=0;variant<4;variant++) {
+        const unsigned pages[]={0,1,7,8,9};
+        for(unsigned j=0;j<5;j++) {
+            unsigned physical=variant*10+pages[j];
+            memory[2U*HMI_SECURE_VP_PAGE_NOW]=0;
+            memory[2U*HMI_SECURE_VP_PAGE_NOW+1]=(uint8_t)physical;
+            for(unsigned k=0;k<15;k++)Step();
+            Ready();
+            assert(g.variant==variant && g.local_logical==pages[j]);
+            assert(h.secure.picture==physical);
+            assert(Dgus_GetWord(memory+2U*HMI_SECURE_VP_PAGE_NOW)==physical);
+            assert(dispatches==0);
+            SingleAxis live;HmiSingle_Get(&live);
+            assert(live.mode!=SA_ENABLING && live.mode!=SA_HOLDING && live.mode!=SA_MOVING);
+            if(pages[j]!=8U)assert(!live.open);
+        }
+    }
+    for(unsigned physical=40;physical<48;physical++) {
+        memory[2U*HMI_SECURE_VP_PAGE_NOW+1]=(uint8_t)physical;
+        for(unsigned k=0;k<15;k++){Step();} Ready();
+        assert(g.variant==(physical-40)/2 && g.local_logical==10+(physical-40)%2);
+        assert(h.secure.picture==physical && dispatches==0);
+        CascadeTrial ct;HmiCascade_Get(&ct);assert(!ct.io.permitted);
+    }
+    memory[2U*HMI_SECURE_VP_PAGE_NOW+1]=39;
+    for(unsigned k=0;k<15;k++){Step();} Ready();
+    uint8_t old_down[24],old_up[24];CopySlab(HMI_DEV_APPLY_RAM,true,old_down);CopySlab(HMI_DEV_APPLY_RAM,false,old_up);
+    uint8_t stale_page[]={0,8,0,0};Report(HMI_SECURE_VP_PAGE_NOW,stale_page,2);
+    Report(HMI_SECURE_VP_REQUEST,old_down,12);Report(HMI_SECURE_VP_REQUEST,old_up,12);
+    assert(!h.exposed && dispatches==0);
+    for(unsigned k=0;k<20;k++){Step();} Ready();
+    HmiGui_ResetLink(&g,&u);
+    for(unsigned k=0;k<20;k++){Step();} Ready();
+    assert(g.variant==3 && g.page==9);
+    /* Old raw page observations can revoke, not authorize; missing helper locks business. */
+    helper_missing=true;
+    uint8_t page[]={0,28,0,0};
+    Report(HMI_SECURE_VP_PAGE_NOW,page,2);
+    assert(!h.exposed && !h.secure.publication_ready);
+    for(unsigned k=0;k<100;k++)Step();
+    assert(!h.exposed && dispatches==0);
+    helper_missing=false;
+    memory[2U*HMI_SECURE_VP_PAGE_NOW+1]=29;
+    for(unsigned k=0;k<15;k++){Step();} Ready();
+    assert(g.page==9 && h.secure.allowed==0);
+    page[1]=99;Report(HMI_SECURE_VP_PAGE_NOW,page,2);
+    assert(!h.secure.observed_page_valid && !h.exposed);
+    page[1]=29;page[3]=1;Report(HMI_SECURE_VP_PAGE_NOW,page,2);
+    assert(!h.secure.observed_page_valid && !h.exposed);
+}
 int main(int argc,char **argv)
 {
     bool crc=argc>1&&!strcmp(argv[1],"--crc=1");
-    NativeAndReplay(crc);RejectedAndStale(crc);Resets(crc);PublicationFailure(crc);StopAndRecovery(crc);EntropyFailure(crc);CacheAndQueries(crc);PhysicalEdgesAndReplyLoss(crc);SystemConfig(crc);HistoricalDisplayReply(crc);NativePages(crc);RepairDroppedSource(crc);HistoricalPageReply(crc);PageProofLossAndIsolation(crc);DeveloperNative(crc);Tickets();
+    NativeAndReplay(crc);RejectedAndStale(crc);Resets(crc);PublicationFailure(crc);StopAndRecovery(crc);EntropyFailure(crc);CacheAndQueries(crc);PhysicalEdgesAndReplyLoss(crc);SystemConfig(crc);HistoricalDisplayReply(crc);NativePages(crc);RepairDroppedSource(crc);HistoricalPageReply(crc);PageProofLossAndIsolation(crc);DeveloperNative(crc);LocalNavigation40(crc);ConnectionIndicator(crc);Tickets();
     printf("secure DGUS0301 CRC=%u: native FE08/readback, real release, replay/reboots/reject/busy, exact tickets, idle STOP, entropy failure PASS\n",crc);
     return 0;
 }
-
-
