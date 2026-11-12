@@ -47,7 +47,7 @@ int main(void){
  f=good;f.remote=true;assert(MotorDiscovery_Receive(&d,&f)!=ARM_OK);
  f=good;f.dlc=7;assert(MotorDiscovery_Receive(&d,&f)!=ARM_OK);
  f=good;f.data[1]=0x71;assert(MotorDiscovery_Receive(&d,&f)!=ARM_OK);
- for(unsigned i=2;i<8;i++){f=good;f.data[i]=0xff;assert(MotorDiscovery_Receive(&d,&f)!=ARM_OK);}
+ for(unsigned i=2;i<5;i++){f=good;f.data[i]=0xff;assert(MotorDiscovery_Receive(&d,&f)!=ARM_OK);}
  f=good;f.tick=99;assert(MotorDiscovery_Receive(&d,&f)!=ARM_OK);
  f=good;f.tick=120;assert(MotorDiscovery_Receive(&d,&f)!=ARM_OK);
  assert(d.response_ids==0);
@@ -59,6 +59,12 @@ int main(void){
  assert(MotorDiscovery_Receive(&d,&good)!=ARM_OK&&d.response_ids==0); /* prior round */
  send_result=ARM_NOT_READY;MotorDiscovery_Step(&d,220);assert(d.status==MD_FAILED);
  assert(MotorDiscovery_Start(&d,255,300)==ARM_INVALID_ARGUMENT);
+ /* Hardware-observed mode0 response: unused bytes must not hide ID7. */
+ begin(&d,0,100);for(unsigned i=0;i<6;i++)MotorDiscovery_Step(&d,120+i*20);
+ assert(d.candidate==7);f=(CanFrame){.extended=true,.dlc=8,.tick=221,.ext_id=0x11000700,.data={5,0x70,0,0,0,0x33,0x31,4}};
+ assert(MotorDiscovery_Receive(&d,&f)==ARM_OK&&d.response_ids==1&&d.unique_id==7);
+ for(uint32_t t=240;d.status==MD_SCANNING;t+=20)MotorDiscovery_Step(&d,t);
+ assert(d.status==MD_UNIQUE&&d.unique_id==7);
  puts("motor_discovery: PASS (read-only mock CAN, no hardware)");
  return 0;
 }

@@ -17,9 +17,12 @@ prepare during this diagnostic: prepare sends STOP and may unload the motor.
 `0x11000000 | host<<8 | motor`, data `05 70 00 00 00 00 00 00`.
 Expected reply swaps host/motor fields. Mode is byte4 (0..3).
 Discovery 3 means no accepted reply, not proof of no received CAN frames.
-Current matching still rejects nonzero bytes2/3/5/6/7 and replies outside its
-20ms software-queue-based window. The manual does not explicitly require the
-unused mode padding bytes5..7 to be zero; capture evidence before changing it.
+Mode matching checks reserved bytes2/3 are zero and its 20ms software-queue-based
+window, but ignores bytes5..7 for the uint8 run_mode value. A real motor reply
+`ID=0x11000700 data=05 70 00 00 00 33 31 04` established that those unspecified
+padding bytes can be nonzero. Discovery and all mode readback consumers now
+accept this padding while preserving address/index/value/frame/time validation.
+Float parameters still consume and validate all four data bytes4..7.
 
 The diagnostics expose submitted hardware-mailbox frames separately from
 successful TX completion. Submission alone is not ACK. Normal-mode TX

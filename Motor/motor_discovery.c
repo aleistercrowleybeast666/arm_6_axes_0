@@ -53,8 +53,10 @@ ArmResult MotorDiscovery_Receive(MotorDiscovery*d,const CanFrame*f)
  uint32_t age=(uint32_t)(f->tick-d->request_ms);
  if(!f->extended||f->remote||f->dlc!=8||f->ext_id!=expected
     ||f->data[0]!=0x05||f->data[1]!=0x70||f->data[2]||f->data[3]
-    ||f->data[4]>3||f->data[5]||f->data[6]||f->data[7])
+    ||f->data[4]>3)
     return ARM_INVALID_ARGUMENT;
+ /* run_mode is uint8 in Byte4; Bytes5..7 are unspecified padding.
+    Actual motor ID7 returned 05 70 00 00 00 33 31 04. */
  /* Millisecond RX timestamps permit legitimate sub-ms same-tick replies.
     This coarse window is NOT replay authentication or unique-device proof. */
  if(age>=MOTOR_DISCOVERY_REPLY_MS)return ARM_NOT_READY;

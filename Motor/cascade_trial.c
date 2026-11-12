@@ -27,7 +27,8 @@ if(s->state==CT_CONFIGURING&&s->mode_pending&&s->axis<AXIS_COUNT){
  if(f->extended&&!f->remote&&f->ext_id==expected){
   uint32_t age=(uint32_t)(f->tick-s->mode_request_ms);
   if(!age||age>=100U||s->mode_permit!=s->last_permit)return ARM_NOT_READY;
-  if(f->dlc!=8||f->data[0]!=0x05||f->data[1]!=0x70||f->data[2]||f->data[3]||f->data[4]||f->data[5]||f->data[6]||f->data[7]){
+  /* run_mode is uint8; only byte4 is its value, not padding bytes5..7. */
+  if(f->dlc!=8||f->data[0]!=0x05||f->data[1]!=0x70||f->data[2]||f->data[3]||f->data[4]){
    CascadeTrial_Stop(s,ARM_NOT_READY);return ARM_NOT_READY;
   }
   s->mode_pending=false;s->mode_confirmed=true;return ARM_OK;

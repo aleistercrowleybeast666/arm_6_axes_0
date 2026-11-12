@@ -124,7 +124,7 @@ ArmResult CurrentPidTrial_Receive(CurrentPidTrial*s,const CanFrame*f){
  unsigned index=(unsigned)f->data[0]|((unsigned)f->data[1]<<8);
  if(!f->extended||f->remote||f->dlc!=8||f->ext_id!=id||index!=(unsigned)parameter(s->setup_stage)||f->data[2]||f->data[3]||(uint32_t)(f->tick-s->stage_ms)>=CPT_PARAM_MS)return ARM_INVALID_ARGUMENT;
  float got;
- if(s->setup_stage==1){if(f->data[5]||f->data[6]||f->data[7])return ARM_INVALID_ARGUMENT;got=f->data[4];}
+ if(s->setup_stage==1){/* run_mode is uint8: bytes5..7 are unspecified padding. */got=f->data[4];}
  else {uint32_t bits=0;for(unsigned i=0;i<4;++i)bits|=(uint32_t)f->data[i+4]<<(8U*i);memcpy(&got,&bits,sizeof(got));}
  if(!isfinite(got)||fabsf(got-expected_value(s))>0.00001f){CurrentPidTrial_Stop(s,ARM_NOT_CONFIGURED,f->tick);return ARM_NOT_CONFIGURED;}
  s->param_ok=true;return ARM_OK;

@@ -22,7 +22,7 @@ static void setup(CascadeTrial*s,uint32_t now){
  s->target_tenths=100;s->duration_ms=100;
  sent=arms=revokes=0;
 }
-static CanFrame reply(uint32_t now){CanFrame f={.extended=true,.dlc=8,.ext_id=((uint32_t)CG_READ_PARAM<<24)|(3U<<8),.tick=now};f.data[0]=5;f.data[1]=0x70;return f;}
+static CanFrame reply(uint32_t now){CanFrame f={.extended=true,.dlc=8,.ext_id=((uint32_t)CG_READ_PARAM<<24)|(3U<<8),.tick=now};f.data[0]=5;f.data[1]=0x70;f.data[5]=0x33;f.data[6]=0x31;f.data[7]=0x04;return f;}
 static void start(CascadeTrial*s,uint32_t now){
  assert(CascadeTrial_Start(s,session,1,now,true)==ARM_OK);
  assert(sent==2&&arms==1&&s->state==CT_CONFIGURING);
