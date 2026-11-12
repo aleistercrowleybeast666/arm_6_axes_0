@@ -46,6 +46,10 @@ targets:
         - STM32F407xx
         - ARM_ENABLE_DGUS_HMI=1
         - ARM_DGUS_CRC=1
+        - ARM_SINGLE_AXIS_MODE=1
+        - ARM_ENABLE_MOTOR_OUTPUT=1
+        - ARM_NO_MOTOR_BRINGUP=0
+        - ARM_EXPERIMENTAL_CASCADE_PID=0
       incList:
         - App
         - BSP

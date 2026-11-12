@@ -3,13 +3,13 @@
 Open `arm-development.code-workspace` in VS Code. In the EIDE project view,
 select the project's build target (configuration):
 
-- `Debug`: original motor-output-locked build, unchanged.
+- `Debug`: motor-output-capable commissioning build, DGUS CRC on.
+  This now matches `SingleMotor_CRC1`; it still never auto-enables a motor.
 - `SingleMotor_CRC0`: single-motor commissioning; DGUS screen CRC off.
 - `SingleMotor_CRC1`: single-motor commissioning; DGUS screen CRC on.
 
 If the new targets are not listed, reload the EIDE project or VS Code window.
-The target is deliberately not switched automatically. Select the appropriate
-SingleMotor target explicitly, then Build/Rebuild. This does not flash the board.
+Select Debug or the appropriate SingleMotor CRC target, then Build/Rebuild. This does not flash the board.
 Outputs are `build/eide/<target>/arm_6_axes_0.{elf,hex,bin}`.
 
 Both SingleMotor targets match the operational macros of CMake motor-crc0/1:
@@ -33,3 +33,18 @@ UI build. All 43 host regression tests passed after the FatFs correction.
 exceptions are retained. FatFs now explicitly returns the same invalid-chain
 error instead of falling through a preprocessor boundary, and documents its
 intentional short-run formatter fallthrough.
+
+## Output capability versus six-axis coordinated control
+
+Debug and fresh firmware CMake configurations now compile output capability ON.
+All valid motor IDs can be selected explicitly through the commissioning CLI;
+there is no restriction to J1/ID1. Ownership is still one motor per trial.
+Single-axis commissioning mode stays ON because the old multi-axis startup path
+assumes a STOW posture and can automatically enable/home a fully configured arm.
+It is not a six-axis simultaneous-control release. Physical ID mappings and
+mechanical zeros remain unassigned/unconfirmed rather than guessed.
+
+CMake host tests default output OFF. A fresh firmware configuration defaults
+output ON and commissioning mode ON; existing CMake caches retain their saved
+values, so use motor-crc0/1 presets (explicit ON) for reproducible firmware.
+An intentional UI-only build must specify ARM_ENABLE_MOTOR_OUTPUT=OFF.
