@@ -2,7 +2,7 @@
 #define MOTOR_IDENTITY_H
 #include "cybergear_protocol.h"
 #define MOTOR_IDENTITY_WINDOW_MS 100U
-#define MOTOR_IDENTITY_CONFIRM_MS 10000U
+#define MOTOR_IDENTITY_CONFIRM_MS 60000U
 typedef enum { MI_IDLE,MI_STOP_OLD,MI_READ_OLD,MI_CHECK_NEW,MI_AWAIT_CONFIRM,
  MI_CONFIRM_STOP,MI_VERIFY_NEW,MI_VERIFY_OLD,MI_DONE,MI_REJECTED,MI_UNKNOWN } MotorIdentityState;
 typedef struct { ArmResult (*send)(void*,const CanFrame*);void *context; } MotorIdentityIo;
@@ -10,6 +10,8 @@ typedef struct {
  MotorIdentityIo io;MotorIdentityState state;ArmResult result;
  uint8_t old_id,new_id,host_id,uid[8];
  uint32_t session[4],nonce,last_nonce,phase_ms,last_step_ms;
+ MotorIdentityState failure_phase;
+ uint32_t failure_age_ms,failure_gap_ms;
  bool uid_seen,reply_seen,write_attempted,stop_seen;
 } MotorIdentity;
 /* Physical single-device isolation is mandatory, not inferred from replies.

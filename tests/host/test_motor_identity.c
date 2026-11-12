@@ -59,7 +59,7 @@ int main(void){
  assert(MotorIdentity_Confirm(&m,uid,other,2,true,302)!=ARM_OK);
  assert(MotorIdentity_Confirm(&m,uid,session,3,true,302)!=ARM_OK);
  assert(MotorIdentity_Confirm(&m,uid,session,2,false,302)!=ARM_OK&&writes==0);
- assert(MotorIdentity_Confirm(&m,uid,session,2,true,10301)!=ARM_OK&&m.state==MI_REJECTED);
+ assert(MotorIdentity_Confirm(&m,uid,session,2,true,301+MOTOR_IDENTITY_CONFIRM_MS)!=ARM_OK&&m.state==MI_REJECTED);
  prepare(&m,100);confirm(&m,302);MotorIdentity_Step(&m,403);assert(m.state==MI_UNKNOWN);
  assert(MotorIdentity_Prepare(&m,0,127,1,session,2,true,404)!=ARM_OK&&writes==1);
  prepare(&m,100);confirm(&m,302);f=idreply(127,304);MotorIdentity_Receive(&m,&f);MotorIdentity_Step(&m,403);
@@ -82,5 +82,14 @@ int main(void){
  MotorIdentity_Step(&m,300);assert(m.state==MI_VERIFY_NEW&&writes==1);
  f=idreply(127,300);assert(MotorIdentity_Receive(&m,&f)==ARM_OK);
  MotorIdentity_Step(&m,400);MotorIdentity_Step(&m,500);assert(m.state==MI_DONE);
+ /* Human relay can wait 30 seconds; vacancy silence is not a timeout. */
+ prepare(&m,100);MotorIdentity_Step(&m,30301);
+ assert(m.state==MI_AWAIT_CONFIRM&&m.uid_seen&&!m.write_attempted);
+ assert(MotorIdentity_Confirm(&m,uid,session,2,true,30302)==ARM_OK);
+ prepare(&m,100);MotorIdentity_Step(&m,301+MOTOR_IDENTITY_CONFIRM_MS);
+ assert(m.state==MI_REJECTED&&m.result==ARM_TIMEOUT&&!m.write_attempted);
+ assert(m.failure_phase==MI_AWAIT_CONFIRM&&m.failure_age_ms==MOTOR_IDENTITY_CONFIRM_MS);
+ begin(&m,100);MotorIdentity_Step(&m,301);
+ assert(m.failure_phase==MI_STOP_OLD&&m.failure_gap_ms==201&&m.result==ARM_TIMEOUT);
  puts("motor_identity: PASS (mock IO only; no physical ID changed)");return 0;
 }
