@@ -1059,7 +1059,8 @@ DWORD get_fat (	/* 0xFFFFFFFF:Disk error, 1:Internal error, 2..0x7FFFFFFF:Cluste
 					break;
 				}
 			}
-			/* go to default */
+			val = 1;	/* Invalid exFAT object/chain: same error as default. */
+			break;
 #endif
 		default:
 			val = 1;	/* Internal error */
@@ -5430,7 +5431,7 @@ FRESULT f_mkfs (
 					ch = 0xFFFF; st = 2; break;	/* Compress the no-case block if run is >= 128 */
 				}
 				st = 1;			/* Do not compress short run */
-				/* go to next case */
+				/* Fall through */
 			case 1:
 				ch = si++;		/* Fill the short run */
 				if (--j == 0) st = 0;
