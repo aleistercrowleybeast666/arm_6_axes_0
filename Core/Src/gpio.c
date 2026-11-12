@@ -61,23 +61,11 @@ void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(DCDC_PG_GPIO_Port, &GPIO_InitStruct);
 
-  /*Configure GPIO pins : ENCODER_KEY_Pin TF_DETECT_Pin */
-  GPIO_InitStruct.Pin = ENCODER_KEY_Pin|TF_DETECT_Pin;
+  /*Configure GPIO pin : TF_DETECT_Pin */
+  GPIO_InitStruct.Pin = TF_DETECT_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
   GPIO_InitStruct.Pull = GPIO_PULLUP;
   HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
-
-  /*Configure GPIO pins : UI_START_Pin UI_BACK_Pin */
-  GPIO_InitStruct.Pin = UI_START_Pin|UI_BACK_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
-  GPIO_InitStruct.Pull = GPIO_PULLUP;
-  HAL_GPIO_Init(GPIOE, &GPIO_InitStruct);
-
-  /*Configure GPIO pin : SOFT_STOP_Pin */
-  GPIO_InitStruct.Pin = SOFT_STOP_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_IT_FALLING;
-  GPIO_InitStruct.Pull = GPIO_PULLUP;
-  HAL_GPIO_Init(SOFT_STOP_GPIO_Port, &GPIO_InitStruct);
 
   /*Configure GPIO pin : HX711_DOUT_Pin */
   GPIO_InitStruct.Pin = HX711_DOUT_Pin;
@@ -96,8 +84,6 @@ void MX_GPIO_Init(void)
   HAL_NVIC_SetPriority(EXTI9_5_IRQn, 5, 0);
   HAL_NVIC_EnableIRQ(EXTI9_5_IRQn);
 
-  HAL_NVIC_SetPriority(EXTI15_10_IRQn, 5, 0);
-  HAL_NVIC_EnableIRQ(EXTI15_10_IRQn);
 
 }
 

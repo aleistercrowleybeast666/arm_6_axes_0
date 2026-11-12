@@ -1,0 +1,6 @@
+{
+  "integrator_runs_without_legacy_wrappers": true,
+  "repeat_idempotent": true,
+  "stale_old_panel_IOC_rejected": true,
+  "tested_in_isolated_copy": true
+}

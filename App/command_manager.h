@@ -30,9 +30,14 @@ typedef struct
     AppCommandType type;
     ControlSource source;
     char name[STORAGE_NAME_BYTES];
+    uint32_t request_ticket; /* Assigned only by SubmitTracked; zero for ordinary callers. */
 } AppCommand;
 void CommandManager_Init(void);
 ArmResult CommandManager_Submit(const AppCommand *command);
 bool CommandManager_Take(AppCommand *command);
 void CommandManager_Clear(void);
+ArmResult CommandManager_SubmitTracked(const AppCommand *command, uint32_t *ticket);
+void CommandManager_Complete(uint32_t ticket, ArmResult result);
+bool CommandManager_TakeResult(uint32_t ticket, ArmResult *result);
+bool CommandManager_TakeResultEx(uint32_t ticket, ArmResult *result, bool *dispatched);
 #endif

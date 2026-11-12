@@ -1,0 +1,25 @@
+const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('assert');
+const data=JSON.parse(fs.readFileSync(path.join(__dirname,'design.json'),'utf8'));
+const code=fs.readFileSync(path.join(__dirname,'preview.html'),'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+let focus=null;const listeners={},nodes={},screens=[],sources=[],buttons=[];
+function node(id){const classes=new Set();return {id,style:{},handlers:{},dataset:{},attributes:{},textContent:'',hidden:false,value:'',classList:{toggle(k,on){if(on)classes.add(k);else classes.delete(k);},contains(k){return classes.has(k);}},setAttribute(k,v){this.attributes[k]=v;},addEventListener(k,f){this.handlers[k]=f;},focus(){focus=this;}};}
+for(const id of ['viewport','sample','notice','holder','reset'])nodes[id]=node(id);nodes.holder.clientWidth=1000;
+for(const v of data.views){const s=node(v.key);s.dataset.view=v.key;s.hidden=v.key!=='operations';screens.push(s);for(const e of v.elements){const n=node(e.id||e.source||'item');n.view=v.key;n.textContent=e.text||'';n.disabled=!!e.disabled;n.dataset={action:e.action||'',target:e.target||'',default:String(e.default||false),source:e.source||''};n.closest=()=>n;if(e.source)sources.push(n);if(e.kind==='button')buttons.push(n);}}
+const document={getElementById:id=>nodes[id],querySelectorAll(q){if(q==='.screen')return screens;if(q==='.screen:not([hidden]) [data-default="true"]')return buttons.filter(b=>b.view===visible()&&b.dataset.default==='true');if(q==='[data-action="choose"]')return buttons.filter(b=>b.dataset.action==='choose');const m=q.match(/\[data-source="([^"]+)"\]/);assert(m,q);return sources.filter(s=>s.dataset.source===m[1]&&(!q.startsWith('#view-start-confirm ')||s.view==='start-confirm'));}};
+function visible(){return screens.find(s=>!s.hidden).dataset.view;}
+const window={addEventListener(k,f){listeners[k]=f;}};vm.runInNewContext(code,{document,window,console});
+function press(label){const b=buttons.find(b=>b.view===visible()&&b.textContent===label);assert(b,label);nodes.viewport.handlers.click({target:b});}
+assert.strictEqual(visible(),'operations');press('小蛋糕');assert(sources.filter(s=>s.dataset.source==='chosen-name'&&s.view==='start-confirm').every(s=>s.textContent==='小蛋糕'));press('开始执行');assert.strictEqual(visible(),'start-confirm');assert.strictEqual(focus.textContent,'返回');press('确认开始');assert.strictEqual(visible(),'start-confirm');press('返回');assert.strictEqual(visible(),'operations');
+press('设备与文件');assert.strictEqual(visible(),'files');press('刷新文件列表');assert(nodes.notice.textContent.includes('未连接设备'));
+nodes.sample.value='delete-confirm';nodes.sample.handlers.change();assert.strictEqual(focus.textContent,'返回');press('返回');assert.strictEqual(visible(),'files');
+for(const key of ['running','recording']){nodes.sample.value=key;nodes.sample.handlers.change();press('软件停止');assert.strictEqual(visible(),'operations');assert(nodes.notice.textContent.includes('未发送设备命令'));}
+nodes.sample.value='recording';nodes.sample.handlers.change();press('结束并保存');assert(nodes.notice.textContent.includes('没有保存真实轨迹'));
+nodes.holder.clientWidth=360;listeners.resize();assert.strictEqual(nodes.holder.style.height,'216px');
+nodes.reset.handlers.click();const choice=buttons.find(b=>b.view==='operations'&&b.dataset.action==='choose'&&b.dataset.target!==sources.find(s=>s.dataset.source==='chosen-name').textContent);nodes.viewport.handlers.click({target:choice});assert(choice.classList.contains('picked'));assert.strictEqual(choice.attributes['aria-pressed'],'true');assert(buttons.filter(b=>b.view==='operations'&&b.dataset.action==='choose'&&b!==choice).every(b=>!b.classList.contains('picked')&&b.attributes['aria-pressed']==='false'));
+assert.strictEqual(sources.find(s=>s.view==='running'&&s.dataset.source==='chosen-name').textContent,'小蛋糕');
+assert.strictEqual(sources.find(s=>s.view==='result'&&s.dataset.source==='chosen-name').textContent,'Example.bin');
+const report={offline_script_simulation:'PASS',main_tabs:2,selection_confirmation_cancel:true,refresh_disconnected:true,stop_from_run_and_record:true,save_record_is_preview_only:true,hardware_or_network:false,browser:false};
+nodes.sample.value='files-populated';nodes.sample.handlers.change();press('personal_track_00.bin');press('使用所选轨迹');assert.strictEqual(visible(),'operations');assert(sources.filter(s=>s.dataset.source==='chosen-name'&&s.view==='start-confirm').every(s=>s.textContent==='personal_track_00.bin'));
+nodes.sample.value='files-populated';nodes.sample.handlers.change();press('删除所选轨迹');assert.strictEqual(visible(),'delete-confirm');assert.strictEqual(focus.textContent,'返回');press('返回');assert.strictEqual(visible(),'files');
+nodes.sample.value='result';nodes.sample.handlers.change();press('返回操作');assert.strictEqual(visible(),'operations');report.file_selection_and_delete_cancel=true;report.result_return_without_restart=true;
+fs.mkdirSync(path.join(__dirname,'qa'),{recursive:true});fs.writeFileSync(path.join(__dirname,'qa/interaction.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));

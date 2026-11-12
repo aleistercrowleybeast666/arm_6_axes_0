@@ -1,0 +1,25 @@
+﻿code,symbol,vp,words,control_bit,note
+0x0000,HMI_KEY_NONE,0x5020,2,,matching committed token plus physical release required
+0x0004,HMI_KEY_BACK,0x5020,2,16,matching committed token plus physical release required
+0x0005,HMI_KEY_SOFT_STOP,0x5020,2,,independent stop
+0x0006,HMI_KEY_RECORD_FINISH,0x5020,2,15,matching committed token plus physical release required
+0x0010,HMI_GUI_OPERATIONS,0x5020,2,0,matching committed token plus physical release required
+0x0011,HMI_GUI_FILES,0x5020,2,1,matching committed token plus physical release required
+0x0020,HMI_GUI_HOME,0x5020,2,2,matching committed token plus physical release required
+0x0021,HMI_GUI_SMALL,0x5020,2,2,matching committed token plus physical release required
+0x0022,HMI_GUI_MEDIUM,0x5020,2,2,matching committed token plus physical release required
+0x0023,HMI_GUI_LARGE,0x5020,2,2,matching committed token plus physical release required
+0x0030,HMI_GUI_START,0x5020,2,3,matching committed token plus physical release required
+0x0031,HMI_GUI_START_YES,0x5020,2,4,matching committed token plus physical release required
+0x0032,HMI_GUI_BACK,0x5020,2,5,matching committed token plus physical release required
+0x0040,HMI_GUI_REFRESH,0x5020,2,6,matching committed token plus physical release required
+0x0041,HMI_GUI_FILE_PREV,0x5020,2,7,matching committed token plus physical release required
+0x0042,HMI_GUI_FILE_NEXT,0x5020,2,8,matching committed token plus physical release required
+0x0050,HMI_GUI_FILE_0,0x5020,2,9,matching committed token plus physical release required
+0x0051,HMI_GUI_FILE_1,0x5020,2,10,matching committed token plus physical release required
+0x0052,HMI_GUI_FILE_2,0x5020,2,11,matching committed token plus physical release required
+0x0060,HMI_GUI_USE_FILE,0x5020,2,12,matching committed token plus physical release required
+0x0061,HMI_GUI_DELETE,0x5020,2,13,matching committed token plus physical release required
+0x0062,HMI_GUI_DELETE_YES,0x5020,2,14,matching committed token plus physical release required
+0x007E,HMI_GUI_HELLO,0x5020,2,,no touch rearm
+0x007F,HMI_GUI_HEARTBEAT,0x5020,2,,no touch rearm

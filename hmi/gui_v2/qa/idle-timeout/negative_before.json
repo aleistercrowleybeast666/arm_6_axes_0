@@ -1,0 +1,12 @@
+[
+  {
+    "crc": false,
+    "failed_before": true,
+    "assertion": "Assertion failed: first==60&&h.parser.timeouts==1&&h.parser.used==0, file C:\\Users\\chdxm\\Documents\\Codex\\2026-10-21\\task-4\\idle_timeout_fix\\before_fixture\\test_hmi_idle.c, line 52"
+  },
+  {
+    "crc": true,
+    "failed_before": true,
+    "assertion": "Assertion failed: first==60&&h.parser.timeouts==1&&h.parser.used==0, file C:\\Users\\chdxm\\Documents\\Codex\\2026-10-21\\task-4\\idle_timeout_fix\\before_fixture\\test_hmi_idle.c, line 52"
+  }
+]

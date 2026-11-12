@@ -1,29 +1,23 @@
-# Prototype 0 引脚 v0.0.2
+# 触摸屏控制板引脚
 
-接线基准为用户提供的 `六轴机械臂.epro2`（2026-10-14，SHA256 `0153ec948997332d1ade3581a3cd030378ddf28d7d4b03d83fe14eb9a29403f1`）。已从工程内 U1（STM32F407VET6）的 PCB 焊盘网络及符号引脚编号核对以下信号；该基准优先于 `hardware/design/` 中的旧 Rev.A 设计意图。
+2026-10-22：按用户已删除旧面板后的原理图引脚审核表核对，不能用旧固件表反向把硬件加回去。
+HMI USART1 由 BSP/hmi_uart.c 管理，CubeMX 不生成第二个同名句柄/IRQ。
 
 | 功能 | 引脚 | 配置 |
 |---|---|---|
-| CAN1 RX / TX | PB8 / PB9 | AF9，1 Mbps，外部3.3V兼容CAN收发器 |
-| HSE IN / OUT | PH0 / PH1 | 假设外部8 MHz |
-| SWDIO / SWCLK | PA13 / PA14 | 调试；NRST建议接探针 |
-| SDIO D0..D3 | PC8..PC11 | AF12，4-bit，外部上拉按板级设计确认 |
-| SDIO CK / CMD | PC12 / PD2 | AF12，传输8 MHz |
-| TF detect | PC7 | 暂定低有效、内部pull-up，需卡座开关 |
-| OLED I2C2 SCL/SDA | PB10 / PB11 | OLED_SCL / OLED_SDA，AF4 open drain，400 kHz |
-| Encoder TIM3 CH1/CH2 | PA6 / PA7 | AF2 TI12，16bit，4counts/detent假设 |
-| Forward / Back | PE9 / PE10 | KEY_F / KEY_B，pull-up，低有效；Cube 标签 UI_START / UI_BACK |
-| Encoder key | PC4 | KEY_E，pull-up输入；菜单中按下进入/确认，运行时按下软件软停；25ms消抖，无新GPIO/IRQ配置 |
-| Software Stop | PE11 | KEY_S，pull-up，falling EXTI15_10，独立于菜单 |
-| HX711 DOUT / SCK | PD8 / PD9 | EADC_DOUT / EADC_SCK，falling EXTI9_5 / push-pull输出低初始 |
-| UART2 TX/RX | PA2 / PA3 | HC_MT / HC_MR，AF7，115200 8N1 |
-| DCDC power good | PE2 | DCDC_PG，无内部上拉输入；当前业务未使用 |
-| USB FS DM/DP | PA11 / PA12 | 仍预留，未实现USB |
+| HMI USART1 TX/RX | PA9 / PA10 | AF7、115200 8N1、RS232 收发器逻辑侧 HMI_TX_3V3/HMI_RX_3V3 |
+| 工程 USART2 TX/RX | PA2 / PA3 | AF7、115200 8N1、HC_MT/HC_MR |
+| CAN1 RX/TX | PB8 / PB9 | AF9、1Mbps、外部 CAN 收发器 |
+| SDIO D0..D3 | PC8..PC11 | AF12、4-bit |
+| SDIO CK/CMD | PC12 / PD2 | AF12 |
+| TF detect | PC7 | 低有效输入、内部上拉 |
+| HX711 DOUT/SCK | PD8 / PD9 | EXTI9_5 falling / 低初始推挽输出 |
+| DCDC power good | PE2 | 无拉输入；业务暂未使用 |
+| SWDIO/SWCLK | PA13 / PA14 | SWD |
+| HSE | PH0 / PH1 | 8MHz，SYSCLK168MHz，APB1/2=42/84MHz |
 
-HSE8→SYSCLK168 MHz，APB1/APB2=42/84 MHz，SDIO源48 MHz。SDIO DMA2 Stream3 RX / Stream6 TX channel4，SRAM DMA buffer。SD卡/OLED/HX711逻辑电平必须按模块确认，不能把5V逻辑直接接MCU；HX711 RATE硬件按80SPS预期接法核实。
-
-## 中断优先级（越小越高）
-
-CAN1 RX0/SCE、SDIO、DMA2 Stream3/6、EXTI9_5/15_10、USART2 均为5；configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY=5，FromISR调用符合数值>=5。TIM1 HAL tick=15，SysTick/PendSV=15，SVCall=0以启动首个任务。没有在高于RTOS阈值的IRQ调用FromISR。
-
-CAN_H/L只能接收发器总线侧，末端终端电阻按拓扑配置。6S动力与逻辑供电、接触器、制动器、急停回路未由固件定义；硬件急停独立切断动力，不依赖GPIO、FreeRTOS或CAN报文。
+已移除的功能脚 PB10/PB11、PA6/PA7、PC4、PE9/PE10/PE11 不再由应用初始化、采样、计数或触发中断。
+不再初始化 I2C2/TIM3，EXTI15_10 实体软件停分发移除；保留 TIM1 HAL tick、SDIO DMA 和 HX711 EXTI9_5。
+CAN、SDIO DMA、HX711、USART1/2 中断数值优先级不高于 RTOS 屏蔽阈值（数值 >=5）；TIM1 tick=15，SVC=0。
+MCU 引脚为逻辑电平接口，RS232 线不能直接接 MCU。软件停止不是硬件急停，急停电气回路另行验收。
+本轮仅软件编译和离线验证，未操作硬件或改动原理图。

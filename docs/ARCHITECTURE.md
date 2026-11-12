@@ -1,3 +1,7 @@
+# 当前版本说明（2026-10-22）
+
+触屏分支已移除旧 OLED、编码器、实体按键及对应 I2C2/TIM3/EXTI11 依赖；见 [TOUCHSCREEN_CLEANUP](TOUCHSCREEN_CLEANUP.md)。下文基线/早期集成记录描述历史版本，不能据此重加已删除硬件。当前 firmware preset 和 EIDE Debug 显式启用串口 HMI，电机输出仍默认禁用。
+
 # 架构与CubeMX维护
 
 当前业务架构、任务/队列、所有权和坐标边界见 [SYSTEM_ARCHITECTURE](SYSTEM_ARCHITECTURE.md)。v0.0.1的显式Enable命令入口由LOCAL CommandManager替代；RobotCommand_Submit保留符号但拒绝命令，避免绕过Operation。

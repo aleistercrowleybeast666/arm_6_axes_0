@@ -14,26 +14,22 @@ for name,value in [('configSUPPORT_STATIC_ALLOCATION','1'),('configSUPPORT_DYNAM
 ioc=dict(line.split('=',1) for line in (ROOT/'arm_6_axes_0.ioc').read_text(encoding='utf-8').splitlines() if '=' in line)
 board=(ROOT/'BSP/board_config.h').read_text(encoding='utf-8')
 main_header=(ROOT/'Core/Inc/main.h').read_text(encoding='utf-8')
-for pin,signal in {'PA2':'USART2_TX','PA3':'USART2_RX','PB10':'I2C2_SCL','PB11':'I2C2_SDA',
-                   'PB8':'CAN1_RX','PB9':'CAN1_TX','PA6':'S_TIM3_CH1','PA7':'S_TIM3_CH2',
+for pin,signal in {'PA2':'USART2_TX','PA3':'USART2_RX',
+                   'PB8':'CAN1_RX','PB9':'CAN1_TX',
                    'PC8':'SDIO_D0','PC9':'SDIO_D1','PC10':'SDIO_D2','PC11':'SDIO_D3',
                    'PC12':'SDIO_CK','PD2':'SDIO_CMD'}.items():
     require(ioc.get(pin+'.Signal')==signal,'Wiring baseline mismatch: '+pin)
 for pin,label,signal in [('PD8','HX711_DOUT','GPXTI8'),('PD9','HX711_SCK','GPIO_Output'),
-                         ('PE9','UI_START','GPIO_Input'),('PE10','UI_BACK','GPIO_Input'),
-                         ('PE11','SOFT_STOP','GPXTI11'),('PC7','TF_DETECT','GPIO_Input'),
-                         ('PC4','ENCODER_KEY','GPIO_Input'),('PE2','DCDC_PG','GPIO_Input')]:
+                         ('PC7','TF_DETECT','GPIO_Input'),('PE2','DCDC_PG','GPIO_Input')]:
     require(ioc.get(pin+'.Signal')==signal and ioc.get(pin+'.GPIO_Label')==label,'GPIO baseline mismatch: '+pin)
     for name,value in [(label+'_Pin','GPIO_PIN_'+pin[2:]),(label+'_GPIO_Port','GPIO'+pin[1])]:
         require(re.search(r'#define\s+'+name+r'\s+'+value+r'\b',main_header),'Generated pin mismatch: '+name)
-for name,value in {'BOARD_UART_INSTANCE':'USART2','BOARD_I2C_INSTANCE':'I2C2','BOARD_HAL_TICK_INSTANCE':'TIM1',
+for name,value in {'BOARD_UART_INSTANCE':'USART2','BOARD_HAL_TICK_INSTANCE':'TIM1',
                    'BOARD_HX_PORT':'GPIOD','BOARD_HX_DOUT_PIN':'GPIO_PIN_8','BOARD_HX_SCK_PIN':'GPIO_PIN_9',
-                   'BOARD_INPUT_PORT':'GPIOE','BOARD_FORWARD_PIN':'GPIO_PIN_9','BOARD_BACK_PIN':'GPIO_PIN_10',
-                   'BOARD_SOFT_STOP_PIN':'GPIO_PIN_11','BOARD_TF_DETECT_PORT':'GPIOC','BOARD_TF_DETECT_PIN':'GPIO_PIN_7'}.items():
+                   'BOARD_TF_DETECT_PORT':'GPIOC','BOARD_TF_DETECT_PIN':'GPIO_PIN_7'}.items():
     require(re.search(r'#define\s+'+name+r'\s+'+value+r'\b',board),'BSP baseline mismatch: '+name)
 irq=(ROOT/'Core/Src/stm32f4xx_it.c').read_text(encoding='utf-8')
-for module,typ,var,getter,handler in [('i2c','I2C','hi2c2','I2c_GetHandle',None),
-                                   ('usart','UART','huart2','Uart_GetHandle','USART2_IRQHandler')]:
+for module,typ,var,getter,handler in [('usart','UART','huart2','Uart_GetHandle','USART2_IRQHandler')]:
     source=(ROOT/f'Core/Src/{module}.c').read_text(encoding='utf-8')
     require(f'static {typ}_HandleTypeDef {var};' in source and f'return &{var};' in source,
             'Run tools/integrate_cubemx.py: stale/unprotected '+module+' handle')
@@ -43,6 +39,8 @@ for module,typ,var,getter,handler in [('i2c','I2C','hi2c2','I2c_GetHandle',None)
 main=(ROOT/'Core/Src/main.c').read_text(encoding='utf-8')
 require('htim != NULL && htim->Instance == BOARD_HAL_TICK_INSTANCE' in main,'HAL tick callback/board mismatch')
 require(ioc.get('NVIC.TimeBaseIP')=='TIM1','IOC HAL tick must match TIM1')
+for pin in ('PA6','PA7','PB10','PB11','PC4','PE9','PE10','PE11'):
+    require(pin+'.Signal' not in ioc,'Deleted panel pin remains active: '+pin)
 for pin in ('PA9','PA10'):
     require(pin+'.Signal' not in ioc,'Candidate HMI pins now assigned by CubeMX: '+pin+'; review the adapter before enabling it')
 require('void USART1_IRQHandler(' not in irq,'USART1 IRQ ownership conflicts with BSP/hmi_uart.c')
@@ -90,4 +88,11 @@ if elf.exists():
         require(re.search(r'\b'+name+r'$',symbols,re.M),name+' missing from ELF')
     addresses={name:int(address,16) for address,name in re.findall(r'^([0-9a-fA-F]+)\s+\w\s+(_[se]ccmram)$',symbols,re.M)}
     require(addresses.get('_sccmram')==0x10000000 and addresses.get('_eccmram')==0x1000C000,'Track CCM must occupy exactly 49152 B')
+service=(ROOT/'App/service_tasks.c').read_text(encoding='utf-8')
+require('HmiDgus_InitSecure(&hmi, ARM_DGUS_CRC != 0, HmiEntropy_Hardware, NULL)' in service,
+        'Production HMI must use hardware-entropy session/permit mode')
+require('HmiDgus_Init(&hmi' not in service,'Legacy HMI input must remain a host fixture')
+require('App_RequestSoftStop(); /* Link loss' in service,'Link loss must revoke queued work through direct software stop')
+require('HmiGui_SecureSync' in service and 'CommandManager_TakeResultEx' in service,
+        'Production immutable context / exact ticket completion association missing')
 print('Wiring baseline / CubeMX integration / static memory / safe defaults / frozen geometry / HAL-free math / backend boundaries / IRQ / CCM / linked symbols PASS')

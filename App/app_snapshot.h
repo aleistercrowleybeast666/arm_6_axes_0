@@ -10,6 +10,5 @@ typedef struct
     ArmResult command_result;
 } AppSnapshot;
 void App_GetSnapshot(AppSnapshot *snapshot);
-void App_RequestSoftStopFromIsr(void);
 void App_NotifySensorFromIsr(void);
 #endif

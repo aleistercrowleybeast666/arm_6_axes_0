@@ -1,0 +1,32 @@
+[
+  {
+    "name": "firmware",
+    "exit": 0,
+    "log": "firmware.log"
+  },
+  {
+    "name": "firmware-no-hmi",
+    "exit": 0,
+    "log": "firmware-no-hmi.log"
+  },
+  {
+    "name": "eide",
+    "exit": 0,
+    "log": "eide.log"
+  },
+  {
+    "name": "crc-off-config",
+    "exit": 0,
+    "log": "crc-off-config.log"
+  },
+  {
+    "name": "firmware-hmi-no-crc",
+    "exit": 0,
+    "log": "firmware-hmi-no-crc.log"
+  },
+  {
+    "name": "invariants",
+    "exit": 0,
+    "log": "invariants.log"
+  }
+]

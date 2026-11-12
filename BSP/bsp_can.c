@@ -1,15 +1,21 @@
 #include "bsp_can.h"
+#include "robot_hw_config.h"
 #include "board_config.h"
 #include "can.h"
 #include "FreeRTOS.h"
 #include "queue.h"
 #include "task.h"
+#if !ARM_NO_MOTOR_BRINGUP
 static StaticQueue_t rx_control;
 static uint8_t rx_storage[CAN_RX_QUEUE_DEPTH * sizeof(CanFrame)];
+#endif
 static QueueHandle_t rx_queue;
 static volatile BspCanDiagnostics diagnostics;
 ArmResult BspCan_Init(void)
 {
+#if ARM_NO_MOTOR_BRINGUP
+    return ARM_OUTPUT_DISABLED;
+#else
     CAN_FilterTypeDef filter = {0};
     filter.FilterBank = 0;
     filter.FilterMode = CAN_FILTERMODE_IDMASK;
@@ -42,6 +48,7 @@ ArmResult BspCan_Init(void)
         return ARM_BUS_ERROR;
     }
     return ARM_OK;
+#endif
 }
 ArmResult BspCan_Receive(CanFrame *f, uint32_t wait_ms)
 {
@@ -51,6 +58,10 @@ ArmResult BspCan_Receive(CanFrame *f, uint32_t wait_ms)
 }
 ArmResult BspCan_TrySend(const CanFrame *f)
 {
+#if ARM_NO_MOTOR_BRINGUP
+    (void)f;
+    return ARM_OUTPUT_DISABLED;
+#else
     if (f == NULL || !f->extended || f->remote || f->dlc != 8 || f->ext_id > 0x1FFFFFFFU)
         return ARM_INVALID_ARGUMENT;
     CAN_HandleTypeDef *can = Can_GetHandle();
@@ -60,12 +71,15 @@ ArmResult BspCan_TrySend(const CanFrame *f)
     uint32_t mailbox;
     return HAL_CAN_AddTxMessage(can, &header, (uint8_t *)f->data, &mailbox) == HAL_OK ? ARM_OK
                                                                                       : ARM_BUS_ERROR;
+#endif
 }
 void BspCan_AbortTx(void)
 {
+#if !ARM_NO_MOTOR_BRINGUP
     CAN_HandleTypeDef *can = Can_GetHandle();
     if (can->State == HAL_CAN_STATE_LISTENING)
         (void)HAL_CAN_AbortTxRequest(can, CAN_TX_MAILBOX0 | CAN_TX_MAILBOX1 | CAN_TX_MAILBOX2);
+#endif
 }
 void BspCan_GetDiagnostics(BspCanDiagnostics *d)
 {

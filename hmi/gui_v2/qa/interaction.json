@@ -1,0 +1,12 @@
+{
+  "offline_script_simulation": "PASS",
+  "main_tabs": 2,
+  "selection_confirmation_cancel": true,
+  "refresh_disconnected": true,
+  "stop_from_run_and_record": true,
+  "save_record_is_preview_only": true,
+  "hardware_or_network": false,
+  "browser": false,
+  "file_selection_and_delete_cancel": true,
+  "result_return_without_restart": true
+}

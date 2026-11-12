@@ -1,3 +1,11 @@
+> 当前两页 GUI 的 MCU 桥接已实现，使用 VP0x5020 请求、0x5500 状态和0x5300文本。
+> 原生屏端 T5L OS/真实触摸桥接仍待编辑器实现验收，不能使用单word返回键直接替代。
+> 最新映射、离线模型和导入步骤见 [hmi/gui_v2/DGUS_IMPORT.md](../hmi/gui_v2/DGUS_IMPORT.md)。下文通用菜单协议是早期接口说明。
+
+# 当前版本说明（2026-10-22）
+
+触屏分支已移除旧 OLED、编码器、实体按键及对应 I2C2/TIM3/EXTI11 依赖；见 [TOUCHSCREEN_CLEANUP](TOUCHSCREEN_CLEANUP.md)。下文基线/早期集成记录描述历史版本，不能据此重加已删除硬件。当前 firmware preset 和 EIDE Debug 显式启用串口 HMI，电机输出仍默认禁用。
+
 # DWIN DGUSII 串口屏软件第一阶段
 
 ## 基线和范围

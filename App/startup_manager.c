@@ -1,12 +1,14 @@
 #include "startup_manager.h"
 #include "robot_geometry.h"
+#include "robot_hw_config.h"
 #include <math.h>
 #define STARTUP_WAIT_TIMEOUT_MS 15000U
 void StartupManager_Init(StartupManager *s, StartupPositionPolicy p, uint32_t now)
 {
     if (s)
-        *s = (StartupManager){.state = STARTUP_BOOT, .policy = p, .began_ms = now};
+        *s = (StartupManager){.state = ARM_NO_MOTOR_BRINGUP ? STARTUP_UI_ONLY : STARTUP_BOOT, .policy = p, .began_ms = now};
 }
+#if !ARM_NO_MOTOR_BRINGUP
 static ArmResult Startup_Fail(StartupManager *s, RobotControl *c, ArmResult r)
 {
     s->state = STARTUP_FAILED;
@@ -15,10 +17,17 @@ static ArmResult Startup_Fail(StartupManager *s, RobotControl *c, ArmResult r)
         RobotControl_Fault(c, r);
     return r;
 }
+#endif
 ArmResult StartupManager_Step(StartupManager *s, RobotControl *c, uint32_t now)
 {
     if (!s || !c)
         return ARM_INVALID_ARGUMENT;
+#if ARM_NO_MOTOR_BRINGUP
+    (void)now;
+    s->state = STARTUP_UI_ONLY;
+    s->result = ARM_OUTPUT_DISABLED;
+    return ARM_OUTPUT_DISABLED;
+#else
     if (s->state == STARTUP_READY)
         return ARM_OK;
     if (s->state == STARTUP_FAILED)
@@ -78,4 +87,5 @@ ArmResult StartupManager_Step(StartupManager *s, RobotControl *c, uint32_t now)
         s->result = ARM_OK;
     }
     return s->state == STARTUP_READY ? ARM_OK : ARM_NOT_READY;
+#endif
 }

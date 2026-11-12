@@ -1,0 +1,38 @@
+[
+  {
+    "case": "startup",
+    "crc": 0,
+    "exit": 3221226505,
+    "log": "before_startup_crc0.log"
+  },
+  {
+    "case": "labels",
+    "crc": 0,
+    "exit": 3221226505,
+    "log": "before_labels_crc0.log"
+  },
+  {
+    "case": "stop",
+    "crc": 0,
+    "exit": 3221226505,
+    "log": "before_stop_crc0.log"
+  },
+  {
+    "case": "startup",
+    "crc": 1,
+    "exit": 3221226505,
+    "log": "before_startup_crc1.log"
+  },
+  {
+    "case": "labels",
+    "crc": 1,
+    "exit": 3221226505,
+    "log": "before_labels_crc1.log"
+  },
+  {
+    "case": "stop",
+    "crc": 1,
+    "exit": 3221226505,
+    "log": "before_stop_crc1.log"
+  }
+]

@@ -1,0 +1,73 @@
+﻿view,source,vp,x,y,width,height,visible_when
+operations,link-state,derived: 551D plus screen RX watchdog,566,22,210,19,always
+operations,output-state,0x5440,24,425,0,22,always
+operations,chosen-short,0x5460,528,172,0,25,always
+operations,chosen-continuation,0x5480,528,197,0,23,always
+operations,message,0x5320,528,217,0,20,always
+files,link-state,derived: 551D plus screen RX watchdog,566,22,210,19,always
+files,output-state,0x5440,24,425,0,22,always
+files,control,0x5340,32,158,0,22,always
+files,motors,0x5360,232,158,0,22,always
+files,pressure,0x5380,424,158,0,22,always
+files,storage,0x53A0,616,158,0,22,always
+files,file-page,derived: 550A/550B,330,220,0,19,always
+files,file-0,0x53C0,32,246,448,44,always
+files,file-1,0x53E0,32,292,448,44,always
+files,file-2,0x5400,32,338,448,44,always
+files,file-empty,derived: 5509==0,86,302,0,23,always
+start-confirm,link-state,derived: 551D plus screen RX watchdog,566,22,210,19,always
+start-confirm,output-state,0x5440,24,425,0,22,always
+start-confirm,chosen-short,0x5460,528,172,0,25,always
+start-confirm,chosen-continuation,0x5480,528,197,0,23,always
+start-confirm,message,0x5320,528,217,0,20,always
+start-confirm,chosen-name,0x5300,144,199,0,27,always
+start-confirm,message,0x5320,144,244,0,21,always
+delete-confirm,link-state,derived: 551D plus screen RX watchdog,566,22,210,19,always
+delete-confirm,output-state,0x5440,24,425,0,22,always
+delete-confirm,control,0x5340,32,158,0,22,always
+delete-confirm,motors,0x5360,232,158,0,22,always
+delete-confirm,pressure,0x5380,424,158,0,22,always
+delete-confirm,storage,0x53A0,616,158,0,22,always
+delete-confirm,file-page,derived: 550A/550B,330,220,0,19,always
+delete-confirm,file-0,0x53C0,32,246,448,44,always
+delete-confirm,file-1,0x53E0,32,292,448,44,always
+delete-confirm,file-2,0x5400,32,338,448,44,always
+delete-confirm,file-empty,derived: 5509==0,86,302,0,23,always
+delete-confirm,delete-name,0x5420,144,199,0,27,always
+delete-confirm,message,0x5320,144,244,0,21,always
+running,link-state,derived: 551D plus screen RX watchdog,566,22,210,19,always
+running,output-state,0x5440,24,425,0,22,always
+running,chosen-name,0x5300,32,188,0,25,always
+running,message,0x5320,32,222,0,25,always
+running,progress,0x550C,32,260,0,25,operation==OP_EXECUTING or operation==OP_WAIT_FORCE
+recording,link-state,derived: 551D plus screen RX watchdog,566,22,210,19,always
+recording,output-state,0x5440,24,425,0,22,always
+recording,message,0x5320,32,188,0,25,always
+recording,samples,0x550D,32,230,0,25,always
+result,link-state,derived: 551D plus screen RX watchdog,566,22,210,19,always
+result,output-state,0x5440,24,425,0,22,always
+result,chosen-name,0x5300,32,190,0,25,always
+result,message,0x5320,32,232,0,25,always
+files-populated,link-state,derived: 551D plus screen RX watchdog,566,22,210,19,always
+files-populated,output-state,0x5440,24,425,0,22,always
+files-populated,control,0x5340,32,158,0,22,always
+files-populated,motors,0x5360,232,158,0,22,always
+files-populated,pressure,0x5380,424,158,0,22,always
+files-populated,storage,0x53A0,616,158,0,22,always
+files-populated,file-page,derived: 550A/550B,330,220,0,19,always
+files-populated,file-0,0x53C0,32,246,448,44,always
+files-populated,file-1,0x53E0,32,292,448,44,always
+files-populated,file-2,0x5400,32,338,448,44,always
+developer,dev-text-0,0x5300,24,124,456,24,always
+developer,dev-text-1,0x5320,24,313,456,38,always
+developer,dev-text-2,0x5340,512,128,264,34,always
+developer,dev-text-3,0x5360,512,178,264,34,always
+developer,dev-text-4,0x5380,512,228,264,34,always
+developer,dev-text-5,0x53A0,512,278,264,34,always
+developer,dev-text-6,0x53C0,145,185,215,30,always
+developer,dev-text-7,0x53E0,145,247,215,30,always
+developer,dev-text-8,0x5400,24,157,456,20,always
+developer,dev-text-9,0x5420,24,292,456,18,always
+developer,dev-text-10,0x5440,24,425,752,20,always
+developer,dev-text-11,0x5460,512,328,264,34,always
+developer,dev-text-12,0x5480,512,378,264,34,always

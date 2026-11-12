@@ -1,0 +1,34 @@
+{
+  "raster_visual_review": "PASS",
+  "reviewed_pages": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "checks": [
+    "Chinese glyphs legible",
+    "labels do not overlap",
+    "disabled controls explicit",
+    "software stop visible on every page",
+    "cancel emphasized on confirmations",
+    "no fabricated telemetry"
+  ],
+  "review_method": "PNG inspection, not browser rendering",
+  "image_sha256": {
+    "00_home.png": "ac2f046d127bfd75d0955967610fecf23112c42070a6a124ec75e25b6acb3dcd",
+    "01_manual.png": "a3e8dafde2d2934037ad42644e018c22f0a5ed2689e40ee77e17a4cd9f7f143b",
+    "02_paths.png": "c29162fc4904f915646ecd2011e569dad58e0c4bccaef450e64c0e2b914a1f9e",
+    "03_run.png": "c7e4fa0af68999ea68090168ab53922691b384b8f138333e74f898af305d4da1",
+    "04_parameters.png": "b2276c0ba7aa0573e1203cd3abee6a98edb9f6d01ddcbaa5ef6b995f2e14b40f",
+    "05_faults.png": "8dccfb55170d05ea8b6084e3609f580ced669a2d6d204ed57aa66bc819144363",
+    "06_compatible.png": "0e1eb7383b9c2cbec82deb26e07f7c7f9d01917f5a02f9b8f41d8299c89d8b5b",
+    "07_start-confirm.png": "a98cf969f025c34e4108823719faa0d434e652bd4cab1f653111c1c2adeef0d8",
+    "08_delete-confirm.png": "53389ddacded38f5c5e3d596afff2547600bf451167495c5b31e2a5860459b32"
+  }
+}

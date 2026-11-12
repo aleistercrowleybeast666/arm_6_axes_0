@@ -5,21 +5,12 @@
 #define CAN_RX_QUEUE_DEPTH 32U
 #define CAN_TX_QUEUE_DEPTH 64U
 #define CAN_TX_MAX_AGE_MS 20U
-/* Wiring baseline: 六轴机械臂.epro2, MCU U1 pad nets. */
+/* Touchscreen board, 2026-10-22 pin audit. Legacy panel exists only in the pre-HMI baseline. */
 #define BOARD_SD_INSTANCE SDIO
-#define BOARD_ENCODER_INSTANCE TIM3
 #define BOARD_UART_INSTANCE USART2
-#define BOARD_I2C_INSTANCE I2C2
 #define BOARD_HX_PORT GPIOD
 #define BOARD_HX_DOUT_PIN GPIO_PIN_8
 #define BOARD_HX_SCK_PIN GPIO_PIN_9
-#define BOARD_INPUT_PORT GPIOE
-#define BOARD_FORWARD_PIN GPIO_PIN_9
-#define BOARD_BACK_PIN GPIO_PIN_10
-#define BOARD_ENCODER_KEY_PORT GPIOC
-#define BOARD_ENCODER_KEY_PIN GPIO_PIN_4
-#define BOARD_SOFT_STOP_PIN GPIO_PIN_11
 #define BOARD_TF_DETECT_PORT GPIOC
 #define BOARD_TF_DETECT_PIN GPIO_PIN_7
-#define BOARD_OLED_ADDRESS (0x3CU << 1)
 #endif

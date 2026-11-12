@@ -1,0 +1,28 @@
+{
+  "checks": "PASS",
+  "pages": 9,
+  "native_resolution": [
+    800,
+    480
+  ],
+  "artwork": {
+    "*.png": 9,
+    "*.bmp": 9,
+    "*.jpg": 9
+  },
+  "touch_targets": 107,
+  "minimum_touch_pixels": [
+    44,
+    44
+  ],
+  "overlapping_touch_targets": 0,
+  "existing_vp_entries": 21,
+  "event_codes": 7,
+  "javascript_syntax": "PASS",
+  "tracked_source_hashes_unchanged": 378,
+  "source_commit": "c2681a1d88fa1f1a4f46a712d597bd4d47342e76",
+  "browser_visual_qa": "NOT_RUN_FILE_URL_POLICY_DENIED",
+  "browser_action_outcome": "denied_before_navigation; no alternate route attempted",
+  "hardware_tested": false,
+  "flashable_project": false
+}

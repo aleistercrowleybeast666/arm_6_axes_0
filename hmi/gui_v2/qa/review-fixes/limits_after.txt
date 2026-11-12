@@ -1,0 +1,5 @@
+REPRO token_wrap_replay crc=0 increments=65535 token=13 command=DELETE name=alpha.bin
+REPRO reinit_replay crc=0 start_token=6 confirm_token=9 command=GO_HOME readiness_fixture=1
+REPRO token_wrap_replay crc=1 increments=65535 token=13 command=DELETE name=alpha.bin
+REPRO reinit_replay crc=1 start_token=6 confirm_token=9 command=GO_HOME readiness_fixture=1
+LIMIT: protocol 0200 still conditionally permits cross-session/wrap replay; NOT an acceptance PASS.

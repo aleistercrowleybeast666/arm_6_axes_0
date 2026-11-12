@@ -1,0 +1,15 @@
+{
+  "pages": 9,
+  "previews": 9,
+  "backgrounds_bmp": 9,
+  "backgrounds_jpg": 9,
+  "touch_targets": 107,
+  "min_target": [
+    44,
+    44
+  ],
+  "text_out_of_bounds": [],
+  "hardware_connected": false,
+  "flashable_project": false,
+  "firmware_files_modified": false
+}

@@ -19,6 +19,9 @@ typedef enum
     OP_DONE,
     OP_ERROR
 } OperationState;
+#define OP_FILE_OUTCOME_API 1
+typedef enum { OP_FILE_NONE, OP_FILE_REFRESH, OP_FILE_DELETE, OP_FILE_SAVE } OperationFileKind;
+typedef enum { OP_FILE_INACTIVE, OP_FILE_PENDING, OP_FILE_DONE, OP_FILE_ERROR } OperationFileState;
 typedef struct
 {
     OperationState state;
@@ -28,6 +31,9 @@ typedef struct
     uint32_t samples, elapsed_ms, progress_percent, force_hook_calls;
     bool aborted;
     bool storage_only; /* Menu maintenance never establishes robot readiness. */
+    OperationFileKind file_kind;
+    OperationFileState file_state;
+    TrackResult file_result; /* Independent I/O outcome; software stop does not roll back accepted I/O. */
     int factory_index; /* -1 for Custom/other; UI translates fixed products. */
 } OperationSnapshot;
 typedef struct

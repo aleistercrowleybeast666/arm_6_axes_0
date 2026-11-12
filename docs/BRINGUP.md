@@ -52,4 +52,4 @@ PB9→CAN transceiver TXD，PB8←RXD，AF9；收发器逻辑电平 3.3 V 兼容
 
 ## v0.0.2外设验收
 
-逐项按HARDWARE_PINOUT核对SDIO/PC7卡检测、OLED、TIM3、三个按钮、HX711和USART2。TF在启动挂载，压力校准文件可缺失。验证上电按住软停不会启动。使用示波器测HX711高脉冲、CAN波形和200Hz控制抖动；测各任务stack high-water。对真实TF做写入/rename掉电测试后才能评估数据保存可靠性。未完成这些检查不得报告Hardware PASS。
+逐项按HARDWARE_PINOUT核对SDIO/PC7卡检测、DWIN USART1、HX711和USART2。TF在启动挂载，压力校准文件可缺失。验证 HMI 长按/重连/停止确认不会重放启动；已删除的实体按键不能作为验收入口。使用示波器测HX711高脉冲、CAN波形和200Hz控制抖动；测各任务stack high-water。对真实TF做写入/rename掉电测试后才能评估数据保存可靠性。未完成这些检查不得报告Hardware PASS。

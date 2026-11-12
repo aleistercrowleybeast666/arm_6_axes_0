@@ -1,5 +1,6 @@
 #include "operation_manager.h"
 #include "robot_geometry.h"
+#include "robot_hw_config.h"
 #include <math.h>
 #include <string.h>
 #define OP_START_TOLERANCE_RAD (ROBOT_DEG_TO_RAD)
@@ -63,11 +64,32 @@ void OperationManager_Init(OperationManager *o, uint32_t now)
         StartupManager_Init(&o->startup, STARTUP_POSITION_ASSUME_STOW, now);
     }
 }
+static void Operation_FileRequest(OperationManager *o, const StorageRequest *r, TrackResult result)
+{
+    OperationFileKind kind = r->type == STORAGE_SCAN_TRACKS ? OP_FILE_REFRESH :
+        (r->type == STORAGE_DELETE_TRACK ? OP_FILE_DELETE :
+         (r->type == STORAGE_SAVE_TRACK ? OP_FILE_SAVE : OP_FILE_NONE));
+    if (kind == OP_FILE_NONE) return;
+    o->snapshot.file_kind = kind;
+    o->snapshot.file_state = result == TRACK_OK ? OP_FILE_PENDING : OP_FILE_ERROR;
+    o->snapshot.file_result = result;
+    memcpy(o->snapshot.name, r->name, sizeof(o->snapshot.name));
+}
+static void Operation_FileComplete(OperationManager *o, const StorageResponse *response)
+{
+    if (o->snapshot.file_kind == OP_FILE_NONE) return;
+    o->snapshot.file_result = response->result;
+    o->snapshot.file_state = response->result == TRACK_OK ||
+        (o->snapshot.file_kind == OP_FILE_REFRESH && response->result == TRACK_LIST_FULL)
+        ? OP_FILE_DONE : OP_FILE_ERROR;
+    if (response->name[0]) memcpy(o->snapshot.name, response->name, sizeof(o->snapshot.name));
+}
 static TrackResult Operation_Storage(OperationManager *o, RobotControl *c, StorageRequest *r)
 {
     r->limits = c->soft;
     (void)MotorManager_GetMotionLimits(&r->motion);
     TrackResult t = StorageService_Request(r, &o->storage_ticket);
+    Operation_FileRequest(o, r, t);
     if (t == TRACK_OK)
         o->storage_type = r->type;
     return t;
@@ -111,6 +133,9 @@ ArmResult OperationManager_Command(OperationManager *o, RobotControl *c, const A
         o->snapshot.state = OP_IDLE;
         o->snapshot.aborted = false;
         o->snapshot.storage_only = false;
+        o->snapshot.file_kind = OP_FILE_NONE;
+        o->snapshot.file_state = OP_FILE_INACTIVE;
+        o->snapshot.file_result = TRACK_OK;
         return ARM_OK;
     }
     if (cmd->type == CMD_DELETE_CUSTOM || cmd->type == CMD_SCAN_TRACKS)
@@ -127,6 +152,7 @@ ArmResult OperationManager_Command(OperationManager *o, RobotControl *c, const A
         }
         o->snapshot = (OperationSnapshot){.state = OP_LOADING, .factory_index = -1, .storage_only = true};
         TrackResult t = StorageService_Request(&request, &o->storage_ticket);
+        Operation_FileRequest(o, &request, t);
         if (t != TRACK_OK)
             return Operation_Error(o, ARM_NOT_READY, t);
         o->storage_type = request.type;
@@ -234,6 +260,21 @@ void OperationManager_SoftStop(OperationManager *o, RobotControl *c, uint32_t no
     TrackPlayer_Stop(&o->player);
     TrackRecorder_Abort(&o->recorder);
     (void)TrackBuffer_Transfer(TRACK_OWNER_READY, TRACK_OWNER_FREE);
+#if ARM_NO_MOTOR_BRINGUP
+    /* STOP cancels queued intent, but there is no physical motion to decelerate.
+     * Do not enter SOFT_STOPPED/STOPPING: UI_ONLY never runs RobotControl_Step.
+     * An in-flight storage operation keeps its ticket and is drained normally. */
+    (void)now;
+    if (c->machine.state != ROBOT_FAULT) c->machine.state = ROBOT_DISABLED;
+    c->enable_pending = false;
+    c->startup_escape = false;
+    c->stopping.active = false;
+    c->teach_active = false;
+    o->startup.state = STARTUP_UI_ONLY;
+    o->snapshot.result = ARM_OK;
+    if (!o->storage_ticket) o->snapshot.state = OP_IDLE;
+    return;
+#endif
     if (Operation_ExitTeach(c, now) != ARM_OK)
     {
         o->snapshot.state = OP_ERROR;
@@ -329,6 +370,7 @@ void OperationManager_Step(OperationManager *o, RobotControl *c, uint32_t now)
             if (StorageService_TakeResult(o->storage_ticket, &response) == TRACK_OK)
             {
                 o->storage_ticket = 0;
+                Operation_FileComplete(o, &response);
                 o->snapshot.track_result = response.result;
                 o->snapshot.result = response.result == TRACK_OK || response.result == TRACK_LIST_FULL
                                          ? ARM_OK : ARM_NOT_READY;
@@ -362,6 +404,7 @@ void OperationManager_Step(OperationManager *o, RobotControl *c, uint32_t now)
         if (StorageService_TakeResult(o->storage_ticket, &r) == TRACK_OK)
         {
             o->storage_ticket = 0;
+            Operation_FileComplete(o, &r); /* Record actual accepted I/O even when motion was stopped. */
             if (o->pending_discard)
             {
                 (void)TrackBuffer_Transfer(TRACK_OWNER_READY, TRACK_OWNER_FREE);

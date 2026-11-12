@@ -1,0 +1,1236 @@
+{
+  "generated_source_only": true,
+  "native_compile_verified": true,
+  "sample_sha256": "2ba1f41df0105922493f840ddfd2156d0df8ee4b69fbafa56b49135b1d43fcfe",
+  "target_vp": "5600",
+  "protocol": "0301",
+  "source_off_formula": "6000+action*20h",
+  "source_on_formula": "source_off+10h",
+  "stop_source": "60A0",
+  "font_id": 23,
+  "font_size": 16,
+  "page_proof_assumptions": [
+    "FE08 reads live system RAM at0014/0015",
+    "D4 keyed E0 dispatches the active page helper",
+    "No physical screen proof yet; unsupported/missing/busy must deny permission"
+  ],
+  "pages": [
+    {
+      "page": 0,
+      "name": "operations",
+      "controls": [
+        {
+          "kind": "touch",
+          "id": "operations-4",
+          "action": 16,
+          "touch_ordinal": 9,
+          "source_on": "6210",
+          "source_off": "6200",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "0",
+          "requires_runtime_permission": true
+        },
+        {
+          "kind": "touch",
+          "id": "operations-5",
+          "action": 17,
+          "touch_ordinal": 8,
+          "source_on": "6230",
+          "source_off": "6220",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "1",
+          "requires_runtime_permission": true
+        },
+        {
+          "kind": "touch",
+          "id": "operations-9",
+          "action": 5,
+          "touch_ordinal": 7,
+          "source_on": "60A0",
+          "source_off": "60A0",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "always",
+          "requires_runtime_permission": false
+        },
+        {
+          "kind": "touch",
+          "id": "operations-12",
+          "action": 32,
+          "touch_ordinal": 6,
+          "source_on": "6410",
+          "source_off": "6400",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "2",
+          "requires_runtime_permission": true
+        },
+        {
+          "kind": "touch",
+          "id": "operations-13",
+          "action": 33,
+          "touch_ordinal": 5,
+          "source_on": "6430",
+          "source_off": "6420",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "2",
+          "requires_runtime_permission": true
+        },
+        {
+          "kind": "touch",
+          "id": "operations-14",
+          "action": 34,
+          "touch_ordinal": 4,
+          "source_on": "6450",
+          "source_off": "6440",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "2",
+          "requires_runtime_permission": true
+        },
+        {
+          "kind": "touch",
+          "id": "operations-15",
+          "action": 35,
+          "touch_ordinal": 3,
+          "source_on": "6470",
+          "source_off": "6460",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "2",
+          "requires_runtime_permission": true
+        },
+        {
+          "kind": "touch",
+          "id": "operations-22",
+          "action": 48,
+          "touch_ordinal": 2,
+          "source_on": "6610",
+          "source_off": "6600",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "3",
+          "requires_runtime_permission": true
+        },
+        {
+          "kind": "page_proof_helper",
+          "id": "page-proof-0",
+          "touch_ordinal": 1,
+          "key_control": "E0",
+          "source": "0014",
+          "target": "574A",
+          "length_bytes": 4,
+          "press_mode": 1,
+          "hold_mode": 0,
+          "release_mode": 0,
+          "business_event": false
+        },
+        {
+          "kind": "uint16_number",
+          "source": "link-state",
+          "vp": "7527",
+          "font_id": 0,
+          "font_size": 16,
+          "digits": 1,
+          "bounds": [
+            646,
+            22,
+            24,
+            19
+          ]
+        },
+        {
+          "kind": "unicode_text",
+          "source": "output-state",
+          "vp": "71EA",
+          "font_id": 23,
+          "font_size": 16,
+          "length_bytes": 64,
+          "bounds": [
+            24,
+            425,
+            560,
+            22
+          ]
+        },
+        {
+          "kind": "unicode_text",
+          "source": "chosen-short",
+          "vp": "721A",
+          "font_id": 23,
+          "font_size": 16,
+          "length_bytes": 64,
+          "bounds": [
+            528,
+            172,
+            256,
+            25
+          ]
+        },
+        {
+          "kind": "unicode_text",
+          "source": "chosen-continuation",
+          "vp": "724A",
+          "font_id": 23,
+          "font_size": 16,
+          "length_bytes": 64,
+          "bounds": [
+            528,
+            197,
+            256,
+            23
+          ]
+        },
+        {
+          "kind": "unicode_text",
+          "source": "message",
+          "vp": "703A",
+          "font_id": 23,
+          "font_size": 16,
+          "length_bytes": 64,
+          "bounds": [
+            528,
+            217,
+            240,
+            34
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    {
+      "page": 1,
+      "name": "files",
+      "controls": [
+        {
+          "kind": "touch",
+          "id": "files-4",
+          "action": 16,
+          "touch_ordinal": 12,
+          "source_on": "6210",
+          "source_off": "6200",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "0",
+          "requires_runtime_permission": true
+        },
+        {
+          "kind": "touch",
+          "id": "files-5",
+          "action": 17,
+          "touch_ordinal": 11,
+          "source_on": "6230",
+          "source_off": "6220",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "1",
+          "requires_runtime_permission": true
+        },
+        {
+          "kind": "touch",
+          "id": "files-9",
+          "action": 5,
+          "touch_ordinal": 10,
+          "source_on": "60A0",
+          "source_off": "60A0",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "always",
+          "requires_runtime_permission": false
+        },
+        {
+          "kind": "touch",
+          "id": "files-22",
+          "action": 80,
+          "touch_ordinal": 9,
+          "source_on": "6A10",
+          "source_off": "6A00",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "9",
+          "requires_runtime_permission": true
+        },
+        {
+          "kind": "touch",
+          "id": "files-23",
+          "action": 81,
+          "touch_ordinal": 8,
+          "source_on": "6A30",
+          "source_off": "6A20",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "10",
+          "requires_runtime_permission": true
+        },
+        {
+          "kind": "touch",
+          "id": "files-24",
+          "action": 82,
+          "touch_ordinal": 7,
+          "source_on": "6A50",
+          "source_off": "6A40",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "11",
+          "requires_runtime_permission": true
+        },
+        {
+          "kind": "touch",
+          "id": "files-27",
+          "action": 64,
+          "touch_ordinal": 6,
+          "source_on": "6810",
+          "source_off": "6800",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "6",
+          "requires_runtime_permission": true
+        },
+        {
+          "kind": "touch",
+          "id": "files-28",
+          "action": 96,
+          "touch_ordinal": 5,
+          "source_on": "6C10",
+          "source_off": "6C00",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "12",
+          "requires_runtime_permission": true
+        },
+        {
+          "kind": "touch",
+          "id": "files-29",
+          "action": 97,
+          "touch_ordinal": 4,
+          "source_on": "6C30",
+          "source_off": "6C20",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "13",
+          "requires_runtime_permission": true
+        },
+        {
+          "kind": "touch",
+          "id": "files-30",
+          "action": 65,
+          "touch_ordinal": 3,
+          "source_on": "6830",
+          "source_off": "6820",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "7",
+          "requires_runtime_permission": true
+        },
+        {
+          "kind": "touch",
+          "id": "files-31",
+          "action": 66,
+          "touch_ordinal": 2,
+          "source_on": "6850",
+          "source_off": "6840",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "8",
+          "requires_runtime_permission": true
+        },
+        {
+          "kind": "page_proof_helper",
+          "id": "page-proof-1",
+          "touch_ordinal": 1,
+          "key_control": "E0",
+          "source": "0014",
+          "target": "574A",
+          "length_bytes": 4,
+          "press_mode": 1,
+          "hold_mode": 0,
+          "release_mode": 0,
+          "business_event": false
+        },
+        {
+          "kind": "uint16_number",
+          "source": "link-state",
+          "vp": "7527",
+          "font_id": 0,
+          "font_size": 16,
+          "digits": 1,
+          "bounds": [
+            646,
+            22,
+            24,
+            19
+          ]
+        },
+        {
+          "kind": "unicode_text",
+          "source": "output-state",
+          "vp": "71EA",
+          "font_id": 23,
+          "font_size": 16,
+          "length_bytes": 64,
+          "bounds": [
+            24,
+            425,
+            560,
+            22
+          ]
+        },
+        {
+          "kind": "unicode_text",
+          "source": "control",
+          "vp": "706A",
+          "font_id": 23,
+          "font_size": 16,
+          "length_bytes": 64,
+          "bounds": [
+            32,
+            158,
+            184,
+            22
+          ]
+        },
+        {
+          "kind": "unicode_text",
+          "source": "motors",
+          "vp": "709A",
+          "font_id": 23,
+          "font_size": 16,
+          "length_bytes": 64,
+          "bounds": [
+            232,
+            158,
+            176,
+            22
+          ]
+        },
+        {
+          "kind": "unicode_text",
+          "source": "pressure",
+          "vp": "70CA",
+          "font_id": 23,
+          "font_size": 16,
+          "length_bytes": 64,
+          "bounds": [
+            424,
+            158,
+            176,
+            22
+          ]
+        },
+        {
+          "kind": "unicode_text",
+          "source": "storage",
+          "vp": "70FA",
+          "font_id": 23,
+          "font_size": 16,
+          "length_bytes": 64,
+          "bounds": [
+            616,
+            158,
+            160,
+            22
+          ]
+        },
+        {
+          "kind": "uint16_number",
+          "source": "file-page",
+          "vp": "7514",
+          "font_id": 0,
+          "font_size": 16,
+          "digits": 3,
+          "bounds": [
+            382,
+            220,
+            40,
+            20
+          ]
+        },
+        {
+          "kind": "uint16_number",
+          "source": "file-page",
+          "vp": "7515",
+          "font_id": 0,
+          "font_size": 16,
+          "digits": 3,
+          "bounds": [
+            440,
+            220,
+            40,
+            20
+          ]
+        },
+        {
+          "kind": "unicode_text",
+          "source": "file-0",
+          "vp": "712A",
+          "font_id": 23,
+          "font_size": 16,
+          "length_bytes": 64,
+          "bounds": [
+            40,
+            250,
+            432,
+            36
+          ]
+        },
+        {
+          "kind": "unicode_text",
+          "source": "file-1",
+          "vp": "715A",
+          "font_id": 23,
+          "font_size": 16,
+          "length_bytes": 64,
+          "bounds": [
+            40,
+            296,
+            432,
+            36
+          ]
+        },
+        {
+          "kind": "unicode_text",
+          "source": "file-2",
+          "vp": "718A",
+          "font_id": 23,
+          "font_size": 16,
+          "length_bytes": 64,
+          "bounds": [
+            40,
+            342,
+            432,
+            36
+          ]
+        }
+      ],
+      "skipped": [
+        {
+          "source": "file-empty",
+          "reason": "derived expression requires explicit native/MCU mapping"
+        }
+      ]
+    },
+    {
+      "page": 2,
+      "name": "start-confirm",
+      "controls": [
+        {
+          "kind": "touch",
+          "id": "start-confirm-9",
+          "action": 5,
+          "touch_ordinal": 4,
+          "source_on": "60A0",
+          "source_off": "60A0",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "always",
+          "requires_runtime_permission": false
+        },
+        {
+          "kind": "touch",
+          "id": "start-confirm-30",
+          "action": 50,
+          "touch_ordinal": 3,
+          "source_on": "6650",
+          "source_off": "6640",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "5",
+          "requires_runtime_permission": true
+        },
+        {
+          "kind": "touch",
+          "id": "start-confirm-31",
+          "action": 49,
+          "touch_ordinal": 2,
+          "source_on": "6630",
+          "source_off": "6620",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "4",
+          "requires_runtime_permission": true
+        },
+        {
+          "kind": "page_proof_helper",
+          "id": "page-proof-2",
+          "touch_ordinal": 1,
+          "key_control": "E0",
+          "source": "0014",
+          "target": "574A",
+          "length_bytes": 4,
+          "press_mode": 1,
+          "hold_mode": 0,
+          "release_mode": 0,
+          "business_event": false
+        },
+        {
+          "kind": "uint16_number",
+          "source": "link-state",
+          "vp": "7527",
+          "font_id": 0,
+          "font_size": 16,
+          "digits": 1,
+          "bounds": [
+            646,
+            22,
+            24,
+            19
+          ]
+        },
+        {
+          "kind": "unicode_text",
+          "source": "output-state",
+          "vp": "71EA",
+          "font_id": 23,
+          "font_size": 16,
+          "length_bytes": 64,
+          "bounds": [
+            24,
+            425,
+            560,
+            22
+          ]
+        },
+        {
+          "kind": "unicode_text",
+          "source": "chosen-name",
+          "vp": "700A",
+          "font_id": 23,
+          "font_size": 16,
+          "length_bytes": 64,
+          "bounds": [
+            144,
+            199,
+            512,
+            27
+          ]
+        },
+        {
+          "kind": "unicode_text",
+          "source": "message",
+          "vp": "703A",
+          "font_id": 23,
+          "font_size": 16,
+          "length_bytes": 64,
+          "bounds": [
+            144,
+            244,
+            512,
+            48
+          ]
+        }
+      ],
+      "skipped": [
+        {
+          "source": "chosen-short",
+          "reason": "under modal artwork; omit underlying native display to prevent painting over modal"
+        },
+        {
+          "source": "chosen-continuation",
+          "reason": "under modal artwork; omit underlying native display to prevent painting over modal"
+        },
+        {
+          "source": "message",
+          "reason": "under modal artwork; omit underlying native display to prevent painting over modal"
+        }
+      ]
+    },
+    {
+      "page": 3,
+      "name": "delete-confirm",
+      "controls": [
+        {
+          "kind": "touch",
+          "id": "delete-confirm-9",
+          "action": 5,
+          "touch_ordinal": 4,
+          "source_on": "60A0",
+          "source_off": "60A0",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "always",
+          "requires_runtime_permission": false
+        },
+        {
+          "kind": "touch",
+          "id": "delete-confirm-37",
+          "action": 50,
+          "touch_ordinal": 3,
+          "source_on": "6650",
+          "source_off": "6640",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "5",
+          "requires_runtime_permission": true
+        },
+        {
+          "kind": "touch",
+          "id": "delete-confirm-38",
+          "action": 98,
+          "touch_ordinal": 2,
+          "source_on": "6C50",
+          "source_off": "6C40",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "14",
+          "requires_runtime_permission": true
+        },
+        {
+          "kind": "page_proof_helper",
+          "id": "page-proof-3",
+          "touch_ordinal": 1,
+          "key_control": "E0",
+          "source": "0014",
+          "target": "574A",
+          "length_bytes": 4,
+          "press_mode": 1,
+          "hold_mode": 0,
+          "release_mode": 0,
+          "business_event": false
+        },
+        {
+          "kind": "uint16_number",
+          "source": "link-state",
+          "vp": "7527",
+          "font_id": 0,
+          "font_size": 16,
+          "digits": 1,
+          "bounds": [
+            646,
+            22,
+            24,
+            19
+          ]
+        },
+        {
+          "kind": "unicode_text",
+          "source": "output-state",
+          "vp": "71EA",
+          "font_id": 23,
+          "font_size": 16,
+          "length_bytes": 64,
+          "bounds": [
+            24,
+            425,
+            560,
+            22
+          ]
+        },
+        {
+          "kind": "unicode_text",
+          "source": "delete-name",
+          "vp": "71BA",
+          "font_id": 23,
+          "font_size": 16,
+          "length_bytes": 64,
+          "bounds": [
+            144,
+            199,
+            512,
+            27
+          ]
+        },
+        {
+          "kind": "unicode_text",
+          "source": "message",
+          "vp": "703A",
+          "font_id": 23,
+          "font_size": 16,
+          "length_bytes": 64,
+          "bounds": [
+            144,
+            244,
+            512,
+            48
+          ]
+        }
+      ],
+      "skipped": [
+        {
+          "source": "control",
+          "reason": "under modal artwork; omit underlying native display to prevent painting over modal"
+        },
+        {
+          "source": "motors",
+          "reason": "under modal artwork; omit underlying native display to prevent painting over modal"
+        },
+        {
+          "source": "pressure",
+          "reason": "under modal artwork; omit underlying native display to prevent painting over modal"
+        },
+        {
+          "source": "storage",
+          "reason": "under modal artwork; omit underlying native display to prevent painting over modal"
+        },
+        {
+          "source": "file-page",
+          "reason": "under modal artwork; omit underlying native display to prevent painting over modal"
+        },
+        {
+          "source": "file-0",
+          "reason": "under modal artwork; omit underlying native display to prevent painting over modal"
+        },
+        {
+          "source": "file-1",
+          "reason": "under modal artwork; omit underlying native display to prevent painting over modal"
+        },
+        {
+          "source": "file-2",
+          "reason": "under modal artwork; omit underlying native display to prevent painting over modal"
+        },
+        {
+          "source": "file-empty",
+          "reason": "under modal artwork; omit underlying native display to prevent painting over modal"
+        }
+      ]
+    },
+    {
+      "page": 4,
+      "name": "running",
+      "controls": [
+        {
+          "kind": "touch",
+          "id": "running-4",
+          "action": 16,
+          "touch_ordinal": 4,
+          "source_on": "6210",
+          "source_off": "6200",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "0",
+          "requires_runtime_permission": true
+        },
+        {
+          "kind": "touch",
+          "id": "running-5",
+          "action": 17,
+          "touch_ordinal": 3,
+          "source_on": "6230",
+          "source_off": "6220",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "1",
+          "requires_runtime_permission": true
+        },
+        {
+          "kind": "touch",
+          "id": "running-9",
+          "action": 5,
+          "touch_ordinal": 2,
+          "source_on": "60A0",
+          "source_off": "60A0",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "always",
+          "requires_runtime_permission": false
+        },
+        {
+          "kind": "page_proof_helper",
+          "id": "page-proof-4",
+          "touch_ordinal": 1,
+          "key_control": "E0",
+          "source": "0014",
+          "target": "574A",
+          "length_bytes": 4,
+          "press_mode": 1,
+          "hold_mode": 0,
+          "release_mode": 0,
+          "business_event": false
+        },
+        {
+          "kind": "uint16_number",
+          "source": "link-state",
+          "vp": "7527",
+          "font_id": 0,
+          "font_size": 16,
+          "digits": 1,
+          "bounds": [
+            646,
+            22,
+            24,
+            19
+          ]
+        },
+        {
+          "kind": "unicode_text",
+          "source": "output-state",
+          "vp": "71EA",
+          "font_id": 23,
+          "font_size": 16,
+          "length_bytes": 64,
+          "bounds": [
+            24,
+            425,
+            560,
+            22
+          ]
+        },
+        {
+          "kind": "unicode_text",
+          "source": "chosen-name",
+          "vp": "700A",
+          "font_id": 23,
+          "font_size": 16,
+          "length_bytes": 64,
+          "bounds": [
+            32,
+            188,
+            720,
+            25
+          ]
+        },
+        {
+          "kind": "unicode_text",
+          "source": "message",
+          "vp": "703A",
+          "font_id": 23,
+          "font_size": 16,
+          "length_bytes": 64,
+          "bounds": [
+            32,
+            222,
+            720,
+            20
+          ]
+        },
+        {
+          "kind": "uint16_number",
+          "source": "progress",
+          "vp": "7516",
+          "font_id": 0,
+          "font_size": 16,
+          "digits": 3,
+          "bounds": [
+            206,
+            260,
+            64,
+            25
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    {
+      "page": 5,
+      "name": "recording",
+      "controls": [
+        {
+          "kind": "touch",
+          "id": "recording-4",
+          "action": 16,
+          "touch_ordinal": 6,
+          "source_on": "6210",
+          "source_off": "6200",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "0",
+          "requires_runtime_permission": true
+        },
+        {
+          "kind": "touch",
+          "id": "recording-5",
+          "action": 17,
+          "touch_ordinal": 5,
+          "source_on": "6230",
+          "source_off": "6220",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "1",
+          "requires_runtime_permission": true
+        },
+        {
+          "kind": "touch",
+          "id": "recording-9",
+          "action": 5,
+          "touch_ordinal": 4,
+          "source_on": "60A0",
+          "source_off": "60A0",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "always",
+          "requires_runtime_permission": false
+        },
+        {
+          "kind": "touch",
+          "id": "recording-16",
+          "action": 6,
+          "touch_ordinal": 3,
+          "source_on": "60D0",
+          "source_off": "60C0",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "15",
+          "requires_runtime_permission": true
+        },
+        {
+          "kind": "touch",
+          "id": "recording-17",
+          "action": 4,
+          "touch_ordinal": 2,
+          "source_on": "6090",
+          "source_off": "6080",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "16",
+          "requires_runtime_permission": true
+        },
+        {
+          "kind": "page_proof_helper",
+          "id": "page-proof-5",
+          "touch_ordinal": 1,
+          "key_control": "E0",
+          "source": "0014",
+          "target": "574A",
+          "length_bytes": 4,
+          "press_mode": 1,
+          "hold_mode": 0,
+          "release_mode": 0,
+          "business_event": false
+        },
+        {
+          "kind": "uint16_number",
+          "source": "link-state",
+          "vp": "7527",
+          "font_id": 0,
+          "font_size": 16,
+          "digits": 1,
+          "bounds": [
+            646,
+            22,
+            24,
+            19
+          ]
+        },
+        {
+          "kind": "unicode_text",
+          "source": "output-state",
+          "vp": "71EA",
+          "font_id": 23,
+          "font_size": 16,
+          "length_bytes": 64,
+          "bounds": [
+            24,
+            425,
+            560,
+            22
+          ]
+        },
+        {
+          "kind": "unicode_text",
+          "source": "message",
+          "vp": "703A",
+          "font_id": 23,
+          "font_size": 16,
+          "length_bytes": 64,
+          "bounds": [
+            32,
+            188,
+            720,
+            20
+          ]
+        },
+        {
+          "kind": "uint16_number",
+          "source": "samples",
+          "vp": "7517",
+          "font_id": 0,
+          "font_size": 16,
+          "digits": 5,
+          "bounds": [
+            168,
+            230,
+            96,
+            25
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    {
+      "page": 6,
+      "name": "result",
+      "controls": [
+        {
+          "kind": "touch",
+          "id": "result-4",
+          "action": 16,
+          "touch_ordinal": 5,
+          "source_on": "6210",
+          "source_off": "6200",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "0",
+          "requires_runtime_permission": true
+        },
+        {
+          "kind": "touch",
+          "id": "result-5",
+          "action": 17,
+          "touch_ordinal": 4,
+          "source_on": "6230",
+          "source_off": "6220",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "1",
+          "requires_runtime_permission": true
+        },
+        {
+          "kind": "touch",
+          "id": "result-9",
+          "action": 5,
+          "touch_ordinal": 3,
+          "source_on": "60A0",
+          "source_off": "60A0",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "always",
+          "requires_runtime_permission": false
+        },
+        {
+          "kind": "touch",
+          "id": "result-15",
+          "action": 50,
+          "touch_ordinal": 2,
+          "source_on": "6650",
+          "source_off": "6640",
+          "target": "5600",
+          "length_bytes": 24,
+          "hold_mode": 0,
+          "control_bit": "5",
+          "requires_runtime_permission": true
+        },
+        {
+          "kind": "page_proof_helper",
+          "id": "page-proof-6",
+          "touch_ordinal": 1,
+          "key_control": "E0",
+          "source": "0014",
+          "target": "574A",
+          "length_bytes": 4,
+          "press_mode": 1,
+          "hold_mode": 0,
+          "release_mode": 0,
+          "business_event": false
+        },
+        {
+          "kind": "uint16_number",
+          "source": "link-state",
+          "vp": "7527",
+          "font_id": 0,
+          "font_size": 16,
+          "digits": 1,
+          "bounds": [
+            646,
+            22,
+            24,
+            19
+          ]
+        },
+        {
+          "kind": "unicode_text",
+          "source": "output-state",
+          "vp": "71EA",
+          "font_id": 23,
+          "font_size": 16,
+          "length_bytes": 64,
+          "bounds": [
+            24,
+            425,
+            560,
+            22
+          ]
+        },
+        {
+          "kind": "unicode_text",
+          "source": "chosen-name",
+          "vp": "700A",
+          "font_id": 23,
+          "font_size": 16,
+          "length_bytes": 64,
+          "bounds": [
+            32,
+            190,
+            720,
+            25
+          ]
+        },
+        {
+          "kind": "unicode_text",
+          "source": "message",
+          "vp": "703A",
+          "font_id": 23,
+          "font_size": 16,
+          "length_bytes": 64,
+          "bounds": [
+            32,
+            232,
+            720,
+            20
+          ]
+        }
+      ],
+      "skipped": []
+    }
+  ],
+  "missing": [
+    "Standard16x16 Unicode font23 generation pending",
+    "Actual background ICL library",
+    "Model-specific T5LCFG UART/CRC and memory audit",
+    "Physical page-proof/press-release/text rendering validation"
+  ],
+  "geometry_revision": 2,
+  "page_proof_helper_revision": 1,
+  "needs_official_regenerate": false,
+  "dwin_set_complete": false,
+  "screen_hardware_validated": false,
+  "configuration_compiler": "Actual DGUS V7.651 Open + Generate; root screenshot native_generate_final.png",
+  "configuration_hashes": {
+    "13": "a1cba17ad70adcb67e1b92c40880a9fdda5806e3de8c8da1ae6ff5dd9790b5e9",
+    "14": "3b7b85db9140167c6452705392fa6d88805488ab985e00a286c38a680d3bb857",
+    "22": "1215d346158e9a351457198d6da53678bd6005ef90d1870e7685ae9a27b76acf"
+  },
+  "compiled_helper_key_region": [
+    "FFDF",
+    "0000",
+    "FFE0",
+    "page+1"
+  ]
+}

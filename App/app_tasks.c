@@ -11,9 +11,12 @@
 #include "FreeRTOS.h"
 #include "task.h"
 #include "stm32f4xx_hal.h"
-static StaticTask_t control_tcb, can_tcb, supervisor_tcb;
-static StackType_t control_stack[APP_CONTROL_STACK_WORDS], can_stack[APP_CAN_STACK_WORDS],
-    supervisor_stack[APP_SUPERVISOR_STACK_WORDS];
+static StaticTask_t control_tcb, supervisor_tcb;
+static StackType_t control_stack[APP_CONTROL_STACK_WORDS], supervisor_stack[APP_SUPERVISOR_STACK_WORDS];
+#if !ARM_NO_MOTOR_BRINGUP
+static StaticTask_t can_tcb;
+static StackType_t can_stack[APP_CAN_STACK_WORDS];
+#endif
 static RobotControl robot;
 static OperationManager operation;
 static AppSnapshot app_snapshot;
@@ -76,10 +79,6 @@ void App_GetSnapshot(AppSnapshot *s)
         taskEXIT_CRITICAL();
     }
 }
-void App_RequestSoftStopFromIsr(void)
-{
-    soft_stop_latched = true;
-}
 void App_RequestSoftStop(void)
 {
     taskENTER_CRITICAL();
@@ -99,7 +98,6 @@ static void RobotControlTask(void *argument)
     (void)argument;
     TickType_t last = xTaskGetTickCount();
     uint32_t previous = HAL_GetTick();
-    bool stop_was_held = false;
     for (;;)
     {
         uint32_t now = HAL_GetTick();
@@ -109,9 +107,6 @@ static void RobotControlTask(void *argument)
         bool soft_stop = soft_stop_latched;
         soft_stop_latched = false;
         taskEXIT_CRITICAL();
-        bool stop_held = HAL_GPIO_ReadPin(BOARD_INPUT_PORT, BOARD_SOFT_STOP_PIN) == GPIO_PIN_RESET;
-        soft_stop = soft_stop || (stop_held && !stop_was_held);
-        stop_was_held = stop_held;
         if (fault != ARM_OK)
         {
             RobotControl_Fault(&robot, fault);
@@ -125,18 +120,22 @@ static void RobotControlTask(void *argument)
         if (soft_stop)
             OperationManager_SoftStop(&operation, &robot, now);
         AppCommand business;
-        if (stop_held)
-            CommandManager_Clear();
-        if (!soft_stop && !stop_held && CommandManager_Take(&business))
+        uint32_t completed_ticket = 0;
+        ArmResult completed_result = ARM_OK;
+        if (!soft_stop && CommandManager_Take(&business))
         {
             ArmResult result = OperationManager_Command(&operation, &robot, &business, now);
+            completed_ticket = business.request_ticket;
+            completed_result = result;
             taskENTER_CRITICAL();
             app_snapshot.command_result = result;
             ++app_snapshot.command_revision;
             taskEXIT_CRITICAL();
         }
         OperationManager_Step(&operation, &robot, now);
+#if !ARM_NO_MOTOR_BRINGUP
         (void)RobotControl_Step(&robot, now);
+#endif
         taskENTER_CRITICAL();
         published_state = robot.machine.state;
         app_snapshot.robot = robot.machine.state;
@@ -144,9 +143,11 @@ static void RobotControlTask(void *argument)
         app_snapshot.operation = operation.snapshot;
         control_heartbeat = now;
         taskEXIT_CRITICAL();
+        CommandManager_Complete(completed_ticket, completed_result); /* Snapshot committed before its exact ACK. */
         vTaskDelayUntil(&last, pdMS_TO_TICKS(ROBOT_CONTROL_PERIOD_MS));
     }
 }
+#if !ARM_NO_MOTOR_BRINGUP
 static void CanRxTask(void *argument)
 {
     (void)argument;
@@ -163,6 +164,7 @@ static void CanRxTask(void *argument)
         CanTransport_Pump(HAL_GetTick());
     }
 }
+#endif
 static void SupervisorTask(void *argument)
 {
     (void)argument;
@@ -190,9 +192,11 @@ static void SupervisorTask(void *argument)
 }
 void App_Init(void)
 {
+#if !ARM_NO_MOTOR_BRINGUP
     ArmResult can_result = BspCan_Init();
     if (can_result != ARM_OK && can_result != ARM_BUS_ERROR)
         App_Fatal(APP_FATAL_RTOS_OBJECT);
+#endif
     /* A latched CAN hardware failure disables actuation but permits OLED/TF diagnostics. */
     const uint8_t ids[AXIS_COUNT] = {MOTOR_J1_ID, MOTOR_J2_ID, MOTOR_J3_ID,
                                      MOTOR_J4_ID, MOTOR_J5_ID, MOTOR_J6_ID};
@@ -216,8 +220,10 @@ void App_CreateTasks(void)
     App_CreateServiceTasks();
     if (xTaskCreateStatic(RobotControlTask, "RobotControl", APP_CONTROL_STACK_WORDS, NULL,
                           APP_CONTROL_PRIORITY, control_stack, &control_tcb) == NULL ||
+#if !ARM_NO_MOTOR_BRINGUP
         xTaskCreateStatic(CanRxTask, "CanRx", APP_CAN_STACK_WORDS, NULL, APP_CAN_PRIORITY, can_stack,
                           &can_tcb) == NULL ||
+#endif
         xTaskCreateStatic(SupervisorTask, "Supervisor", APP_SUPERVISOR_STACK_WORDS, NULL,
                           APP_SUPERVISOR_PRIORITY, supervisor_stack, &supervisor_tcb) == NULL)
         App_Fatal(APP_FATAL_RTOS_OBJECT);

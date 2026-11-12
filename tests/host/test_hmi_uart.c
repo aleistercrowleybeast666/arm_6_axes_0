@@ -7,9 +7,9 @@ static uint32_t tick;
 static UART_HandleTypeDef *handle;
 static uint8_t *rx_destination;
 static uint8_t transmitted[1024];
-static bool receive_error, transmit_error;
+static bool receive_error, transmit_error, require_tick_critical;
 void Fake_Clock(void) { ++clocks; }
-uint32_t HAL_GetTick(void) { return tick; }
+uint32_t HAL_GetTick(void) { if(require_tick_critical) assert(nesting); return tick; }
 void Platform_EnterCritical(void) { ++nesting; }
 void Platform_ExitCritical(void) { assert(nesting); --nesting; }
 void HAL_GPIO_Init(void *port, const GPIO_InitTypeDef *pins)
@@ -62,7 +62,10 @@ int main(void)
 #if ARM_ENABLE_DGUS_HMI
     assert(HmiUart_Init() == ARM_OK && clocks == 2);
     assert(!HmiUart_Read(NULL));
+    uint32_t cutoff=99;assert(!HmiUart_IdleTime(NULL));require_tick_critical=true;
+    assert(HmiUart_IdleTime(&cutoff)&&cutoff==tick);require_tick_critical=false;
     Inject(42);
+    assert(!HmiUart_IdleTime(&cutoff));
     HmiUart_RxComplete(&unrelated);
     assert(HmiUart_Read(&byte) && byte == 42 && !HmiUart_Read(&byte));
     assert(HmiUart_Write(NULL, payload, sizeof(payload)));
@@ -76,7 +79,9 @@ int main(void)
     for (unsigned i = 0; i < 256; ++i)
         Inject((uint8_t)i);
     assert(!HmiUart_Read(&byte) && HmiUart_Poll() && aborts == 1);
-    assert(!HmiUart_Read(&byte));
+    assert(!HmiUart_Read(&byte)&&!HmiUart_IdleTime(&cutoff));
+    unsigned recovered=0;while(HmiUart_ReadRecovery(&byte))++recovered;
+    assert(recovered==255&&HmiUart_IdleTime(&cutoff));
     Inject(33);
     assert(HmiUart_Read(&byte) && byte == 33);
     HmiUart_Error(&unrelated);
@@ -97,6 +102,7 @@ int main(void)
     assert(!nesting);
 #else
     assert(HmiUart_Init() == ARM_NOT_CONFIGURED);
+    uint32_t cutoff=0;assert(!HmiUart_IdleTime(&cutoff));
     assert(!HmiUart_Read(&byte) && !HmiUart_Write(NULL, payload, sizeof(payload)));
     HmiUart_RxComplete(&unrelated);
     HmiUart_TxComplete(&unrelated);

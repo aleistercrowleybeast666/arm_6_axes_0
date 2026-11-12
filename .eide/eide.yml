@@ -44,6 +44,8 @@ targets:
       defineList:
         - USE_HAL_DRIVER
         - STM32F407xx
+        - ARM_ENABLE_DGUS_HMI=1
+        - ARM_DGUS_CRC=1
       incList:
         - App
         - BSP
@@ -74,6 +76,8 @@ targets:
         - Middlewares/Third_Party/FatFs/src
       libList: []
     excludeList:
+      - Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_i2c.c
+      - Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_i2c_ex.c
       - Core/Src/sysmem.c
       - Core/Src/syscalls.c
     settings:

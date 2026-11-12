@@ -4,12 +4,15 @@
 
 **默认不会运动**：六轴ID未分配、增益/限幅未 commissioning，`ARM_ENABLE_MOTOR_OUTPUT=0`。完成实物配置后启动策略为：人工摆到冻结 STOW → 捕获本次 runtime offset → 自动固定 STOW→HOME → 主菜单。无 Homing、无设备机械置零。
 
+当前触屏板已按 2026-10-22 引脚审核移除旧 OLED、编码器和物理按键。
+详见 [触屏清理说明](docs/TOUCHSCREEN_CLEANUP.md)。原面板版本保存在 pre-hmi-baseline-2026-10-21 与 main。
+
 ## 当前范围
 
 - 保留原 HAL/CAN/FK/Jacobian/IK/限位/同步关节轨迹；新增 Startup/Command/Operation、静态 MotorBackend。
 - SDIO4bit + FatFs 单任务所有者；BIN v1；48 KiB CCM、4096点、50Hz实际反馈录制，200Hz连续速度播放。先整条加载RAM再执行，录制结束才写TF。
 - Factory三类独立Recipe、Force Hook（当前NONE，工艺TBD）；Custom播放结束保持、不自动HOME、不调用Factory Hook。
-- ForceSensor N抽象 + HX711、校准持久化；128×64 OLED离线主菜单、编码器旋转/按下确认、FWD/BACK、独立软停、只读UART调试与空闲校准。未接电机或压力模块也可浏览菜单、TF状态和轨迹文件；执行/录制仍检查原安全条件。
+- ForceSensor N抽象 + HX711、校准持久化；DGUSII 串口屏菜单模型、令牌/释放校验、软件停止、只读 UART 调试与空闲校准。未接电机或压力模块也可浏览菜单、TF状态和轨迹文件；执行/录制仍检查原安全条件。
 - 七个静态应用任务；全部静态内存；真实CyberGear手拖尚未调试，明确返回NOT_CONFIGURED。
 
 未提供真实生产轨迹、蛋糕尺寸、压力阈值或安全增益。USB、Pi GUI、J7、挤奶油、Homing、动力学补偿和生产级力闭环不在本轮实现范围。
@@ -61,4 +64,4 @@ CyberGear 手册 ±4π 与部分开源实现 ±12.5 的差异见协议文档；�
 - [引脚/IRQ](docs/HARDWARE_PINOUT.md)、[生成维护/CubeMX提示](docs/ARCHITECTURE.md)、[后续工作](docs/NEXT_STEPS.md)
 - [机械基线](docs/MECHANICAL_BASELINE.md)、[FK](docs/KINEMATICS.md)、[IK](docs/IK.md)、[CyberGear](docs/CYBERGEAR_PROTOCOL.md)
 
-本轮软件结果见测试报告；**NOT TESTED ON HARDWARE**。Host和cross build不能替代实际电机、TF、OLED、HX711、按键或急停验收。
+本轮软件结果见测试报告；**NOT TESTED ON HARDWARE**。Host和cross build不能替代实际电机、TF、DWIN 屏、HX711 或急停验收。

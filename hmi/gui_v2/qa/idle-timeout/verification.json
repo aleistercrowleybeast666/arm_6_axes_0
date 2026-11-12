@@ -1,0 +1,102 @@
+{
+  "host_ctest_passed": 14,
+  "crc_on_off_passed": true,
+  "silent_last_rx_ms": 1,
+  "mock_loop_period_ms": 10,
+  "stop_detected_ms": 60,
+  "gui_connected_and_disconnected": true,
+  "before_existing_files": 486,
+  "unrelated_existing_files_unchanged": 474,
+  "F2_F3_F4_F6_regressions_pass": true,
+  "F5_still_open": true,
+  "wire_protocol_unchanged": "0x0200",
+  "refs": [
+    "c2681a1d88fa1f1a4f46a712d597bd4d47342e76",
+    "b8e050bcc8370b706c4f6ccbc4ae8f9c073de41a",
+    "c9e158d2ad694165a5273ac2c4f8a6756a20520d"
+  ],
+  "source_changes": [
+    {
+      "path": "UI/dgus_protocol.c",
+      "before": "1c7977d36cb8c72cebdd2553f4281cd843e868630ea160d2faf204e0ced92585",
+      "after": "9732cb6d3d86d4a3a97174e549cdfac48e0b9d8781eab109294cc68ee3b2a429"
+    },
+    {
+      "path": "UI/dgus_protocol.h",
+      "before": "091af3c66e81d43849e41d508cccd98b103e285cbdf4cb5e75dceab976846e3b",
+      "after": "5e47b806159ef4b7195bf56dd0e8238f697a1d1367f60738082ed222f7d44aff"
+    },
+    {
+      "path": "UI/hmi_dgus.c",
+      "before": "2dd09a7e2d93c2b469bcebb5546b687a018e102db5c857dcd52bcf1f61a57a05",
+      "after": "ba57d083412d050dbb55f4b62284d1655117913e8ebec0837d9e62d5c3b60d3a"
+    },
+    {
+      "path": "UI/hmi_dgus.h",
+      "before": "54127c6e07b7cf77cccefa686571891f89798d77daff23737d4a82001f081f5e",
+      "after": "32d70235eb951a1017c6126dacda06cc7db85188a10eb22f80e18dcbf19c2c24"
+    },
+    {
+      "path": "BSP/hmi_uart.c",
+      "before": "0069911b49012def72fad6da034c9e84769895fbb9bf15489e1bded3fdcbe6c8",
+      "after": "6c128b2212f72fac8ea5754be169868919105d3214f5f4e4e3073b8c5dfa71fc"
+    },
+    {
+      "path": "BSP/hmi_uart.h",
+      "before": "ada9351cb030fa0ef005535ea105bd35ce1c49721c4f3bdebe7f55eabc949c79",
+      "after": "5d8c184a4683f0fb7cc0073835327104790eba0721d965722e125c6b93aa6ac7"
+    },
+    {
+      "path": "App/service_tasks.c",
+      "before": "7a46eaec1b8a52260505810efd5e991b80c59e312e2741f11ff704bde2e81e14",
+      "after": "dea4703931b33f3b248f74b7c6cbbd313e3cc117db8b66fd14753ee493057817"
+    },
+    {
+      "path": "CMakeLists.txt",
+      "before": "08116f73b230ccb5e7a3150b97eb3b54b9ab3e43f6b3160370b49e606ac3266e",
+      "after": "d155a6b68681d080fa02701772698fb47bb0707a7f7564c1b477a408d19becb0"
+    },
+    {
+      "path": "tests/host/test_hmi_uart.c",
+      "before": "e71f2e32e1efd44af6c43fad112c681c3965423b49fd2693f680ca2f3fea5ca1",
+      "after": "096d0d1fa8475d04c35108d9dbe0c5d13301efd54a5c98d03adf5165a50926b5"
+    },
+    {
+      "path": "tests/host/test_hmi_idle.c",
+      "before": null,
+      "after": "f713a8bdece0bf2cafffe8595e457248ddac7262fb28a403db15300574b6e98a"
+    }
+  ],
+  "builds": [
+    {
+      "name": "firmware",
+      "HMI": true,
+      "sha256": "4285e760b6d08864b7925341abf627c386fef95b4368d5811c7935aaf1928df6",
+      "size": "text\t   data\t    bss\t    dec\t    hex\tfilename\r\n  84968\t     96\t 102152\t 187216\t  2db50\tD:\\stm32_project\\arm_6_axes_0\\build\\firmware\\arm_6_axes_0.elf",
+      "symbols_verified": true
+    },
+    {
+      "name": "firmware-no-hmi",
+      "HMI": false,
+      "sha256": "734a37fee1fe00323194e5f814d68d7c3dab409470d81ddc6131066dd15fd5e7",
+      "size": "text\t   data\t    bss\t    dec\t    hex\tfilename\r\n  74396\t     96\t  97736\t 172228\t  2a0c4\tD:\\stm32_project\\arm_6_axes_0\\build\\firmware-no-hmi\\arm_6_axes_0.elf",
+      "symbols_verified": true
+    },
+    {
+      "name": "eide/Debug",
+      "HMI": true,
+      "sha256": "d4a2cc21fe03f5ba6f9008c7ea11b4a06a9b227fe6d62e2d7ff7a636721e958e",
+      "size": "text\t   data\t    bss\t    dec\t    hex\tfilename\r\n  84960\t    100\t 102156\t 187216\t  2db50\tD:\\stm32_project\\arm_6_axes_0\\build\\eide\\Debug\\arm_6_axes_0.elf",
+      "symbols_verified": true
+    },
+    {
+      "name": "firmware-hmi-no-crc",
+      "HMI": true,
+      "sha256": "7907ec8dbee70249bd1e6ddbacb2e5f8e337b527f466c27ea7de2ebc776b0679",
+      "size": "text\t   data\t    bss\t    dec\t    hex\tfilename\r\n  84968\t     96\t 102152\t 187216\t  2db50\tD:\\stm32_project\\arm_6_axes_0\\build\\firmware-hmi-no-crc\\arm_6_axes_0.elf",
+      "symbols_verified": true
+    }
+  ],
+  "no_commit_push_UI_EDA_hardware_flash_install": true,
+  "patch_sha256": "456a796d4e153d33eaeb7c4598dd4397f3393663f05f0455037d60f0e442587b"
+}

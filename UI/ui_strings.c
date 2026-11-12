@@ -7,7 +7,7 @@ static const char *const strings[UI_TEXT_COUNT] = {
     "主菜单", "TF卡", "设备状态", "浏览文件", "卡状态", "刷新列表", "系统信息",
     "主菜单[离线]", "电机未就绪", "电机未配置", "压力未连接", "压力未校准", "压力已就绪", "压力数据异常",
     "存储卡已就绪", "无个人轨迹", "输出已锁定", "输出已开启", "按确认或返回", "CAN未就绪",
-    "确认启动", "按下:软停"};
+    "确认启动", "软件停止"};
 const char *UiStrings_Get(UiText t)
 {
     return (unsigned)t < UI_TEXT_COUNT ? strings[t] : "";

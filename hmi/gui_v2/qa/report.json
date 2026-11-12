@@ -1,0 +1,18 @@
+{
+  "main_pages": 2,
+  "state_templates": 6,
+  "native_size": [
+    800,
+    480
+  ],
+  "touch_target_minimum": [
+    44,
+    44
+  ],
+  "active_control_instances": 39,
+  "active_overlap": 0,
+  "script_syntax": "PASS",
+  "network_or_device_apis": false,
+  "browser_qa": "not run; prior file protocol denial respected",
+  "flashable": false
+}

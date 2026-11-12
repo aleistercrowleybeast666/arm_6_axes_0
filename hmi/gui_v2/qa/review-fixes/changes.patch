@@ -1,0 +1,883 @@
+diff --git a/UI/dgus_protocol.c b/UI/dgus_protocol.c
+--- a/UI/dgus_protocol.c
++++ b/UI/dgus_protocol.c
+@@ -30,22 +30,8 @@
+     p->used -= n;
+     memmove(p->bytes, p->bytes + n, p->used);
+ }
+-void DgusParser_Push(DgusParser *p, uint8_t byte, uint32_t now, DgusReceive receive, void *context)
++static void Dgus_Process(DgusParser *p, bool expired, DgusReceive receive, void *context)
+ {
+-    if (!p)
+-        return;
+-    if (p->used && (uint32_t)(now - p->last_byte_ms) >= DGUS_FRAME_TIMEOUT_MS)
+-    {
+-        ++p->timeouts;
+-        p->used = 0;
+-    }
+-    p->last_byte_ms = now;
+-    if (p->used == sizeof(p->bytes))
+-    {
+-        ++p->rejected;
+-        p->used = 0;
+-    }
+-    p->bytes[p->used++] = byte;
+     while (p->used)
+     {
+         if (p->bytes[0] != 0x5A || (p->used >= 2 && p->bytes[1] != 0xA5))
+@@ -54,18 +40,40 @@
+             continue;
+         }
+         if (p->used < 3)
++        {
++            if (expired) p->used = 0;
+             return;
++        }
+         size_t body = p->bytes[2], overhead = p->crc ? 2U : 0U;
+-        if (body < 3U + overhead || body > DGUS_MAX_BODY)
++        bool possible = body >= 3U + overhead && body <= DGUS_MAX_BODY;
++        size_t payload = possible ? body - overhead : 0;
++        if (possible && p->used >= 4)
++        {
++            uint8_t command = p->bytes[3];
++            possible = command == 0x82 ? payload == 3U : command == 0x83 && payload >= 6U;
++            if (possible && command == 0x82 && p->used >= 6)
++                possible = p->bytes[4] == 'O' && p->bytes[5] == 'K';
++            if (possible && command == 0x83 && p->used >= 7)
++            {
++                uint8_t words = p->bytes[6];
++                possible = words && payload == 4U + 2U * words &&
++                    (uint32_t)Dgus_GetWord(p->bytes + 4) + words <= 0x10000UL;
++            }
++        }
++        if (!possible)
+         {
+             ++p->rejected;
+-            Dgus_Drop(p, 1);
++            Dgus_Drop(p, 1); /* Proven impossible header: resume bounded framing search. */
+             continue;
+         }
+         size_t total = body + 3U;
+         if (p->used < total)
+-            return;
+-        size_t payload = body - overhead;
++        {
++            if (!expired) return; /* Never interpret a complete-looking header inside a viable payload. */
++            ++p->rejected;
++            Dgus_Drop(p, 1); /* The explicit gap invalidated this incomplete outer candidate. */
++            continue;
++        }
+         const uint8_t *b = p->bytes + 3;
+         bool valid = true;
+         if (p->crc)
+@@ -73,32 +81,48 @@
+             uint16_t crc = Dgus_Crc16(b, payload);
+             valid = b[payload] == (uint8_t)crc && b[payload + 1] == (uint8_t)(crc >> 8);
+         }
+-        DgusFrame frame = {.command = b[0]};
+-        if (valid && b[0] == 0x82)
+-            valid = payload == 3 && b[1] == 'O' && b[2] == 'K';
+-        else if (valid && b[0] == 0x83 && payload >= 6)
++        DgusFrame frame = {.command = b[0], .recovered = expired};
++        if (valid && b[0] == 0x83)
+         {
+             frame.vp = Dgus_GetWord(b + 1);
+             frame.words = b[3];
+             frame.data = b + 4;
+-            valid = frame.words && payload == 4U + 2U * frame.words &&
+-                    (uint32_t)frame.vp + frame.words <= 0x10000UL;
+         }
+-        else
+-            valid = false;
+         if (valid)
+         {
+             ++p->accepted;
+-            if (receive)
+-                receive(context, &frame);
+-            Dgus_Drop(p, total);
++            if (receive) receive(context, &frame);
++            Dgus_Drop(p, total); /* A complete valid outer frame owns all its payload bytes. */
+         }
+         else
+         {
+             ++p->rejected;
+-            Dgus_Drop(p, 1); /* Search the bounded buffer for the next header. */
++            Dgus_Drop(p, 1);
+         }
+     }
++}
++void DgusParser_EndGap(DgusParser *p, DgusReceive receive, void *context)
++{
++    if (!p) return;
++    Dgus_Process(p, true, receive, context);
++    p->used = 0; /* No partial frame is carried across a physical/error gap. */
++}
++void DgusParser_Push(DgusParser *p, uint8_t byte, uint32_t now, DgusReceive receive, void *context)
++{
++    if (!p) return;
++    if (p->used && (uint32_t)(now - p->last_byte_ms) >= DGUS_FRAME_TIMEOUT_MS)
++    {
++        ++p->timeouts;
++        DgusParser_EndGap(p, receive, context);
++    }
++    p->last_byte_ms = now;
++    if (p->used == sizeof(p->bytes))
++    {
++        ++p->rejected;
++        DgusParser_EndGap(p, receive, context);
++    }
++    p->bytes[p->used++] = byte;
++    Dgus_Process(p, false, receive, context);
+ }
+ static size_t Dgus_Finish(uint8_t *out, size_t payload, bool crc)
+ {
+diff --git a/UI/dgus_protocol.h b/UI/dgus_protocol.h
+--- a/UI/dgus_protocol.h
++++ b/UI/dgus_protocol.h
+@@ -9,6 +9,7 @@
+ typedef struct
+ {
+     uint8_t command, words;
++    bool recovered; /* Found only after an explicit expired/incomplete-frame boundary. */
+     uint16_t vp;
+     const uint8_t *data; /* Callback lifetime only; big-endian words. */
+ } DgusFrame;
+@@ -24,6 +25,8 @@
+ void DgusParser_Reset(DgusParser *parser);
+ void DgusParser_Push(DgusParser *parser, uint8_t byte, uint32_t now_ms,
+                      DgusReceive receive, void *context);
++/* Gap invalidates incomplete candidates; recover only complete validated frames, then discard partials. */
++void DgusParser_EndGap(DgusParser *parser, DgusReceive receive, void *context);
+ uint16_t Dgus_Crc16(const uint8_t *bytes, size_t count);
+ uint16_t Dgus_GetWord(const uint8_t *bytes);
+ size_t Dgus_Write(uint8_t *out, size_t capacity, bool crc, uint16_t vp,
+diff --git a/BSP/hmi_uart.c b/BSP/hmi_uart.c
+--- a/BSP/hmi_uart.c
++++ b/BSP/hmi_uart.c
+@@ -9,9 +9,15 @@
+ static unsigned tx_head, tx_tail;
+ static volatile bool rx_gap, tx_active;
+ static uint32_t tx_started_ms;
++static uint8_t recovery[HMI_RX_BYTES];
++static unsigned recovery_read, recovery_count;
++static uint32_t rx_time[HMI_RX_BYTES], recovery_time[HMI_RX_BYTES];
+ static bool initialized;
+ ArmResult HmiUart_Init(void)
+ {
++    rx_head = rx_tail = tx_head = tx_tail = 0;
++    recovery_read = recovery_count = 0;
++    rx_gap = tx_active = initialized = false;
+     /* USART2 PA2/PA3 remains the engineering console. No CH340 or connector assumptions. */
+     __HAL_RCC_GPIOA_CLK_ENABLE();
+     __HAL_RCC_USART1_CLK_ENABLE();
+@@ -42,7 +48,7 @@
+     }
+     return ARM_OK;
+ }
+-bool HmiUart_Read(uint8_t *byte)
++bool HmiUart_ReadTimed(uint8_t *byte, uint32_t *received_ms)
+ {
+     if (!byte)
+         return false;
+@@ -51,11 +57,21 @@
+     if (available)
+     {
+         *byte = rx[rx_tail];
++        if (received_ms) *received_ms = rx_time[rx_tail];
+         rx_tail = (rx_tail + 1U) % HMI_RX_BYTES;
+     }
+     Platform_ExitCritical();
+     return available;
+ }
++bool HmiUart_Read(uint8_t *byte) { return HmiUart_ReadTimed(byte, NULL); }
++bool HmiUart_ReadRecoveryTimed(uint8_t *byte, uint32_t *received_ms)
++{
++    if (!byte || recovery_read == recovery_count) return false;
++    if (received_ms) *received_ms = recovery_time[recovery_read];
++    *byte = recovery[recovery_read++];
++    return true;
++}
++bool HmiUart_ReadRecovery(uint8_t *byte) { return HmiUart_ReadRecoveryTimed(byte, NULL); }
+ bool HmiUart_Write(void *context, const uint8_t *bytes, size_t count)
+ {
+     (void)context;
+@@ -78,19 +94,28 @@
+     if (tx_active && (uint32_t)(HAL_GetTick() - tx_started_ms) >= 100U)
+         rx_gap = true;
+     Platform_EnterCritical();
+-    bool gap = rx_gap;
+-    rx_gap = false;
+-    if (gap)
+-        rx_tail = rx_head;
++    bool gap = rx_gap; /* Keep producer quarantined until Abort and prefix snapshot finish. */
+     Platform_ExitCritical();
+     if (gap)
+     {
+         /* Abort both directions before resetting staging buffers. HAL disables the UART IRQ sources. */
+         (void)HAL_UART_Abort(&hmi_uart);
+         Platform_EnterCritical();
++        /* Preserve the contiguous prefix BEFORE the first loss. It is task-parsed for STOP only.
++         * The UI must drain recovery immediately after Poll; never concatenate separate gaps. */
++        if (recovery_read == recovery_count)
++        {
++            recovery_read = recovery_count = 0;
++            for (unsigned at = rx_tail; at != rx_head; at = (at + 1U) % HMI_RX_BYTES)
++            {
++                recovery[recovery_count] = rx[at];
++                recovery_time[recovery_count++] = rx_time[at];
++            }
++        }
+         rx_tail = rx_head;
+         tx_head = tx_tail = 0;
+         tx_active = false;
++        rx_gap = false;
+         Platform_ExitCritical();
+         if (HAL_UART_Receive_IT(&hmi_uart, &rx_byte, 1) != HAL_OK)
+             rx_gap = true;
+@@ -126,6 +151,7 @@
+     else if (!rx_gap)
+     {
+         rx[rx_head] = rx_byte;
++        rx_time[rx_head] = HAL_GetTick();
+         rx_head = next;
+     }
+     if (HAL_UART_Receive_IT(u, &rx_byte, 1) != HAL_OK)
+@@ -149,6 +175,9 @@
+ ArmResult HmiUart_Init(void) { return ARM_NOT_CONFIGURED; }
+ bool HmiUart_Poll(void) { return false; }
+ bool HmiUart_Read(uint8_t *byte) { (void)byte; return false; }
++bool HmiUart_ReadRecovery(uint8_t *byte) { (void)byte; return false; }
++bool HmiUart_ReadTimed(uint8_t *byte, uint32_t *received_ms) { (void)byte; (void)received_ms; return false; }
++bool HmiUart_ReadRecoveryTimed(uint8_t *byte, uint32_t *received_ms) { (void)byte; (void)received_ms; return false; }
+ bool HmiUart_Write(void *context, const uint8_t *bytes, size_t count)
+ { (void)context; (void)bytes; (void)count; return false; }
+ void HmiUart_RxComplete(UART_HandleTypeDef *uart) { (void)uart; }
+diff --git a/BSP/hmi_uart.h b/BSP/hmi_uart.h
+--- a/BSP/hmi_uart.h
++++ b/BSP/hmi_uart.h
+@@ -6,6 +6,11 @@
+ ArmResult HmiUart_Init(void);
+ bool HmiUart_Poll(void); /* true means a receive gap/error: reset the protocol session. */
+ bool HmiUart_Read(uint8_t *byte);
++/* Task only: drain after a true Poll result; quarantine prefix, never normal menu input. */
++bool HmiUart_ReadRecovery(uint8_t *byte);
++/* ISR receive timestamps preserve real inter-byte timeout semantics during task delays. */
++bool HmiUart_ReadTimed(uint8_t *byte, uint32_t *received_ms);
++bool HmiUart_ReadRecoveryTimed(uint8_t *byte, uint32_t *received_ms);
+ bool HmiUart_Write(void *context, const uint8_t *bytes, size_t count);
+ void HmiUart_RxComplete(UART_HandleTypeDef *uart);
+ void HmiUart_TxComplete(UART_HandleTypeDef *uart);
+diff --git a/UI/hmi_dgus.c b/UI/hmi_dgus.c
+--- a/UI/hmi_dgus.c
++++ b/UI/hmi_dgus.c
+@@ -1,5 +1,20 @@
+ #include "hmi_dgus.h"
+ #include <string.h>
++static void Hmi_RecoverStop(void *context, const DgusFrame *f)
++{
++    HmiDgus *h = context;
++    if (f->command == 0x83 && (f->vp == HMI_VP_EVENT || f->vp == HMI_VP_GUI_EVENT) &&
++        f->words == 2 && Dgus_GetWord(f->data + 2) == HMI_KEY_SOFT_STOP)
++        h->pending_stop = true; /* No HELLO, release, navigation or business command is recoverable. */
++}
++void HmiDgus_PushRecovery(HmiDgus *h, uint8_t byte, uint32_t now)
++{
++    if (h) DgusParser_Push(&h->parser, byte, now, Hmi_RecoverStop, h);
++}
++void HmiDgus_EndRecovery(HmiDgus *h)
++{
++    if (h) DgusParser_EndGap(&h->parser, Hmi_RecoverStop, h);
++}
+ static void Hmi_Advance(HmiDgus *h)
+ {
+     if (++h->token == 0)
+@@ -24,11 +39,18 @@
+         Hmi_Advance(h);
+     }
+ }
++void HmiDgus_BeginRecovery(HmiDgus *h)
++{
++    if (!h) return;
++    h->gui_connected = false;
++    HmiDgus_Invalidate(h); /* Keep only parser bytes; following callbacks are STOP-only. */
++}
+ void HmiDgus_ResetLink(HmiDgus *h)
+ {
+     if (h)
+     {
+         h->gui_connected = false;
++        HmiDgus_EndRecovery(h);
+         DgusParser_Reset(&h->parser);
+         HmiDgus_Invalidate(h);
+     }
+@@ -100,6 +122,11 @@
+         h->pending_stop = true; /* A valid stop frame does not wait for a matching menu token. */
+         HmiDgus_Invalidate(h);
+         return;
++    }
++    if (f->recovered)
++    {
++        ++h->stale_events;
++        return; /* Expired-buffer recovery is STOP-only, never replay release/HELLO/business intent. */
+     }
+     bool gui = f->vp == HMI_VP_GUI_EVENT;
+     if (gui && key == HMI_GUI_HELLO)
+diff --git a/UI/hmi_dgus.h b/UI/hmi_dgus.h
+--- a/UI/hmi_dgus.h
++++ b/UI/hmi_dgus.h
+@@ -3,6 +3,7 @@
+ #include "dgus_protocol.h"
+ #include "app_snapshot.h"
+ #include "local_ui.h"
++#define HMI_STOP_RECOVERY_API 1
+ #define HMI_VP_EVENT 0x5000U
+ #define HMI_VP_GUI_EVENT 0x5020U
+ #define HMI_GUI_LINK_TIMEOUT_MS 2000U
+@@ -49,6 +50,11 @@
+ void HmiDgus_Invalidate(HmiDgus *hmi); /* Task context: invalidate input after UI changes. */
+ void HmiDgus_ResetLink(HmiDgus *hmi); /* Also discard any partial frame. */
+ void HmiDgus_Sync(HmiDgus *hmi, const LocalUi *ui, const AppSnapshot *app, const StorageSnapshot *storage);
++/* Quarantined contiguous pre-gap bytes are parsed in task context, for complete STOP frames only. */
++/* Begin quarantining without dropping a partial prefix contiguous with queued pre-gap bytes. */
++void HmiDgus_BeginRecovery(HmiDgus *hmi);
++void HmiDgus_PushRecovery(HmiDgus *hmi, uint8_t byte, uint32_t now_ms);
++void HmiDgus_EndRecovery(HmiDgus *hmi);
+ void HmiDgus_SyncGui(HmiDgus *hmi, uint32_t gui_revision);
+ bool HmiDgus_PollLink(HmiDgus *hmi, uint32_t now_ms);
+ bool HmiDgus_TakeGuiEvent(HmiDgus *hmi, uint16_t *action);
+diff --git a/UI/hmi_gui.c b/UI/hmi_gui.c
+--- a/UI/hmi_gui.c
++++ b/UI/hmi_gui.c
+@@ -9,7 +9,7 @@
+ }
+ static bool Terminal(const AppSnapshot *a)
+ {
+-    return a->operation.state == OP_DONE || a->operation.state == OP_ERROR || a->robot == ROBOT_SOFT_STOPPED;
++    return a->robot == ROBOT_FAULT || a->operation.state == OP_DONE || a->operation.state == OP_ERROR || a->robot == ROBOT_SOFT_STOPPED;
+ }
+ static bool FileValid(const HmiGui *g, const StorageSnapshot *s)
+ {
+@@ -43,6 +43,7 @@
+ }
+ HmiGuiMode HmiGui_Mode(const HmiGui *g, const LocalUi *u, const AppSnapshot *a)
+ {
++    if (a->robot == ROBOT_FAULT) return g->fault_dismissed ? GUI_NORMAL : GUI_RESULT;
+     if (g->dialog != GUI_NORMAL)
+         return g->dialog;
+     if (a->operation.state == OP_RECORDING)
+@@ -84,6 +85,7 @@
+         return mask;
+     }
+     uint32_t mask = BIT(0) | BIT(1);
++    if (a->robot == ROBOT_FAULT) return mask | (g->fault_dismissed ? 0U : BIT(5));
+     if (g->waiting || u->pending_command || g->stop_pending)
+         return mask;
+     if (a->operation.state == OP_RECORDING)
+@@ -111,12 +113,24 @@
+ {
+     if (!g || !u || !a || !s)
+         return;
++    if (a->robot != ROBOT_FAULT) g->fault_dismissed = false;
+     if (g->waiting && a->command_revision != g->wait_revision)
+     {
+         g->waiting = false;
+         g->last_result = a->command_result;
+-        u->pending_command = false; /* Revision proves dispatch completed, even if BUSY lasted less than one UI poll. */
+-    }
++        u->pending_command = false; /* A real dispatch acknowledgement takes precedence over terminal state. */
++    }
++    else if (g->waiting && (a->robot == ROBOT_FAULT ||
++             (g->wait_command != CMD_ACKNOWLEDGE && (a->robot == ROBOT_SOFT_STOPPED ||
++               a->operation.state == OP_ERROR || a->operation.aborted))))
++    {
++        g->waiting = false;
++        u->pending_command = false;
++        g->last_result = a->operation.result != ARM_OK ? a->operation.result :
++            (a->robot == ROBOT_FAULT ? ARM_FAULT : ARM_NOT_READY);
++        ++g->revision; /* Revocation is not a fabricated business command acknowledgement. */
++    }
++    if (a->robot == ROBOT_FAULT) g->stop_pending = false;
+     if (g->stop_pending && (a->operation.aborted || a->operation.state == OP_SOFT_STOPPING ||
+                            a->robot == ROBOT_SOFT_STOPPED))
+         g->stop_pending = false;
+@@ -230,6 +244,13 @@
+             g->dialog = GUI_NORMAL;
+             (void)LocalUi_Handle(u, BACK, a->startup, a->robot, &a->operation, s, cmd);
+         }
++        else if (a->robot == ROBOT_FAULT)
++        {
++            g->fault_dismissed = true;
++            g->page = GUI_FILES;
++            u->show_error = false;
++            g->last_result = ARM_OK; /* Local viewing only; never submit ACK/reset/motion for a fault. */
++        }
+         else
+         {
+             submit = LocalUi_Handle(u, BACK, a->startup, a->robot, &a->operation, s, cmd);
+@@ -259,6 +280,7 @@
+     {
+         g->waiting = true;
+         g->wait_revision = a->command_revision;
++        g->wait_command = cmd->type;
+     }
+     return submit;
+ }
+@@ -319,7 +341,8 @@
+         (void)Text_Format(g->text[11], 64, "%s", g->text[0]);
+     const char *message = "选择动作后，确认开始执行";
+     HmiGuiMode mode = HmiGui_Mode(g, u, a);
+-    if (a->operation.state == OP_ERROR && a->operation.track_result != TRACK_OK)
++    if (a->robot == ROBOT_FAULT) message = ArmMessage(ARM_FAULT);
++    else if (a->operation.state == OP_ERROR && a->operation.track_result != TRACK_OK)
+         message = TrackMessage(a->operation.track_result);
+     else if (g->last_result != ARM_OK) message = ArmMessage(g->last_result);
+     else if (u->show_error) message = UiStrings_Get(u->error);
+diff --git a/UI/hmi_gui.h b/UI/hmi_gui.h
+--- a/UI/hmi_gui.h
++++ b/UI/hmi_gui.h
+@@ -17,8 +17,9 @@
+     char custom[STORAGE_NAME_BYTES];
+     unsigned first, selected;
+     uint32_t catalog_revision, revision, wait_revision, controls;
+-    bool waiting, stop_pending;
++    bool waiting, stop_pending, fault_dismissed;
+     ArmResult last_result;
++    AppCommandType wait_command;
+     uint16_t publish_token;
+     unsigned cursor;
+     uint32_t publish_started_ms;
+diff --git a/App/service_tasks.c b/App/service_tasks.c
+--- a/App/service_tasks.c
++++ b/App/service_tasks.c
+@@ -84,20 +84,26 @@
+ #if ARM_ENABLE_DGUS_HMI
+         if (HmiUart_Poll())
+         {
+-            HmiDgus_ResetLink(&hmi);
++            HmiDgus_BeginRecovery(&hmi);
+             HmiGui_ResetLink(&gui, &ui);
++            uint8_t recovered;
++            uint32_t received_ms;
++            for (unsigned budget = 0; budget < 256 && HmiUart_ReadRecoveryTimed(&recovered, &received_ms); ++budget)
++                HmiDgus_PushRecovery(&hmi, recovered, received_ms);
++            HmiDgus_EndRecovery(&hmi);
+         }
+         if (HmiDgus_PollLink(&hmi, now))
+             HmiGui_ResetLink(&gui, &ui);
+         HmiGui_Sync(&gui, &ui, &a, &s);
+         HmiDgus_Sync(&hmi, &ui, &a, &s);
+         HmiDgus_SyncGui(&hmi, gui.revision);
+-        for (unsigned budget = 0; budget < 64; ++budget)
++        for (unsigned budget = 0; budget < 256; ++budget)
+         {
+             uint8_t byte;
+-            if (!HmiUart_Read(&byte))
++            uint32_t received_ms;
++            if (!HmiUart_ReadTimed(&byte, &received_ms))
+                 break;
+-            HmiDgus_Push(&hmi, byte, now);
++            HmiDgus_Push(&hmi, byte, received_ms);
+         }
+ #endif
+         UiEvent event = UI_EVENT_NONE; /* Only validated DGUS input can create an event. */
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -89,6 +89,15 @@
+     target_include_directories(gui_tests PRIVATE tests/host)
+     target_compile_options(gui_tests PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+     add_test(NAME dgus_gui_v2 COMMAND gui_tests)
++    add_library(review_uart STATIC BSP/hmi_uart.c)
++    target_include_directories(review_uart PRIVATE tests/host/hmi_fakes ${APP_DIRS})
++    target_compile_definitions(review_uart PRIVATE ARM_ENABLE_DGUS_HMI=1)
++    target_compile_options(review_uart PRIVATE -Wall -Wextra -Werror)
++    add_executable(review_tests tests/host/test_hmi_review.c tests/host/business_mock.c tests/host/platform_mock.c)
++    target_include_directories(review_tests PRIVATE tests/host/hmi_fakes tests/host)
++    target_compile_options(review_tests PRIVATE -Wall -Wextra -Werror -UNDEBUG)
++    target_link_libraries(review_tests PRIVATE robot_core review_uart m)
++    add_test(NAME dgus_review_regression COMMAND review_tests)
+     foreach(hmi_enabled RANGE 0 1)
+         add_executable(hmi_uart_test_${hmi_enabled} tests/host/test_hmi_uart.c BSP/hmi_uart.c)
+         target_include_directories(hmi_uart_test_${hmi_enabled} PRIVATE tests/host/hmi_fakes ${APP_DIRS})
+@@ -101,6 +110,7 @@
+     add_test(NAME track_tool COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/host/test_track_tool.py)
+     add_test(NAME touch_only_wiring COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/host/test_touch_only_wiring.py)
+     add_test(NAME dgus_gui_contract COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/hmi/gui_v2/validate_contract.py)
++    add_test(NAME dgus_contract_mutation COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/host/test_contract_mutation.py)
+     foreach(gate RANGE 0 1)
+         add_executable(transport_test_${gate} tests/host/test_transport.c BSP/can_transport.c)
+         target_include_directories(transport_test_${gate} PRIVATE tests/host/fakes ${APP_DIRS})
+diff --git a/hmi/gui_v2/screen_bridge_model.py b/hmi/gui_v2/screen_bridge_model.py
+--- a/hmi/gui_v2/screen_bridge_model.py
++++ b/hmi/gui_v2/screen_bridge_model.py
+@@ -29,7 +29,11 @@
+     def heartbeat(self):return upload(0,0x7f,self.crc)
+     def commit(self,token):
+         assert token!=0
+-        if token!=self.token:self.armed=False
++        if token!=self.token:
++            # Same live session, still physically up after a previously observed lift.
++            # Reassert that known state for the new token; never synthesize a press.
++            if self.connected and self.armed and not self.down:self.lift_pending=True
++            self.armed=False
+         self.token=token;self.connected=True
+         if self.awaiting is not None and token!=self.awaiting:self.awaiting=None
+         return self._release()
+@@ -68,6 +72,12 @@
+         assert b.press(0x31,enabled=False) is None
+         assert b.press(0x31,enabled=True) is None   # Sliding from a disabled area is not a fresh press.
+         b.heartbeat();assert b.release()==upload(111,0,crc)
++        assert b.armed and not b.down
++        assert b.commit(112)==upload(112,0,crc)
++        assert b.press(0x11)==upload(112,0x11,crc) # Asynchronous update preserves the next real click.
++        assert b.commit(113) is None            # Held across an update still cannot rearm.
++        assert b.press(0x11) is None
++        b.release()
+         b.hello();assert b.commit(200) is None
+         assert b.press(0x31) is None               # Reset must clear cached release and pending intent.
+         assert b.press(5)==upload(0,5,crc)
+diff --git a/hmi/gui_v2/validate_contract.py b/hmi/gui_v2/validate_contract.py
+--- a/hmi/gui_v2/validate_contract.py
++++ b/hmi/gui_v2/validate_contract.py
+@@ -1,25 +1,56 @@
+ from pathlib import Path
+ import csv,json,re
+ P=Path(__file__).resolve().parent
+-def check():
++def c_enum(text,name):
++    text=re.sub(r'/\*.*?\*/|//[^\n]*','',text,flags=re.S)
++    match=re.search(r'typedef\s+enum\s*\{([^{}]*)\}\s*'+re.escape(name)+r'\s*;',text,re.S)
++    assert match,'C enum missing: '+name
++    value=-1;out={}
++    for item in match[1].split(','):
++        item=item.strip()
++        if not item:continue
++        entry=re.fullmatch(r'([A-Za-z_]\w*)\s*(?:=\s*(0[xX][0-9A-Fa-f]+|[0-9]+)[uUlL]*)?',item)
++        assert entry,'Unsupported C enum expression: '+item
++        value=int(entry[2],0) if entry[2] else value+1
++        assert entry[1] not in out
++        out[entry[1]]=value
++    return out
++def define(text,name):
++    m=re.search(r'^\s*#define\s+'+re.escape(name)+r'\s+(0[xX][0-9A-Fa-f]+|[0-9]+)[uUlL]*\s*$',text,re.M)
++    assert m,'C numeric define missing: '+name
++    return int(m[1],0)
++def check(source_root=None):
++    repo=Path(source_root) if source_root else P.parents[1]
++    protocol=(repo/'UI/hmi_dgus.h').read_text(encoding='utf-8')
++    gui=(repo/'UI/hmi_gui.h').read_text(encoding='utf-8')
++    expected=c_enum(protocol,'HmiGuiAction')
++    expected.update({k:v for k,v in c_enum(protocol,'HmiKey').items() if k in (
++        'HMI_KEY_NONE','HMI_KEY_BACK','HMI_KEY_SOFT_STOP','HMI_KEY_RECORD_FINISH')})
+     events=list(csv.DictReader((P/'event_map.csv').open(encoding='utf-8-sig')))
+-    values={int(e['code'],0) for e in events};assert len(values)==len(events)
+-    touch=list(csv.DictReader((P/'touch_map.csv').open(encoding='utf-8-sig')))
+-    for t in touch:
+-        if t['existing_key']:assert int(t['existing_key']) in values and t['event_vp']=='0x5020'
+-    used=set()
++    actual={e['symbol']:int(e['code'],0) for e in events}
++    assert len(actual)==len(events) and actual==expected,'CSV/C event symbol/value mismatch'
++    values=set(actual.values());assert len(values)==len(events),'Duplicate event numeric value'
++    event_vp=define(protocol,'HMI_VP_GUI_EVENT')
++    assert all(int(e['vp'],0)==event_vp and int(e['words'])==2 for e in events),'Event VP/word mismatch'
++    for t in csv.DictReader((P/'touch_map.csv').open(encoding='utf-8-sig')):
++        if t['existing_key']:assert int(t['existing_key']) in values and int(t['event_vp'],0)==event_vp
++    used=set();status=set();texts=set();requests=[]
++    status_vp=define(gui,'GUI_VP_STATUS');status_words=define(gui,'GUI_STATUS_WORDS')
++    text_vp=define(gui,'GUI_VP_TEXT');fields=define(gui,'GUI_TEXT_FIELDS');text_words=define(protocol,'HMI_TEXT_WORDS')
+     for row in csv.DictReader((P/'vp_map.csv').open(encoding='utf-8-sig')):
+-        start=int(row['vp'],0);count=int(row['words'])
+-        addresses=set(range(start,start+count));assert not used&addresses;used|=addresses
+-    pages=json.loads((P/'page_map.json').read_text())
+-    assert len(pages['main_pages'])==2 and not pages['native_project_validated']
+-    repo=P.parents[1]
+-    if (repo/'UI/hmi_gui.h').exists():
+-        gui=(repo/'UI/hmi_gui.h').read_text(encoding='utf-8')
+-        protocol=(repo/'UI/hmi_dgus.h').read_text(encoding='utf-8')
+-        assert '#define GUI_TEXT_FIELDS 13U' in gui and '#define GUI_STATUS_WORDS 32U' in gui
+-        assert '#define HMI_VP_GUI_EVENT 0x5020U' in protocol
++        start=int(row['vp'],0);count=int(row['words']);addresses=set(range(start,start+count))
++        assert count>0 and max(addresses)<=0xffff and not used&addresses;used|=addresses
++        if row['direction']=='screen_to_mcu':requests.append((start,count))
++        elif count==1:status.add(start)
++        else:assert count==text_words;texts.add(start)
++    assert requests==[(event_vp,2)]
++    assert status==set(range(status_vp,status_vp+status_words)),'CSV/C status layout mismatch'
++    assert texts=={text_vp+i*text_words for i in range(fields)},'CSV/C text layout mismatch'
++    pages=json.loads((P/'page_map.json').read_text());assert len(pages['main_pages'])==2 and not pages['native_project_validated']
+     from screen_bridge_model import self_test
+-    result=self_test();result.update({'vp_nonoverlap':True,'event_ids_match':True,'main_pages':2})
++    result=self_test();result.update({'vp_nonoverlap':True,'event_ids_match':True,'C_source_loaded':True,'main_pages':2})
+     return result
+-if __name__=='__main__':print(json.dumps(check(),indent=2))
++if __name__=='__main__':
++    import argparse
++    parser=argparse.ArgumentParser();parser.add_argument('--source-root',type=Path);args=parser.parse_args()
++    print(json.dumps(check(args.source_root),indent=2))
+diff --git a/tests/host/test_hmi_review.c b/tests/host/test_hmi_review.c
+new file mode 100644
+--- /dev/null
++++ b/tests/host/test_hmi_review.c
+@@ -0,0 +1,234 @@
++#include "hmi_gui.h"
++#include "hmi_uart.h"
++#include <assert.h>
++#include <stdio.h>
++#include <string.h>
++
++/* Compile actual, unchanged production modules. These stubs only emulate HAL. */
++static uint32_t tick;
++static UART_HandleTypeDef *uart;
++static uint8_t *rx_byte;
++static unsigned aborts, abort_inject_count;
++static const unsigned char *abort_inject;
++void Fake_Clock(void) {}
++uint32_t HAL_GetTick(void) { return tick; }
++void HAL_GPIO_Init(void *p, const GPIO_InitTypeDef *c) {(void)p;(void)c;}
++void HAL_NVIC_SetPriority(unsigned a,unsigned b,unsigned c){(void)a;(void)b;(void)c;}
++void HAL_NVIC_EnableIRQ(unsigned a){(void)a;}
++HAL_StatusTypeDef HAL_UART_Init(UART_HandleTypeDef *u){uart=u;return HAL_OK;}
++HAL_StatusTypeDef HAL_UART_Receive_IT(UART_HandleTypeDef *u,uint8_t *b,uint16_t n)
++{assert(u==uart&&n==1);rx_byte=b;return HAL_OK;}
++HAL_StatusTypeDef HAL_UART_Transmit_IT(UART_HandleTypeDef *u,uint8_t *b,uint16_t n)
++{(void)u;(void)b;(void)n;return HAL_OK;}
++HAL_StatusTypeDef HAL_UART_Abort(UART_HandleTypeDef *u)
++{
++    assert(u==uart);
++    for(unsigned i=0;i<abort_inject_count;++i){*rx_byte=abort_inject[i];HmiUart_RxComplete(u);}
++    abort_inject_count=0;++aborts;return HAL_OK;
++}
++void HAL_UART_IRQHandler(UART_HandleTypeDef *u){(void)u;}
++
++/* Independent arithmetic CRC, not Dgus_Crc16 or screen_bridge_model.crc16. */
++static unsigned crc_ref(const unsigned char *p,unsigned n)
++{
++    unsigned r=65535;
++    for(unsigned i=0;i<n;i++){
++        r^=p[i];
++        for(unsigned j=0;j<8;j++) r=(r%2)?(r/2)^40961:r/2;
++    }
++    return r;
++}
++static unsigned packet(unsigned char *p,int crc,unsigned vp,unsigned tok,unsigned act)
++{
++    const unsigned char f[]={90,165,8,131,(unsigned char)(vp/256),(unsigned char)vp,2,
++        (unsigned char)(tok/256),(unsigned char)tok,(unsigned char)(act/256),(unsigned char)act};
++    memcpy(p,f,11);
++    if(!crc)return 11;
++    p[2]=10;unsigned r=crc_ref(p+3,8);p[11]=r%256;p[12]=r/256;return 13;
++}
++static void bytes(HmiDgus *h,const unsigned char *p,unsigned n,uint32_t time)
++{for(unsigned i=0;i<n;i++)HmiDgus_Push(h,p[i],time);}
++static void input(HmiDgus *h,unsigned tok,unsigned act)
++{unsigned char p[13];unsigned n=packet(p,h->parser.crc,0x5020,tok,act);bytes(h,p,n,tick);}
++static bool sink(void *ctx,const uint8_t *p,size_t n){(void)ctx;(void)p;(void)n;return true;}
++
++typedef struct {HmiGui g;HmiDgus h;LocalUi u;AppSnapshot a;StorageSnapshot s;AppCommand c;} Fixture;
++static void sync_all(Fixture *f)
++{HmiGui_Sync(&f->g,&f->u,&f->a,&f->s);HmiDgus_Sync(&f->h,&f->u,&f->a,&f->s);HmiDgus_SyncGui(&f->h,f->g.revision);}
++static void publish(Fixture *f)
++{sync_all(f);for(unsigned i=0;i<80&&!f->h.exposed;i++)HmiGui_Publish(&f->g,&f->h,&f->u,&f->a,&f->s,tick+=10,sink,NULL);assert(f->h.exposed);}
++static int dispatch(Fixture *f)
++{uint16_t act;if(!HmiDgus_TakeGuiEvent(&f->h,&act))return -1;return HmiGui_Handle(&f->g,&f->u,act,&f->a,&f->s,&f->c);}
++static int tap(Fixture *f,unsigned act)
++{publish(f);input(&f->h,f->h.token,0);input(&f->h,f->h.token,act);int r=dispatch(f);sync_all(f);return r;}
++static void init(Fixture *f,int crc)
++{
++    memset(f,0,sizeof(*f));HmiGui_Init(&f->g);HmiDgus_Init(&f->h,crc);LocalUi_Init(&f->u);
++    f->a.startup=STARTUP_READY;f->a.robot=ROBOT_READY;
++    f->u.device=(UiDeviceStatus){.motors_configured=true,.output_armed=true,.can_ready=true,
++        .force_online=true,.force_calibrated=true,.force_valid=true,.online_motors=6};
++    f->s=(StorageSnapshot){.mounted=true,.count=4,.revision=1,.factory_available={true,true,true}};
++    strcpy(f->s.names[0],"alpha.bin");strcpy(f->s.names[1],"beta.bin");
++    strcpy(f->s.names[2],"gamma.bin");strcpy(f->s.names[3],"delta.bin");
++    sync_all(f);input(&f->h,0,0x7e);assert(dispatch(f)==0);publish(f);
++}
++static void malformed_stop(int crc)
++{
++    HmiDgus h;HmiDgus_Init(&h,crc);unsigned char p[13];unsigned n=packet(p,crc,0x5020,0,5);
++    const unsigned char impossible[]={0x5a,0xa5,0x60,0x83};
++    bytes(&h,impossible,sizeof(impossible),0);bytes(&h,p,n,1);assert(h.pending_stop);
++    const unsigned char viable[]={0x5a,0xa5,0x60,0x83,0x60,0,(unsigned char)(crc?45:46)};
++    HmiDgus_Init(&h,crc);bytes(&h,viable,sizeof(viable),0);bytes(&h,p,n,1);assert(!h.pending_stop);
++    unsigned char hb[13];unsigned hn=packet(hb,crc,0x5020,0,0x7f);
++    bytes(&h,hb,hn,60);assert(h.pending_stop&&h.parser.timeouts==1);
++    HmiDgus_Init(&h,crc);bytes(&h,viable,sizeof(viable),0);bytes(&h,p,n,1);
++    HmiDgus_ResetLink(&h);assert(h.pending_stop);
++    /* A valid outer payload owns nested STOP-looking bytes, including while fragmented. */
++    unsigned char outer[40]={0x5a,0xa5,0,0x83,0x60,0,0};
++    unsigned data_bytes=(n+1)/2*2;outer[6]=(unsigned char)(data_bytes/2);
++    memcpy(outer+7,p,n);unsigned payload=4+data_bytes;outer[2]=(unsigned char)(payload+(crc?2:0));
++    if(crc){unsigned r=crc_ref(outer+3,payload);outer[3+payload]=r%256;outer[4+payload]=r/256;}
++    unsigned total=3+outer[2];HmiDgus_Init(&h,crc);
++    bytes(&h,outer,total-1,0);assert(!h.pending_stop);bytes(&h,outer+total-1,1,1);assert(!h.pending_stop);
++    bytes(&h,hb,hn,60);assert(!h.pending_stop);
++    HmiDgus_Init(&h,crc);unsigned char hello[13];unsigned hello_n=packet(hello,crc,0x5020,0,0x7e);
++    bytes(&h,viable,sizeof(viable),0);bytes(&h,hello,hello_n,1);bytes(&h,hb,hn,60);
++    assert(!h.gui_connected); /* Expired-buffer salvage cannot handshake ordinary input. */
++    printf("PASS bounded_prefix_and_expired_recovery_valid_outer_ownership crc=%d\n",crc);
++}
++static void inject(const unsigned char *p,unsigned n)
++{for(unsigned i=0;i<n;i++){*rx_byte=p[i];HmiUart_RxComplete(uart);}}
++static void begin_recovery(HmiDgus *h)
++{
++#ifdef HMI_STOP_RECOVERY_API
++    HmiDgus_BeginRecovery(h);
++#else
++    HmiDgus_ResetLink(h);
++#endif
++}
++static unsigned recover(HmiDgus *h)
++{
++    uint8_t byte;unsigned count=0;
++#ifdef HMI_STOP_RECOVERY_API
++    uint32_t received;while(HmiUart_ReadRecoveryTimed(&byte,&received)){++count;HmiDgus_PushRecovery(h,byte,received);}
++    HmiDgus_EndRecovery(h);
++#else
++    while(HmiUart_Read(&byte)){++count;HmiDgus_Push(h,byte,tick);}
++#endif
++    return count;
++}
++static void overflow_stop(int crc)
++{
++    assert(HmiUart_Init()==ARM_OK);HmiDgus h;HmiDgus_Init(&h,crc);
++    unsigned char p[13],noise[256];memset(noise,0,sizeof(noise));
++    unsigned n=packet(p,crc,0x5020,0,5);inject(p,n);inject(noise,sizeof(noise));
++    assert(HmiUart_Poll());begin_recovery(&h);unsigned drained=recover(&h);
++    assert(h.pending_stop&&drained==255);UiEvent e;bool stop;
++    assert(HmiDgus_TakeEvent(&h,&e,&stop)&&stop&&!h.gui_connected);
++    assert(HmiUart_Init()==ARM_OK);HmiDgus_Init(&h,crc);
++    unsigned char ordinary[13];unsigned on=packet(ordinary,crc,0x5020,0,0x7e);
++    inject(ordinary,on);inject(noise,sizeof(noise));assert(HmiUart_Poll());begin_recovery(&h);recover(&h);
++    uint16_t action;assert(!h.gui_connected&&!HmiDgus_TakeGuiEvent(&h,&action)&&!h.pending_stop);
++    assert(HmiUart_Init()==ARM_OK);HmiDgus_Init(&h,crc);
++    inject(p,n-1);inject(noise,sizeof(noise));assert(HmiUart_Poll());begin_recovery(&h);recover(&h);
++    assert(!h.pending_stop);inject(p+n-1,1);uint8_t byte;
++    while(HmiUart_Read(&byte))HmiDgus_Push(&h,byte,tick);
++    assert(!h.pending_stop);inject(p,n);
++    while(HmiUart_Read(&byte))HmiDgus_Push(&h,byte,tick);
++    assert(h.pending_stop);
++    /* A receive IRQ racing between observing gap and Abort cannot append post-gap suffix. */
++    assert(HmiUart_Init()==ARM_OK);HmiDgus_Init(&h,crc);tick=1;inject(p,5);
++    HmiUart_Error(uart);abort_inject=p+5;abort_inject_count=n-5;
++    assert(HmiUart_Poll());begin_recovery(&h);recover(&h);assert(!h.pending_stop);
++    /* Prefix already in the parser plus queued suffix: use receive time, not delayed task time. */
++    for(unsigned separated=0;separated<2;separated++){
++        assert(HmiUart_Init()==ARM_OK);HmiDgus_Init(&h,crc);
++        bytes(&h,p,5,1);tick=separated?100:2;inject(p+5,n-5);inject(noise,sizeof(noise));
++        tick=200;assert(HmiUart_Poll());begin_recovery(&h);recover(&h);
++        assert(h.pending_stop==(separated==0));
++    }
++    printf("PASS overflow_prefix_stop_only_no_cross_gap_splice crc=%d retained=%u\n",crc,drained);
++}
++static void rollover(int crc)
++{
++    Fixture f;init(&f,crc);assert(tap(&f,0x11)==0);assert(tap(&f,0x50)==0);assert(tap(&f,0x61)==0);publish(&f);
++    uint16_t old=f.h.token;unsigned char up[13],yes[13];unsigned n=packet(up,crc,0x5020,old,0);packet(yes,crc,0x5020,old,0x62);
++    for(unsigned i=0;i<65535;i++)HmiDgus_Invalidate(&f.h);
++    assert(f.h.token==old);publish(&f);bytes(&f.h,up,n,tick);bytes(&f.h,yes,n,tick);
++    assert(dispatch(&f)==1&&f.c.type==CMD_DELETE_CUSTOM&&!strcmp(f.c.name,"alpha.bin"));
++    printf("REPRO token_wrap_replay crc=%d increments=65535 token=%u command=DELETE name=%s\n",crc,old,f.c.name);
++}
++static void reboot_replay(int crc)
++{
++    Fixture f;init(&f,crc);uint16_t start=f.h.token;assert(tap(&f,0x30)==0);publish(&f);uint16_t yes=f.h.token;
++    init(&f,crc);assert(f.h.token==start);input(&f.h,start,0);input(&f.h,start,0x30);assert(dispatch(&f)==0);publish(&f);
++    assert(f.h.token==yes);input(&f.h,yes,0);input(&f.h,yes,0x31);assert(dispatch(&f)==1&&f.c.type==CMD_GO_HOME);
++    printf("REPRO reinit_replay crc=%d start_token=%u confirm_token=%u command=GO_HOME readiness_fixture=1\n",crc,start,yes);
++}
++static void catalog_and_queue(int crc)
++{
++    Fixture f;init(&f,crc);assert(tap(&f,0x11)==0);assert(tap(&f,0x50)==0);assert(tap(&f,0x61)==0);publish(&f);
++    unsigned old=f.h.token;++f.s.revision;strcpy(f.s.names[0],"changed.bin");sync_all(&f);
++    input(&f.h,old,0);input(&f.h,old,0x62);assert(dispatch(&f)==-1&&f.g.dialog==GUI_NORMAL);
++    CommandManager_Init();AppCommand c={.source=CONTROL_SOURCE_LOCAL,.type=CMD_SCAN_TRACKS};
++    for(unsigned i=0;i<APP_BUSINESS_QUEUE_DEPTH;i++)assert(CommandManager_Submit(&c)==ARM_OK);
++    assert(CommandManager_Submit(&c)==ARM_QUEUE_FULL);CommandManager_Clear();assert(!CommandManager_Take(&c));
++    printf("CONTROL catalog_change_cancels_delete_and_queue_clear crc=%d ok=1\n",crc);
++}
++static void timeout_resume(int crc)
++{
++    HmiDgus h;HmiDgus_Init(&h,crc);unsigned char p[13];unsigned n=packet(p,crc,0x5020,0,5);
++    for(unsigned cut=1;cut<n;cut++){
++        HmiDgus_Init(&h,crc);bytes(&h,p,cut,0);bytes(&h,p+cut,n-cut,50);assert(!h.pending_stop);
++        bytes(&h,p,n,100);assert(h.pending_stop);
++    }
++    printf("CONTROL partial_timeout_and_fresh_recovery crc=%d cuts=%u ok=1\n",crc,n-1);
++}
++static void cancelled_request(int crc)
++{
++    Fixture f;init(&f,crc);CommandManager_Init();assert(tap(&f,0x30)==0);assert(tap(&f,0x31)==1);
++    assert(CommandManager_Submit(&f.c)==ARM_OK);unsigned revision=f.a.command_revision;
++    CommandManager_Clear();f.a.robot=ROBOT_FAULT;f.a.operation.state=OP_ERROR;f.a.operation.result=ARM_FAULT;
++    sync_all(&f);publish(&f);
++    assert(!f.g.waiting&&!f.u.pending_command&&f.a.command_revision==revision);
++    assert(HmiGui_Mode(&f.g,&f.u,&f.a)==GUI_RESULT&&(f.g.controls&(1UL<<5)));
++    assert(tap(&f,0x32)==0&&f.g.page==GUI_FILES);AppCommand command;
++    assert(!CommandManager_Take(&command)&&f.a.robot==ROBOT_FAULT);
++    assert(HmiGui_Mode(&f.g,&f.u,&f.a)==GUI_NORMAL); /* Read-only device view; fault was not reset. */
++    /* ACK is legitimately queued while ERROR/STOPPED persists; do not revoke or duplicate it. */
++    init(&f,crc);f.a.operation.state=OP_ERROR;f.a.operation.result=ARM_NOT_READY;
++    sync_all(&f);assert(tap(&f,0x32)==1&&f.c.type==CMD_ACKNOWLEDGE&&f.g.waiting);
++    assert(tap(&f,0x32)==0&&f.g.waiting);
++    ++f.a.command_revision;f.a.operation.state=OP_IDLE;sync_all(&f);assert(!f.g.waiting);
++    printf("PASS fault_revokes_wait_without_fake_command_ack crc=%d\n",crc);
++}
++static void protocol_controls(int crc)
++{
++    HmiDgus h;unsigned char p[16];unsigned n=packet(p,crc,0x5020,0x1234,5);
++    for(unsigned cut=1;cut<n;cut++){
++        HmiDgus_Init(&h,crc);bytes(&h,p,cut,0);assert(!h.pending_stop);
++        bytes(&h,p+cut,n-cut,49);assert(h.pending_stop&&h.parser.accepted==1);
++    }
++    unsigned addresses[]={0,0x501f,0x5021,0x5500,0xffff};
++    for(unsigned i=0;i<sizeof(addresses)/sizeof(addresses[0]);i++){
++        HmiDgus_Init(&h,crc);n=packet(p,crc,addresses[i],0,5);bytes(&h,p,n,0);assert(!h.pending_stop);
++    }
++    HmiDgus_Init(&h,crc);n=packet(p,crc,0x5020,0,0x0500);bytes(&h,p,n,0);assert(!h.pending_stop);
++    HmiDgus_Init(&h,crc);n=packet(p,crc,0x5020,0,5);p[6]=3;
++    if(crc){unsigned r=crc_ref(p+3,8);p[11]=r%256;p[12]=r/256;}
++    bytes(&h,p,n,0);assert(!h.pending_stop&&h.parser.rejected);
++    HmiDgus_Init(&h,crc);n=packet(p,!crc,0x5020,0,5);bytes(&h,p,n,0);assert(!h.pending_stop);
++    printf("CONTROL fragment_49ms_address_count_endian_crc_mode crc=%d ok=1\n",crc);
++}
++int main(int argc,char **argv)
++{
++    setvbuf(stdout,NULL,_IONBF,0);
++    for(int crc=0;crc<2;crc++){
++        if(argc==2&&!strcmp(argv[1],"--limits")){rollover(crc);reboot_replay(crc);continue;}
++        if(argc==1||!strcmp(argv[1],"--parser"))malformed_stop(crc);
++        if(argc==1||!strcmp(argv[1],"--uart"))overflow_stop(crc);
++        if(argc==1||!strcmp(argv[1],"--fault"))cancelled_request(crc);
++        catalog_and_queue(crc);timeout_resume(crc);protocol_controls(crc);
++    }
++    puts(argc==2&&!strcmp(argv[1],"--limits")?"LIMIT: protocol 0200 still conditionally permits cross-session/wrap replay; NOT an acceptance PASS.":"Review regressions PASS; actual parser/UART/GUI modules; no hardware.");return 0;
++}
+diff --git a/tests/host/test_contract_mutation.py b/tests/host/test_contract_mutation.py
+new file mode 100644
+--- /dev/null
++++ b/tests/host/test_contract_mutation.py
+@@ -0,0 +1,23 @@
++"""Negative checks: C-only drift and absent source must not produce a contract PASS."""
++from pathlib import Path
++import shutil,subprocess,sys,tempfile,json
++R=Path(__file__).resolve().parents[2]
++files=['hmi/gui_v2/event_map.csv','hmi/gui_v2/touch_map.csv','hmi/gui_v2/vp_map.csv','hmi/gui_v2/page_map.json',
++       'hmi/gui_v2/validate_contract.py','hmi/gui_v2/screen_bridge_model.py','UI/hmi_gui.h','UI/hmi_dgus.h']
++with tempfile.TemporaryDirectory(prefix='dgus-contract-negative-') as folder:
++    target=Path(folder)
++    for name in files:
++        p=target/name;p.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(R/name,p)
++    def run():return subprocess.run([sys.executable,'-B',str(target/'hmi/gui_v2/validate_contract.py')],capture_output=True,text=True)
++    assert run().returncode==0
++    header=target/'UI/hmi_dgus.h';original=header.read_text(encoding='utf-8')
++    changes=[('event','HMI_GUI_START_YES,','HMI_GUI_START_YES = 0x0131,'),
++             ('vp','#define HMI_VP_GUI_EVENT 0x5020U','#define HMI_VP_GUI_EVENT 0x5022U')]
++    results=[]
++    for name,a,b in changes:
++        assert a in original;header.write_text(original.replace(a,b),encoding='utf-8')
++        result=run();assert result.returncode!=0 and '"event_ids_match": true' not in result.stdout,name
++        results.append({'mutation':name,'rejected':True});header.write_text(original,encoding='utf-8')
++    header.unlink();assert run().returncode!=0
++    results.append({'mutation':'missing C header','rejected':True})
++print(json.dumps({'negative_contract_checks':results},indent=2))

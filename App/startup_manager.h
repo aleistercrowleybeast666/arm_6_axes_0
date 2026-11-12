@@ -8,7 +8,8 @@ typedef enum
     STARTUP_CAPTURE_STOW,
     STARTUP_TO_HOME,
     STARTUP_READY,
-    STARTUP_FAILED
+    STARTUP_FAILED,
+    STARTUP_UI_ONLY /* Deliberately not READY: no motion/CAN in this build. */
 } StartupState;
 typedef enum
 {

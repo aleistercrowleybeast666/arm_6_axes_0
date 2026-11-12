@@ -53,6 +53,15 @@ def msp_source(s):
     # SVC must be above BASEPRI=5 before FreeRTOS starts its first task.
     return block(s, 'MspInit 1', '  HAL_NVIC_SetPriority(SVCall_IRQn, 0, 0);')
 
+# Refuse stale generation from the old panel IOC; never re-add deleted hardware.
+ioc = dict(line.split('=', 1) for line in (ROOT/'arm_6_axes_0.ioc').read_text(encoding='utf-8').splitlines() if '=' in line)
+for pin in ('PA6','PA7','PB10','PB11','PC4','PE9','PE10','PE11'):
+    if pin+'.Signal' in ioc:
+        raise RuntimeError('Old panel pin remains in touchscreen IOC: '+pin)
+for retired in ('i2c','tim'):
+    if (ROOT/f'Core/Src/{retired}.c').exists():
+        raise RuntimeError('Remove stale generated legacy wrapper: '+retired)
+
 edit('Core/Src/main.c', main_source)
 edit('Core/Src/can.c', can_source)
 edit('Core/Inc/can.h', can_header)
@@ -87,7 +96,7 @@ host:
 ''', encoding='utf-8', newline='\n')
 # Own generated handles behind accessors; keep HAL sources untouched.
 peripherals=[('sdio',[('SD_HandleTypeDef','hsd','Sd_GetHandle'),('DMA_HandleTypeDef','hdma_sdio_rx','Sd_GetRxDma'),('DMA_HandleTypeDef','hdma_sdio_tx','Sd_GetTxDma')]),
- ('i2c',[('I2C_HandleTypeDef','hi2c2','I2c_GetHandle')]),('tim',[('TIM_HandleTypeDef','htim3','Encoder_GetHandle')]),('usart',[('UART_HandleTypeDef','huart2','Uart_GetHandle')])]
+ ('usart',[('UART_HandleTypeDef','huart2','Uart_GetHandle')])]
 for module, handles in peripherals:
     c=ROOT/f'Core/Src/{module}.c'; h=ROOT/f'Core/Inc/{module}.h'
     if not c.exists():continue
@@ -111,7 +120,7 @@ main.write_text(s,encoding='utf-8',newline='\n')
 linker=ROOT/'STM32F407XX_FLASH.ld';s=linker.read_text(encoding='utf-8').replace('.ccmram :','.ccmram (NOLOAD) :').replace('} >CCMRAM AT> FLASH','} >CCMRAM')
 linker.write_text(s,encoding='utf-8',newline='\n')
 # Normalize trailing generator padding in the peripheral wrappers owned above.
-for module in ['dma','i2c','sdio','tim','usart']:
+for module in ['dma','sdio','usart']:
     for folder,suffix in [('Inc','h'),('Src','c')]:
         path=ROOT/f'Core/{folder}/{module}.{suffix}'
         path.write_text(path.read_text(encoding='utf-8').rstrip()+'\n',encoding='utf-8',newline='\n')

@@ -1,0 +1,14 @@
+{
+  "offline_dom_simulation": "PASS",
+  "checks": [
+    "nine-page navigation",
+    "disabled jog/enable/start/write",
+    "default cancel focus",
+    "running sample",
+    "software stop remains local",
+    "CRC reference frame",
+    "menu selection",
+    "responsive preview scale"
+  ],
+  "browser_tested": false
+}

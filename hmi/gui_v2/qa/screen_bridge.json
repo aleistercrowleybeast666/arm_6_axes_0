@@ -1,0 +1,8 @@
+{
+  "crc_and_no_crc": true,
+  "fast_tap_real_lift_cache": true,
+  "held_repeat_blocked": true,
+  "reconnect_clears_intent": true,
+  "stop_independent": true,
+  "native_t5l_implementation": false
+}

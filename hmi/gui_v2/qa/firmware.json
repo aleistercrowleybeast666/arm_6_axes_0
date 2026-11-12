@@ -1,0 +1,47 @@
+{
+  "branch": "feature/dwin-dgusii-hmi",
+  "head": "c2681a1d88fa1f1a4f46a712d597bd4d47342e76",
+  "main_ref": "b8e050bcc8370b706c4f6ccbc4ae8f9c073de41a",
+  "baseline_tag_object": "c9e158d2ad694165a5273ac2c4f8a6756a20520d",
+  "host_ctest_passed": 11,
+  "builds": [
+    {
+      "build": "firmware",
+      "HMI": true,
+      "gui_symbols_correct": true,
+      "legacy_inputs_absent": true,
+      "business_stop_track_storage_retained": true,
+      "heap_absent": true,
+      "elf_sha256": "8fc1539918d279b231a4481b9f4db85e0181a998f5122f7dfd1cfa4d965ce987",
+      "size": "text\t   data\t    bss\t    dec\t    hex\tfilename\r\n  83976\t     96\t  99840\t 183912\t  2ce68\tD:\\stm32_project\\arm_6_axes_0\\build\\firmware\\arm_6_axes_0.elf"
+    },
+    {
+      "build": "firmware-no-hmi",
+      "HMI": false,
+      "gui_symbols_correct": true,
+      "legacy_inputs_absent": true,
+      "business_stop_track_storage_retained": true,
+      "heap_absent": true,
+      "elf_sha256": "64e4e44784363057dd60eda15dabb4c47b0c42ccecded11178459a6821da5bb4",
+      "size": "text\t   data\t    bss\t    dec\t    hex\tfilename\r\n  74396\t     96\t  97736\t 172228\t  2a0c4\tD:\\stm32_project\\arm_6_axes_0\\build\\firmware-no-hmi\\arm_6_axes_0.elf"
+    },
+    {
+      "build": "eide/Debug",
+      "HMI": true,
+      "gui_symbols_correct": true,
+      "legacy_inputs_absent": true,
+      "business_stop_track_storage_retained": true,
+      "heap_absent": true,
+      "elf_sha256": "87bf35104bcfdc9e3ffe81df4406a21f78790ddfcfd413aaaad6339a9c9f2ba9",
+      "size": "text\t   data\t    bss\t    dec\t    hex\tfilename\r\n  83972\t    100\t  99844\t 183916\t  2ce6c\tD:\\stm32_project\\arm_6_axes_0\\build\\eide\\Debug\\arm_6_axes_0.elf"
+    }
+  ],
+  "unrelated_existing_files_unchanged": 411,
+  "core_motion_and_business_unchanged": true,
+  "refs_unchanged": true,
+  "no_commit_or_push": true,
+  "hardware_connected": false,
+  "flashed": false,
+  "EDA_or_UI_used": false,
+  "native_DGUS_project_validated": false
+}

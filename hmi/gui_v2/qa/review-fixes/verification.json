@@ -1,0 +1,132 @@
+{
+  "host_ctest_passed": 13,
+  "crc_modes_exercised": [
+    false,
+    true
+  ],
+  "fixed_for_reverification": [
+    "F1",
+    "F2",
+    "F3",
+    "F4",
+    "F6"
+  ],
+  "open_limits": [
+    "F5: protocol 0200 conditional replay across wrap/reboot",
+    "physical lost/corrupt STOP bytes not guaranteed delivered",
+    "native T5L/DGUS and RTOS timing not validated"
+  ],
+  "before_existing_files": 475,
+  "unrelated_existing_files_unchanged": 459,
+  "refs": [
+    "c2681a1d88fa1f1a4f46a712d597bd4d47342e76",
+    "b8e050bcc8370b706c4f6ccbc4ae8f9c073de41a",
+    "c9e158d2ad694165a5273ac2c4f8a6756a20520d"
+  ],
+  "refs_unchanged": true,
+  "core_motion_and_control_unchanged": true,
+  "source_changes": [
+    {
+      "path": "UI/dgus_protocol.c",
+      "before_sha256": "d7cb88bb95b88459d7454e180d75d02831f3398783319a77516280b18645686f",
+      "after_sha256": "1c7977d36cb8c72cebdd2553f4281cd843e868630ea160d2faf204e0ced92585"
+    },
+    {
+      "path": "UI/dgus_protocol.h",
+      "before_sha256": "7f3f98d98b4cf8685014714fd7c2433ce3ad8a30d8c49c5bea4864922e35f649",
+      "after_sha256": "091af3c66e81d43849e41d508cccd98b103e285cbdf4cb5e75dceab976846e3b"
+    },
+    {
+      "path": "BSP/hmi_uart.c",
+      "before_sha256": "807b5b0e7ffc2fb3da8291ed32de996191ad3e1ac3714c109a1f5603cc1170e4",
+      "after_sha256": "0069911b49012def72fad6da034c9e84769895fbb9bf15489e1bded3fdcbe6c8"
+    },
+    {
+      "path": "BSP/hmi_uart.h",
+      "before_sha256": "9df7d22450cd214a26a6bd98a31c0ed026b3d9cc19ab8e65de146bbdf88563ce",
+      "after_sha256": "ada9351cb030fa0ef005535ea105bd35ce1c49721c4f3bdebe7f55eabc949c79"
+    },
+    {
+      "path": "UI/hmi_dgus.c",
+      "before_sha256": "d93979afbfb3f34467e77842bca73fa2349c51055b904804514ff1a3708ad281",
+      "after_sha256": "2dd09a7e2d93c2b469bcebb5546b687a018e102db5c857dcd52bcf1f61a57a05"
+    },
+    {
+      "path": "UI/hmi_dgus.h",
+      "before_sha256": "54ed180e69a4d5399f2655da013c2a732afaeeb6f6150d0af17fedc7ea0740cf",
+      "after_sha256": "54127c6e07b7cf77cccefa686571891f89798d77daff23737d4a82001f081f5e"
+    },
+    {
+      "path": "UI/hmi_gui.c",
+      "before_sha256": "e5007ee2956c99885a3ed42f7df4e0cef4080428f23d33b0c630d3aa45da890b",
+      "after_sha256": "a3d60552ae6eefccc453fa3c7dd3faa5307590066682665d7197480664886714"
+    },
+    {
+      "path": "UI/hmi_gui.h",
+      "before_sha256": "be73b817136b98bc51d1ff892f38efe8f44f2207a5db1c4fd19b5d9fbc55f682",
+      "after_sha256": "2fae06e618b44d82a7f66100aa165272b407aac6a57e388bed576fda26b60005"
+    },
+    {
+      "path": "App/service_tasks.c",
+      "before_sha256": "0b101c7e1b911fca6275ac2de0db9eee552daf34246daa8c43626a3ead079ff1",
+      "after_sha256": "7a46eaec1b8a52260505810efd5e991b80c59e312e2741f11ff704bde2e81e14"
+    },
+    {
+      "path": "CMakeLists.txt",
+      "before_sha256": "3c819aad1013d09f308a1cd21a7c820f8755075d11287fbbf644ce364f8d2d40",
+      "after_sha256": "08116f73b230ccb5e7a3150b97eb3b54b9ab3e43f6b3160370b49e606ac3266e"
+    },
+    {
+      "path": "hmi/gui_v2/screen_bridge_model.py",
+      "before_sha256": "a33f5aeec70bf3ce775e18049018f0506d52af7b11f077772a63efeb3fad4f09",
+      "after_sha256": "72533e2f3daf5aeaf1e7c6a7e4a82a8ab226c3cbb020c7357be8dcdff461b80f"
+    },
+    {
+      "path": "hmi/gui_v2/validate_contract.py",
+      "before_sha256": "a330fdebee1136edd54126e240f75a94ed4a113dec5a31b202ab07c9d6016576",
+      "after_sha256": "21c577b17f5f3c0443dc6541714890e9a46ea85280ff85b76a52bc8c65edd508"
+    },
+    {
+      "path": "tests/host/test_hmi_review.c",
+      "before_sha256": null,
+      "after_sha256": "ddc04b79902c441aff119daf30895cb39b01aa08019df938133d35d94c9da6b2"
+    },
+    {
+      "path": "tests/host/test_contract_mutation.py",
+      "before_sha256": null,
+      "after_sha256": "9d3d7788f204968a87e30e176cc5f6f7e76aa8f60113c8839ab77ef0c9269c13"
+    }
+  ],
+  "patch_sha256": "5b862f3bda543519372bbd66b451969624c7ffc51c24a69f10e7adf234b7b24c",
+  "builds": [
+    {
+      "build": "firmware",
+      "HMI": true,
+      "sha256": "8624683df7eeb7b8ab8d71ada00a07e942f4ec84cc9975db0bcba1b1cb98cadd",
+      "size": "text\t   data\t    bss\t    dec\t    hex\tfilename\r\n  84792\t     96\t 102152\t 187040\t  2daa0\tD:\\stm32_project\\arm_6_axes_0\\build\\firmware\\arm_6_axes_0.elf",
+      "symbols_verified": true
+    },
+    {
+      "build": "firmware-no-hmi",
+      "HMI": false,
+      "sha256": "538245b98ccdb6c575fe4aa5d341a8edce5099b51cd11c5f4c3a08d4da68cf04",
+      "size": "text\t   data\t    bss\t    dec\t    hex\tfilename\r\n  74396\t     96\t  97736\t 172228\t  2a0c4\tD:\\stm32_project\\arm_6_axes_0\\build\\firmware-no-hmi\\arm_6_axes_0.elf",
+      "symbols_verified": true
+    },
+    {
+      "build": "eide/Debug",
+      "HMI": true,
+      "sha256": "6905d892e86c21314a384c9a1e717480f1acb43e24a8ceb6be81f421c78d4fdc",
+      "size": "text\t   data\t    bss\t    dec\t    hex\tfilename\r\n  84788\t    100\t 102156\t 187044\t  2daa4\tD:\\stm32_project\\arm_6_axes_0\\build\\eide\\Debug\\arm_6_axes_0.elf",
+      "symbols_verified": true
+    },
+    {
+      "build": "firmware-hmi-no-crc",
+      "HMI": true,
+      "sha256": "2b9d16ef83fbdbc0481d34d6e1d6c1cd883625d79f1d701e69540d029f8cb06f",
+      "size": "text\t   data\t    bss\t    dec\t    hex\tfilename\r\n  84792\t     96\t 102152\t 187040\t  2daa0\tD:\\stm32_project\\arm_6_axes_0\\build\\firmware-hmi-no-crc\\arm_6_axes_0.elf",
+      "symbols_verified": true
+    }
+  ],
+  "no_commit_push_hardware_flash_UI_EDA_install": true
+}

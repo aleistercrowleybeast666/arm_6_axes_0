@@ -1,8 +1,7 @@
 #include "business_mock.h"
 #include "robot_geometry.h"
 #include "force_backend.h"
-#include "input_local.h"
-#include "ui_raster.h"
+#include "local_ui.h"
 #include "debug_cli.h"
 #include "text_format.h"
 #include <assert.h>
@@ -599,13 +598,6 @@ static void Test_Ui(void)
         LocalUi_Render(&u, STARTUP_READY, ROBOT_READY, &o, &s, &model);
         assert(model.rows[0][0]);
     }
-    LocalInput input = {0};
-    assert(InputLocal_Update(&input, 65534, false, false, 0) == UI_EVENT_NONE);
-    assert(InputLocal_Update(&input, 2, false, false, 10) == ENCODER_NEXT);
-    assert(InputLocal_Update(&input, 2, true, false, 20) == UI_EVENT_NONE);
-    assert(InputLocal_Update(&input, 2, true, false, 44) == UI_EVENT_NONE);
-    assert(InputLocal_Update(&input, 2, true, false, 45) == FORWARD);
-    assert(InputLocal_Update(&input, 2, true, false, 90) == UI_EVENT_NONE);
     char text[16];
     assert(Text_Format(text, sizeof(text), "%03u %ld %x", 4U, -12L, 15U) == 9);
     assert(!strcmp(text, "004 -12 f"));
@@ -620,24 +612,6 @@ static void Test_Ui(void)
     assert(strstr(response, "valid=0"));
     puts("UI menu/factory protection/custom delete confirmation/status pages/debounce/encoder wrap/debug "
          "authority PASS");
-}
-static void Test_UiPreview(const UiModel *model, const char *path)
-{
-    uint8_t framebuffer[UI_FRAMEBUFFER_BYTES + 2];
-    assert(UiRaster_Render(model, framebuffer + 1) == ARM_OK);
-    FILE *preview = fopen(path, "wb");
-    assert(preview);
-    fprintf(preview, "P4\n128 64\n");
-    for (unsigned y = 0; y < 64; ++y)
-        for (unsigned bx = 0; bx < 16; ++bx)
-        {
-            unsigned char out = 0;
-            for (unsigned bit = 0; bit < 8; ++bit)
-                if (framebuffer[1 + (y / 8) * 128 + bx * 8 + bit] & (1U << (y % 8)))
-                    out |= (unsigned char)(0x80U >> bit);
-            assert(fwrite(&out, 1, 1, preview) == 1);
-        }
-    assert(fclose(preview) == 0);
 }
 static void Test_OfflineMenus(void)
 {
@@ -766,29 +740,9 @@ static void Test_OfflineMenus(void)
     assert(!MotorManager_IsArmed() && operation.startup.state == STARTUP_FAILED);
     LocalUi_Init(&ui);
     LocalUi_Render(&ui, STARTUP_FAILED, ROBOT_DISABLED, &operation.snapshot, &storage, &model);
-    uint8_t framebuffer[UI_FRAMEBUFFER_BYTES + 2];
-    memset(framebuffer, 0xA5, sizeof(framebuffer));
-    assert(UiRaster_Render(&model, framebuffer + 1) == ARM_OK);
-    assert(framebuffer[0] == 0xA5 && framebuffer[sizeof(framebuffer)-1] == 0xA5);
-    Test_UiPreview(&model, "ui_main.pbm");
-    ui.page = UI_PAGE_TF;
-    LocalUi_Render(&ui, STARTUP_FAILED, ROBOT_DISABLED, &operation.snapshot, &storage, &model);
-    Test_UiPreview(&model, "ui_tf.pbm");
-    ui.page = UI_PAGE_DELETE_CONFIRM;
-    ui.selected = 1;
-    strcpy(ui.custom_name, name);
-    LocalUi_Render(&ui, STARTUP_FAILED, ROBOT_DISABLED, &operation.snapshot, &storage, &model);
-    Test_UiPreview(&model, "ui_delete.pbm");
-    LocalInput input = {0};
-    assert(InputLocal_UpdateWithKey(&input, 0, false, false, false, 0) == UI_EVENT_NONE);
-    assert(InputLocal_UpdateWithKey(&input, 0, false, false, true, 10) == UI_EVENT_NONE);
-    assert(InputLocal_UpdateWithKey(&input, 0, false, false, true, 35) == ENCODER_PRESS);
-    assert(InputLocal_UpdateWithKey(&input, 0, false, false, true, 100) == UI_EVENT_NONE);
-    assert(InputLocal_UpdateWithKey(&input, 0, false, true, false, 110) == UI_EVENT_NONE);
-    assert(InputLocal_UpdateWithKey(&input, 0, false, true, false, 135) == BACK);
-    puts("Offline menu / failed startup browsing / disabled motion / confirmed TF maintenance / raster bounds / encoder key PASS");
+    puts("Offline touch menus / failed startup browsing / disabled motion / confirmed TF maintenance PASS");
 }
-static void Test_EncoderNavigation(void)
+static void Test_MenuNavigation(void)
 {
     LocalUi u;
     LocalUi_Init(&u);
@@ -876,7 +830,6 @@ static void Test_EncoderNavigation(void)
     UI_EVENT(ENCODER_NEXT); UI_EVENT(ENCODER_PRESS);
     assert(u.page == UI_PAGE_RECORD && u.start_command == CMD_RECORD_START && u.selected == 1);
     LocalUi_Render(&u, STARTUP_READY, ROBOT_READY, &o, &s, &after);
-    Test_UiPreview(&after, "ui_start.pbm");
     /* Stop is independent of page focus and errors; dedicated keys retain their record semantics. */
     u.page = UI_PAGE_DEVICE;
     u.show_error = true;
@@ -898,7 +851,6 @@ static void Test_EncoderNavigation(void)
     o = (OperationSnapshot){.state = OP_EXECUTING, .progress_percent = 10};
     LocalUi_Render(&u, STARTUP_READY, ROBOT_RUNNING, &o, &s, &after);
     assert(!strcmp(after.rows[3], UiStrings_Get(UI_TEXT_ENCODER_STOP)));
-    Test_UiPreview(&after, "ui_running.pbm");
     s.count = 0;
     o.state = OP_IDLE;
     LocalUi_Init(&u);
@@ -909,47 +861,9 @@ static void Test_EncoderNavigation(void)
     UI_EVENT(ENCODER_PRESS);
     assert(u.page == UI_PAGE_TF);
 #undef UI_EVENT
-    puts("Encoder-only navigation/Return/scroll preservation/default cancel/all start confirmations/focus-free stop/old keys PASS");
+    puts("Touch menu navigation/Return/default cancel/start confirmations/stop priority PASS");
 }
-static void Test_EncoderInputTransitions(void)
-{
-    LocalInput input = {0};
-    assert(InputLocal_UpdateWithKey(&input, 0, false, false, true, 0) == UI_EVENT_NONE);
-    assert(InputLocal_UpdateWithKey(&input, 0, false, false, true, 1000) == UI_EVENT_NONE); /* Held at boot. */
-    assert(InputLocal_UpdateWithKey(&input, 0, false, false, false, 1010) == UI_EVENT_NONE);
-    assert(InputLocal_UpdateWithKey(&input, 0, false, false, false, 1035) == UI_EVENT_NONE);
-    assert(InputLocal_UpdateWithKey(&input, 20, false, false, true, 1040) == ENCODER_NEXT);
-    assert(InputLocal_UpdateWithKey(&input, 20, false, false, true, 1065) == ENCODER_PRESS);
-    InputLocal_Discard(&input, 20); /* Entering a new page drops the remaining encoder burst. */
-    assert(input.remainder == 0);
-    assert(InputLocal_UpdateWithKey(&input, 20, false, false, true, 2000) == UI_EVENT_NONE);
-    InputLocal_Discard(&input, 20); /* Start -> running: the same press cannot become Stop. */
-    assert(InputLocal_UpdateWithKey(&input, 20, false, false, false, 2010) == UI_EVENT_NONE);
-    assert(InputLocal_UpdateWithKey(&input, 20, false, false, true, 2020) == UI_EVENT_NONE); /* Release bounce. */
-    assert(InputLocal_UpdateWithKey(&input, 20, false, false, true, 2045) == UI_EVENT_NONE);
-    assert(InputLocal_UpdateWithKey(&input, 20, false, false, false, 2050) == UI_EVENT_NONE);
-    assert(InputLocal_UpdateWithKey(&input, 20, false, false, false, 2075) == UI_EVENT_NONE);
-    assert(InputLocal_UpdateWithKey(&input, 20, false, false, true, 2080) == UI_EVENT_NONE);
-    assert(InputLocal_UpdateWithKey(&input, 20, false, false, false, 2090) == UI_EVENT_NONE); /* Press bounce. */
-    assert(InputLocal_UpdateWithKey(&input, 20, false, false, true, 2100) == UI_EVENT_NONE);
-    assert(InputLocal_UpdateWithKey(&input, 20, false, false, true, 2125) == ENCODER_PRESS); /* Fresh Stop. */
-    InputLocal_Discard(&input, 20);
-    assert(InputLocal_UpdateWithKey(&input, 20, false, false, true, 5000) == UI_EVENT_NONE);
-    assert(InputLocal_UpdateWithKey(&input, 20, false, false, false, 5010) == UI_EVENT_NONE);
-    assert(InputLocal_UpdateWithKey(&input, 20, false, false, false, 5035) == UI_EVENT_NONE);
-    assert(InputLocal_UpdateWithKey(&input, 20, true, false, false, 5040) == UI_EVENT_NONE);
-    assert(InputLocal_UpdateWithKey(&input, 20, true, false, false, 5065) == FORWARD);
-    assert(InputLocal_UpdateWithKey(&input, 20, true, false, false, 6000) == UI_EVENT_NONE);
-    assert(InputLocal_UpdateWithKey(&input, 20, true, true, false, 6010) == UI_EVENT_NONE);
-    assert(InputLocal_UpdateWithKey(&input, 20, true, true, false, 6035) == BACK);
-    LocalInput fresh = {0};
-    assert(InputLocal_UpdateWithKey(&fresh, 0, false, false, false, 0) == UI_EVENT_NONE);
-    assert(InputLocal_UpdateWithKey(&fresh, 0, false, false, true, 10) == UI_EVENT_NONE);
-    InputLocal_Discard(&fresh, 0);
-    assert(InputLocal_UpdateWithKey(&fresh, 0, false, false, true, 35) == ENCODER_PRESS);
-    puts("Release-before-repress/boot hold/press and release bounce/long hold/context flush/Forward and Back PASS");
-}
-static void Test_EncoderSoftStop(void)
+static void Test_MenuSoftStop(void)
 {
     Test_Defaults();
     Test_Mount();
@@ -983,12 +897,12 @@ static void Test_EncoderSoftStop(void)
     assert(!LocalUi_Handle(&ui, ENCODER_PRESS, STARTUP_READY, ROBOT_READY,
                           &operation.snapshot, &storage, &start));
     assert(ui.page == UI_PAGE_ACTIONS); /* Acknowledge only returns; it never replays Start. */
-    /* Original physical/CMD soft-stop route still reaches the same latched stop state. */
+    /* Direct software stop still reaches the same latched stop state. */
     OperationManager_SoftStop(&operation, &control, now_ms);
     for (unsigned n = 0; n < 200 && control.stopping.active; ++n) Test_Tick(&operation, &control);
     Test_Tick(&operation, &control);
     assert(control.machine.state == ROBOT_SOFT_STOPPED && operation.snapshot.aborted);
-    puts("Encoder command reaches existing SoftStop/queue clear/latched hold/no automatic restart/dedicated stop regression PASS");
+    puts("Touch confirmation reaches existing SoftStop/queue clear/latched hold/no automatic restart/software stop regression PASS");
 }
 int main(void)
 {
@@ -1003,9 +917,8 @@ int main(void)
     Test_SafetyEdges();
     Test_Ui();
     Test_OfflineMenus();
-    Test_EncoderNavigation();
-    Test_EncoderInputTransitions();
-    Test_EncoderSoftStop();
+    Test_MenuNavigation();
+    Test_MenuSoftStop();
     puts("ALL BUSINESS TESTS PASS");
     return 0;
 }

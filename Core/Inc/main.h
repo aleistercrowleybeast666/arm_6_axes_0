@@ -59,15 +59,6 @@ void Error_Handler(void);
 /* Private defines -----------------------------------------------------------*/
 #define DCDC_PG_Pin GPIO_PIN_2
 #define DCDC_PG_GPIO_Port GPIOE
-#define ENCODER_KEY_Pin GPIO_PIN_4
-#define ENCODER_KEY_GPIO_Port GPIOC
-#define UI_START_Pin GPIO_PIN_9
-#define UI_START_GPIO_Port GPIOE
-#define UI_BACK_Pin GPIO_PIN_10
-#define UI_BACK_GPIO_Port GPIOE
-#define SOFT_STOP_Pin GPIO_PIN_11
-#define SOFT_STOP_GPIO_Port GPIOE
-#define SOFT_STOP_EXTI_IRQn EXTI15_10_IRQn
 #define HX711_DOUT_Pin GPIO_PIN_8
 #define HX711_DOUT_GPIO_Port GPIOD
 #define HX711_DOUT_EXTI_IRQn EXTI9_5_IRQn

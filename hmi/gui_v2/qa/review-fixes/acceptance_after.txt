@@ -1,0 +1,13 @@
+PASS bounded_prefix_and_expired_recovery_valid_outer_ownership crc=0
+PASS overflow_prefix_stop_only_no_cross_gap_splice crc=0 retained=255
+PASS fault_revokes_wait_without_fake_command_ack crc=0
+CONTROL catalog_change_cancels_delete_and_queue_clear crc=0 ok=1
+CONTROL partial_timeout_and_fresh_recovery crc=0 cuts=10 ok=1
+CONTROL fragment_49ms_address_count_endian_crc_mode crc=0 ok=1
+PASS bounded_prefix_and_expired_recovery_valid_outer_ownership crc=1
+PASS overflow_prefix_stop_only_no_cross_gap_splice crc=1 retained=255
+PASS fault_revokes_wait_without_fake_command_ack crc=1
+CONTROL catalog_change_cancels_delete_and_queue_clear crc=1 ok=1
+CONTROL partial_timeout_and_fresh_recovery crc=1 cuts=12 ok=1
+CONTROL fragment_49ms_address_count_endian_crc_mode crc=1 ok=1
+Review regressions PASS; actual parser/UART/GUI modules; no hardware.

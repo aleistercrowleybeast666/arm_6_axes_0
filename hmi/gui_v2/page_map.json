@@ -1,0 +1,18 @@
+{
+  "main_pages": {
+    "operations": 0,
+    "files": 1
+  },
+  "hardware_picture_templates": {
+    "normal_operations": 0,
+    "normal_files": 1,
+    "start_confirm": 2,
+    "delete_confirm": 3,
+    "running": 4,
+    "recording": 5,
+    "result": 6
+  },
+  "files_populated_preview_only": 7,
+  "status_commit_vp": "0x5500",
+  "native_project_validated": false
+}

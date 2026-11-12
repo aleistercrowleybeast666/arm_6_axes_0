@@ -1,0 +1,22 @@
+﻿vp,words,direction,name,encoding,implementation,note
+0x5000,2,screen_to_mcu,"context_token,key",two uint16 BE,existing_contract_screen_bridge_missing,一次 0x83 双词回传；单词控件不满足合同
+0x5100,1,mcu_to_screen,protocol_version,0x0100,implemented,协议常量
+0x5101,1,mcu_to_screen,context_token,uint16,implemented,当前上下文令牌
+0x5102,1,mcu_to_screen,local_ui_page,UiPage,implemented,逻辑页，不能直接当物理图片号
+0x5103,1,mcu_to_screen,selected_render_row,uint16 0..3,implemented,不是列表绝对索引；flags bit0 判有效
+0x5104,1,mcu_to_screen,startup,StartupState,implemented,启动状态
+0x5105,1,mcu_to_screen,robot,RobotState,implemented,机器人状态
+0x5106,1,mcu_to_screen,operation,OperationState,implemented,操作状态
+0x5107,1,mcu_to_screen,last_command_result,ArmResult,implemented,最近命令结果，不是 fault_reason
+0x5108,1,mcu_to_screen,flags,uint16 bitfield,implemented,位定义见 GUI_SPEC.md
+0x5109,1,mcu_to_screen,progress_percent,uint16,implemented,执行百分比
+0x510A,1,mcu_to_screen,custom_count,uint16,implemented,个人轨迹数量
+0x510B,1,mcu_to_screen,storage_error,TrackResult,implemented,存储错误
+0x510C,1,mcu_to_screen,command_revision_low,uint16,implemented,命令版本低字
+0x510D,1,mcu_to_screen,command_revision_high,uint16,implemented,命令版本高字
+0x510E,1,mcu_to_screen,online_motors,uint16 0..6,implemented,在线电机数
+0x510F,1,mcu_to_screen,recorded_samples,uint16,implemented,录制样本数
+0x5200,32,mcu_to_screen,menu_line_0,UTF-16BE BMP; FFFF padding,implemented,文本由当前状态覆盖渲染，不能按固定菜单标题猜解析
+0x5220,32,mcu_to_screen,menu_line_1,UTF-16BE BMP; FFFF padding,implemented,文本由当前状态覆盖渲染，不能按固定菜单标题猜解析
+0x5240,32,mcu_to_screen,menu_line_2,UTF-16BE BMP; FFFF padding,implemented,文本由当前状态覆盖渲染，不能按固定菜单标题猜解析
+0x5260,32,mcu_to_screen,menu_line_3,UTF-16BE BMP; FFFF padding,implemented,文本由当前状态覆盖渲染，不能按固定菜单标题猜解析

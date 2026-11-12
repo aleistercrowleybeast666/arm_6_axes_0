@@ -1,0 +1,20 @@
+[
+  {
+    "case": "--parser",
+    "failed_before_fix": true,
+    "exit": 3221226505,
+    "assertion": "Assertion failed: h.pending_stop, file D:\\stm32_project\\arm_6_axes_0\\tests\\host\\test_hmi_review.c, line 79"
+  },
+  {
+    "case": "--uart",
+    "failed_before_fix": true,
+    "exit": 3221226505,
+    "assertion": "Assertion failed: h.pending_stop&&drained==255, file D:\\stm32_project\\arm_6_axes_0\\tests\\host\\test_hmi_review.c, line 126"
+  },
+  {
+    "case": "--fault",
+    "failed_before_fix": true,
+    "exit": 3221226505,
+    "assertion": "Assertion failed: !f.g.waiting&&!f.u.pending_command&&f.a.command_revision==revision, file D:\\stm32_project\\arm_6_axes_0\\tests\\host\\test_hmi_review.c, line 193"
+  }
+]

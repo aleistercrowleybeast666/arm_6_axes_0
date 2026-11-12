@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'">
+<title>六轴机械臂 · 800×480 触摸屏 GUI 设计</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080f18;color:#eef4fc;font-family:"Noto Sans SC","Microsoft YaHei",sans-serif}button,select{font:inherit}main{max-width:1040px;margin:0 auto;padding:24px 20px 28px}h1{font-size:22px;margin:0 0 8px;font-weight:600}.intro{font-size:14px;color:#b0bfd1;margin-bottom:20px;line-height:1.7}.toolbar{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:14px;font-size:13px}.toolbar label{display:flex;gap:8px;align-items:center}select,.outer-btn{color:#eef4fc;background:#182638;border:1px solid #2a3b50;border-radius:7px;padding:8px 12px}.canvas-holder{width:100%;overflow:hidden}.viewport{width:800px;height:480px;position:relative;transform-origin:top left;overflow:hidden;border-radius:12px;box-shadow:0 10px 36px #0007}.screen-page{position:absolute;width:800px;height:480px;overflow:hidden}.screen-page[hidden]{display:none}.shape,.label,.touch,.progress-track{position:absolute}.label{line-height:1.3;white-space:nowrap;pointer-events:none}.touch{border:0;border-radius:8px;background:#182638;color:#eef4fc;font-size:15px;cursor:pointer;padding:0 4px}.touch:focus-visible{outline:3px solid #ffcb7a;outline-offset:-3px}.tone-nav{background:#111e2e;color:#b0bfd1}.tone-nav-active{background:#203c5d;color:#eef4fc}.tone-primary{background:#203c5d;border:1px solid #4d9dff}.tone-danger{background:#47262f;color:#f28a93;border:1px solid #df5661;font-size:18px;font-weight:600}.touch:disabled{background:#223144;color:#778ba3;cursor:not-allowed}.touch:not(:disabled):active{filter:brightness(1.25)}.progress-track{background:#223144;border-radius:5px}.progress-value{height:100%;width:0;background:#4d9dff;border-radius:5px}.notes{margin-top:18px;color:#b0bfd1;font-size:13px;line-height:1.8}.trace{background:#111e2e;padding:12px 14px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;color:#9fcaff;font:12px/1.7 Consolas,monospace;min-height:68px;margin-top:12px}#announcement{min-height:24px;color:#ffcb7a;font-size:13px;margin-top:12px}.status-stopped{color:#ffcb7a!important}a{color:#9fcaff}kbd{font-family:inherit;border:1px solid #2a3b50;padding:2px 5px;border-radius:4px}
+</style>
+</head>
+<body><main>
+<h1>六轴机械臂 · 触摸屏 GUI</h1>
+<div class="intro">800×480 横屏设计预览。所有操作仅在此页面演示；不连接串口、不发送设备命令。灰色控件表示当前未接入。</div>
+<div class="toolbar"><label>页面<select id="page-picker" aria-label="选择页面"><option value="home">首页总览</option><option value="manual">手动点动</option><option value="paths">示教与路径</option><option value="run">运行监控</option><option value="parameters">参数与系统</option><option value="faults">故障与诊断</option><option value="compatible">原有菜单</option><option value="start-confirm">启动确认</option><option value="delete-confirm">删除确认</option></select></label><label>状态样例<select id="scenario" aria-label="状态样例"><option value="offline">离线 / 未连接</option><option value="running">运行样例（模拟）</option><option value="fault">故障样例（模拟）</option></select></label><button id="reset-preview" class="outer-btn">恢复初始预览</button></div>
+<div class="canvas-holder" id="canvas-holder"><div class="viewport" id="viewport"><!--SCREENS--></div></div>
+<div id="announcement" aria-live="polite">可切换页面；点动、使能、启动及参数写入保持禁用。</div>
+<div class="trace" id="trace" aria-label="离线事件示意">事件映射：5000–5001 = 当前令牌 + 按键码；默认 CRC16。
+这里仅显示离线示意，不打开 COM 端口。</div>
+<div class="notes">设计说明：底栏为“软件停止”，不代表硬件急停。运行/故障样例都是预设演示数据。<br>当前 MCU 仍只提供四行菜单文本和基础状态；六个丰富页面及点动等接口需后续确认接入范围。<a href="GUI_SPEC.md">设计与接入说明</a> · <a href="touch_map.csv">控件坐标表</a> · <a href="overview.png">六页总览</a></div>
+</main>
+<script>
+(()=>{
+'use strict';
+const root=document.getElementById('viewport'), picker=document.getElementById('page-picker'), scenario=document.getElementById('scenario');
+const announcement=document.getElementById('announcement'), trace=document.getElementById('trace');
+let page='home', token=2, menu='main', selected=0, stopped=false;
+const titles={main:'主菜单[离线]',actions:'执行动作',tf:'TF 卡',device:'设备状态',record:'记录轨迹',system:'系统信息',files:'个人轨迹',card:'TF 卡状态',confirm:'启动确认',error:'电机未就绪'};
+const menus={main:['执行动作','记录轨迹','TF 卡','设备状态'],actions:['回待机','小蛋糕','中蛋糕','大蛋糕','返回'],tf:['浏览文件','卡状态','刷新列表','返回'],device:['系统信息','返回'],record:['启动 [X]','返回'],system:['固件 0.0.2','输出已锁定','返回'],files:['无个人轨迹','返回'],card:['存储卡未读取','返回'],confirm:['启动 [X]','返回'],error:['按确认或返回']};
+const history=[];
+function resize(){const scale=Math.min(1,document.getElementById('canvas-holder').clientWidth/800);root.style.transform='scale('+scale+')';document.getElementById('canvas-holder').style.height=(480*scale)+'px';}
+function nav(key){page=key;document.querySelectorAll('.screen-page').forEach(p=>p.hidden=p.dataset.page!==key);picker.value=key;announcement.textContent='当前：'+picker.selectedOptions[0].textContent+'。这是离线设计预览。';if(key==='compatible')renderMenu();const cancel=document.querySelector('#page-'+key+' [data-default="true"]');if(cancel)cancel.focus({preventScroll:true});}
+function applyScenario(){const s=scenario.value;document.querySelectorAll('[data-source="state-label"]').forEach(e=>e.textContent=stopped?'已请求软件停止（模拟）':s==='running'?'运行中 · 模拟':s==='fault'?'故障状态 · 模拟':'等待连接');document.querySelectorAll('[data-source="run-name"]').forEach(e=>e.textContent=s==='running'?'Custom 路径 · 模拟':'未选择动作');document.querySelectorAll('[data-source="progress-label"]').forEach(e=>e.textContent=s==='running'?'42%':'—');document.querySelectorAll('.progress-value').forEach(e=>e.style.width=s==='running'?'42%':'0');document.querySelectorAll('[data-source="fault-title"]').forEach(e=>e.textContent=s==='fault'?'机器人故障 · 状态样例':'无实时故障数据');document.querySelectorAll('[data-source="fault-state"]').forEach(e=>e.textContent=s==='fault'?'机器人故障（模拟）':'机器人状态：未读取');}
+function crc16(bytes){let c=65535;for(const b of bytes){c^=b;for(let i=0;i<8;i++)c=(c>>>1)^((c&1)?40961:0);}return c;}
+function frame(t,key){const b=[131,80,0,2,t>>>8,t&255,0,key],c=crc16(b);return [90,165,10,...b,c&255,c>>>8].map(x=>x.toString(16).padStart(2,'0').toUpperCase()).join(' ');}
+function eventExample(key){const old=token;trace.textContent='模拟释放：'+frame(old,0)+'\n模拟按下：'+frame(old,key)+'\n实际屏端必须等待 MCU 新令牌并真实释放，不能自动重放。';token=(token+1)&65535;if(!token)token=1;}
+function enter(next,sel=0){history.push([menu,selected]);menu=next;selected=sel;}
+function back(){if(history.length){[menu,selected]=history.pop();}else{menu='main';selected=0;}}
+function renderMenu(){const list=menus[menu],start=Math.floor(selected/3)*3,row=selected%3+1;const values=[titles[menu]+'  '+(Math.floor(selected/3)+1)+'/'+Math.ceil(list.length/3),...list.slice(start,start+3)];for(let i=0;i<4;i++){const e=document.querySelector('#page-compatible [data-source="line-'+i+'"]');e.textContent=values[i]||'';e.style.fontWeight=i===row?'600':'400';}document.querySelector('#page-compatible [data-source="selection-highlight"]').style.top=(155+row*49)+'px';}
+function menuKey(key){eventExample(key);const list=menus[menu];if(key===1)selected=(selected+1)%list.length;else if(key===2)selected=(selected+list.length-1)%list.length;else if(key===4)back();else if(key===3){if(menu==='main')enter(['actions','record','tf','device'][selected],selected===1?1:0);else if(menu==='actions'){if(selected===list.length-1)back();else enter('confirm',1);}else if(menu==='tf'){if(selected===3)back();else enter(selected===0?'files':selected===1?'card':'error');}else if(menu==='device'){if(selected)back();else enter('system');}else if(menu==='record'||menu==='confirm'){if(selected)back();else enter('error');}else if(menu==='error')back();else back();}renderMenu();announcement.textContent='仅菜单示意，未提交设备命令；真实页面/状态以 MCU 返回为准。';}
+root.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||b.disabled)return;const action=b.dataset.action;if(action==='nav')nav(b.dataset.target);else if(action==='soft-stop'){stopped=true;eventExample(5);applyScenario();announcement.textContent='已演示软件停止入口。未发送任何串口报文；不会自动恢复。';}else if(action==='menu-key')menuKey(Number(b.dataset.event));});
+picker.addEventListener('change',()=>nav(picker.value));scenario.addEventListener('change',applyScenario);document.getElementById('reset-preview').addEventListener('click',()=>{stopped=false;token=2;menu='main';selected=0;history.length=0;scenario.value='offline';applyScenario();nav('home');trace.textContent='已恢复初始离线预览。未连接任何硬件。';});
+window.addEventListener('resize',resize);resize();nav('home');applyScenario();
+})();
+</script></body></html>

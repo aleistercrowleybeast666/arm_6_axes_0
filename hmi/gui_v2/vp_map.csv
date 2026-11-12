@@ -1,0 +1,47 @@
+﻿vp,words,direction,name,encoding
+0x5020,2,screen_to_mcu,"context_token,action",two uint16 BE; single 0x83 upload
+0x5500,1,mcu_to_screen,protocol_version,uint16 BE
+0x5501,1,mcu_to_screen,context_token,uint16 BE
+0x5502,1,mcu_to_screen,main_page,uint16 BE
+0x5503,1,mcu_to_screen,mode,uint16 BE
+0x5504,1,mcu_to_screen,controls_low,uint16 BE
+0x5505,1,mcu_to_screen,controls_high,uint16 BE
+0x5506,1,mcu_to_screen,selected_action,uint16 BE
+0x5507,1,mcu_to_screen,selected_file_index,uint16 BE
+0x5508,1,mcu_to_screen,first_file_index,uint16 BE
+0x5509,1,mcu_to_screen,custom_count,uint16 BE
+0x550A,1,mcu_to_screen,file_page_number,uint16 BE
+0x550B,1,mcu_to_screen,file_page_count,uint16 BE
+0x550C,1,mcu_to_screen,progress_percent,uint16 BE
+0x550D,1,mcu_to_screen,recorded_samples,uint16 BE
+0x550E,1,mcu_to_screen,elapsed_seconds,uint16 BE
+0x550F,1,mcu_to_screen,startup,uint16 BE
+0x5510,1,mcu_to_screen,robot,uint16 BE
+0x5511,1,mcu_to_screen,operation,uint16 BE
+0x5512,1,mcu_to_screen,command_result,uint16 BE
+0x5513,1,mcu_to_screen,operation_result,uint16 BE
+0x5514,1,mcu_to_screen,track_result,"TrackResult: file outcome when active, otherwise track outcome"
+0x5515,1,mcu_to_screen,storage_result,uint16 BE
+0x5516,1,mcu_to_screen,flags,uint16 BE
+0x5517,1,mcu_to_screen,online_motors,uint16 BE
+0x5518,1,mcu_to_screen,catalog_revision_low,uint16 BE
+0x5519,1,mcu_to_screen,catalog_revision_high,uint16 BE
+0x551A,1,mcu_to_screen,command_revision_low,uint16 BE
+0x551B,1,mcu_to_screen,command_revision_high,uint16 BE
+0x551C,1,mcu_to_screen,request_result,uint16 BE
+0x551D,1,mcu_to_screen,session_connected,uint16 BE
+0x551E,1,mcu_to_screen,crc_enabled,uint16 BE
+0x551F,1,mcu_to_screen,file_rows,uint16 BE
+0x5300,32,mcu_to_screen,chosen-name,UTF-16BE BMP; FFFF padding
+0x5320,32,mcu_to_screen,message,UTF-16BE BMP; FFFF padding
+0x5340,32,mcu_to_screen,control,UTF-16BE BMP; FFFF padding
+0x5360,32,mcu_to_screen,motors,UTF-16BE BMP; FFFF padding
+0x5380,32,mcu_to_screen,pressure,UTF-16BE BMP; FFFF padding
+0x53A0,32,mcu_to_screen,storage,UTF-16BE BMP; FFFF padding
+0x53C0,32,mcu_to_screen,file-0,UTF-16BE BMP; FFFF padding
+0x53E0,32,mcu_to_screen,file-1,UTF-16BE BMP; FFFF padding
+0x5400,32,mcu_to_screen,file-2,UTF-16BE BMP; FFFF padding
+0x5420,32,mcu_to_screen,delete-name,UTF-16BE BMP; FFFF padding
+0x5440,32,mcu_to_screen,output-state,UTF-16BE BMP; FFFF padding
+0x5460,32,mcu_to_screen,chosen-short,UTF-16BE BMP; FFFF padding
+0x5480,32,mcu_to_screen,chosen-continuation,UTF-16BE BMP; FFFF padding

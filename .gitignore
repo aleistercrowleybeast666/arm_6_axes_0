@@ -30,3 +30,10 @@ MXTmpFiles/
 .vscode/.browse*
 .vscode/ipch/
 
+
+# Local DGUS editing sample; complete native source lives in dgus_secure.
+/hmi/dgus_native/
+# Actual DGUS-generated configuration resources are part of the screen source.
+!/hmi/dgus_secure/DWIN_SET/13TouchFile.bin
+!/hmi/dgus_secure/DWIN_SET/14ShowFile.bin
+!/hmi/dgus_secure/DWIN_SET/22_Config.bin

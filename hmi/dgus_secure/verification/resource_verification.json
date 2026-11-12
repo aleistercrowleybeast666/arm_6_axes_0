@@ -1,0 +1,682 @@
+{
+  "source": {
+    "touches": 37,
+    "page_helpers": 7,
+    "total_touches": 44,
+    "unicode_texts": 26,
+    "numeric_fields": 11,
+    "source_files": 7,
+    "filename_geometry": [
+      {
+        "name": "operations-chosen-short",
+        "max_cells": 16,
+        "required_cells": 16
+      },
+      {
+        "name": "operations-chosen-continuation",
+        "max_cells": 16,
+        "required_cells": 15
+      },
+      {
+        "name": "files-file-0",
+        "max_cells": 54,
+        "required_cells": 31
+      },
+      {
+        "name": "files-file-1",
+        "max_cells": 54,
+        "required_cells": 31
+      },
+      {
+        "name": "files-file-2",
+        "max_cells": 54,
+        "required_cells": 31
+      },
+      {
+        "name": "start-confirm-chosen-name",
+        "max_cells": 32,
+        "required_cells": 31
+      },
+      {
+        "name": "delete-confirm-delete-name",
+        "max_cells": 32,
+        "required_cells": 31
+      },
+      {
+        "name": "running-chosen-name",
+        "max_cells": 45,
+        "required_cells": 31
+      },
+      {
+        "name": "result-chosen-name",
+        "max_cells": 45,
+        "required_cells": 31
+      }
+    ]
+  },
+  "compiled_requested": true,
+  "13": {
+    "file": "D:\\stm32_project\\arm_6_axes_0\\hmi\\dgus_secure\\DWIN_SET\\13TouchFile.bin",
+    "bytes": 2114,
+    "sha256": "a1cba17ad70adcb67e1b92c40880a9fdda5806e3de8c8da1ae6ff5dd9790b5e9",
+    "count": 37,
+    "page_helpers": [
+      {
+        "page": 0,
+        "touch_id": 1,
+        "source": "0014",
+        "target": "574A",
+        "length_bytes": 4,
+        "key_region": [
+          65503,
+          0,
+          65504,
+          1
+        ],
+        "offset": 0
+      },
+      {
+        "page": 1,
+        "touch_id": 1,
+        "source": "0014",
+        "target": "574A",
+        "length_bytes": 4,
+        "key_region": [
+          65503,
+          0,
+          65504,
+          2
+        ],
+        "offset": 432
+      },
+      {
+        "page": 2,
+        "touch_id": 1,
+        "source": "0014",
+        "target": "574A",
+        "length_bytes": 4,
+        "key_region": [
+          65503,
+          0,
+          65504,
+          3
+        ],
+        "offset": 1008
+      },
+      {
+        "page": 3,
+        "touch_id": 1,
+        "source": "0014",
+        "target": "574A",
+        "length_bytes": 4,
+        "key_region": [
+          65503,
+          0,
+          65504,
+          4
+        ],
+        "offset": 1200
+      },
+      {
+        "page": 4,
+        "touch_id": 1,
+        "source": "0014",
+        "target": "574A",
+        "length_bytes": 4,
+        "key_region": [
+          65503,
+          0,
+          65504,
+          5
+        ],
+        "offset": 1392
+      },
+      {
+        "page": 5,
+        "touch_id": 1,
+        "source": "0014",
+        "target": "574A",
+        "length_bytes": 4,
+        "key_region": [
+          65503,
+          0,
+          65504,
+          6
+        ],
+        "offset": 1584
+      },
+      {
+        "page": 6,
+        "touch_id": 1,
+        "source": "0014",
+        "target": "574A",
+        "length_bytes": 4,
+        "key_region": [
+          65503,
+          0,
+          65504,
+          7
+        ],
+        "offset": 1872
+      }
+    ],
+    "total_count": 44,
+    "page_counts": {
+      "0": 9,
+      "1": 12,
+      "2": 4,
+      "3": 4,
+      "4": 4,
+      "5": 6,
+      "6": 5
+    },
+    "touch_ids": [
+      {
+        "page": 0,
+        "touch_id": 2,
+        "bounds": [
+          528,
+          255,
+          768,
+          303
+        ],
+        "source_on": "6610",
+        "source_off": "6600",
+        "offset": 48
+      },
+      {
+        "page": 0,
+        "touch_id": 3,
+        "bounds": [
+          32,
+          312,
+          480,
+          356
+        ],
+        "source_on": "6470",
+        "source_off": "6460",
+        "offset": 96
+      },
+      {
+        "page": 0,
+        "touch_id": 4,
+        "bounds": [
+          32,
+          265,
+          480,
+          309
+        ],
+        "source_on": "6450",
+        "source_off": "6440",
+        "offset": 144
+      },
+      {
+        "page": 0,
+        "touch_id": 5,
+        "bounds": [
+          32,
+          218,
+          480,
+          262
+        ],
+        "source_on": "6430",
+        "source_off": "6420",
+        "offset": 192
+      },
+      {
+        "page": 0,
+        "touch_id": 6,
+        "bounds": [
+          32,
+          171,
+          480,
+          215
+        ],
+        "source_on": "6410",
+        "source_off": "6400",
+        "offset": 240
+      },
+      {
+        "page": 0,
+        "touch_id": 7,
+        "bounds": [
+          608,
+          422,
+          784,
+          468
+        ],
+        "source_on": "60A0",
+        "source_off": "60A0",
+        "offset": 288
+      },
+      {
+        "page": 0,
+        "touch_id": 8,
+        "bounds": [
+          408,
+          64,
+          784,
+          108
+        ],
+        "source_on": "6230",
+        "source_off": "6220",
+        "offset": 336
+      },
+      {
+        "page": 0,
+        "touch_id": 9,
+        "bounds": [
+          16,
+          64,
+          392,
+          108
+        ],
+        "source_on": "6210",
+        "source_off": "6200",
+        "offset": 384
+      },
+      {
+        "page": 1,
+        "touch_id": 2,
+        "bounds": [
+          654,
+          352,
+          768,
+          396
+        ],
+        "source_on": "6850",
+        "source_off": "6840",
+        "offset": 480
+      },
+      {
+        "page": 1,
+        "touch_id": 3,
+        "bounds": [
+          528,
+          352,
+          642,
+          396
+        ],
+        "source_on": "6830",
+        "source_off": "6820",
+        "offset": 528
+      },
+      {
+        "page": 1,
+        "touch_id": 4,
+        "bounds": [
+          528,
+          306,
+          768,
+          350
+        ],
+        "source_on": "6C30",
+        "source_off": "6C20",
+        "offset": 576
+      },
+      {
+        "page": 1,
+        "touch_id": 5,
+        "bounds": [
+          528,
+          260,
+          768,
+          304
+        ],
+        "source_on": "6C10",
+        "source_off": "6C00",
+        "offset": 624
+      },
+      {
+        "page": 1,
+        "touch_id": 6,
+        "bounds": [
+          528,
+          214,
+          768,
+          258
+        ],
+        "source_on": "6810",
+        "source_off": "6800",
+        "offset": 672
+      },
+      {
+        "page": 1,
+        "touch_id": 7,
+        "bounds": [
+          32,
+          338,
+          480,
+          382
+        ],
+        "source_on": "6A50",
+        "source_off": "6A40",
+        "offset": 720
+      },
+      {
+        "page": 1,
+        "touch_id": 8,
+        "bounds": [
+          32,
+          292,
+          480,
+          336
+        ],
+        "source_on": "6A30",
+        "source_off": "6A20",
+        "offset": 768
+      },
+      {
+        "page": 1,
+        "touch_id": 9,
+        "bounds": [
+          32,
+          246,
+          480,
+          290
+        ],
+        "source_on": "6A10",
+        "source_off": "6A00",
+        "offset": 816
+      },
+      {
+        "page": 1,
+        "touch_id": 10,
+        "bounds": [
+          608,
+          422,
+          784,
+          468
+        ],
+        "source_on": "60A0",
+        "source_off": "60A0",
+        "offset": 864
+      },
+      {
+        "page": 1,
+        "touch_id": 11,
+        "bounds": [
+          408,
+          64,
+          784,
+          108
+        ],
+        "source_on": "6230",
+        "source_off": "6220",
+        "offset": 912
+      },
+      {
+        "page": 1,
+        "touch_id": 12,
+        "bounds": [
+          16,
+          64,
+          392,
+          108
+        ],
+        "source_on": "6210",
+        "source_off": "6200",
+        "offset": 960
+      },
+      {
+        "page": 2,
+        "touch_id": 2,
+        "bounds": [
+          412,
+          311,
+          656,
+          363
+        ],
+        "source_on": "6630",
+        "source_off": "6620",
+        "offset": 1056
+      },
+      {
+        "page": 2,
+        "touch_id": 3,
+        "bounds": [
+          144,
+          311,
+          388,
+          363
+        ],
+        "source_on": "6650",
+        "source_off": "6640",
+        "offset": 1104
+      },
+      {
+        "page": 2,
+        "touch_id": 4,
+        "bounds": [
+          608,
+          422,
+          784,
+          468
+        ],
+        "source_on": "60A0",
+        "source_off": "60A0",
+        "offset": 1152
+      },
+      {
+        "page": 3,
+        "touch_id": 2,
+        "bounds": [
+          412,
+          311,
+          656,
+          363
+        ],
+        "source_on": "6C50",
+        "source_off": "6C40",
+        "offset": 1248
+      },
+      {
+        "page": 3,
+        "touch_id": 3,
+        "bounds": [
+          144,
+          311,
+          388,
+          363
+        ],
+        "source_on": "6650",
+        "source_off": "6640",
+        "offset": 1296
+      },
+      {
+        "page": 3,
+        "touch_id": 4,
+        "bounds": [
+          608,
+          422,
+          784,
+          468
+        ],
+        "source_on": "60A0",
+        "source_off": "60A0",
+        "offset": 1344
+      },
+      {
+        "page": 4,
+        "touch_id": 2,
+        "bounds": [
+          608,
+          422,
+          784,
+          468
+        ],
+        "source_on": "60A0",
+        "source_off": "60A0",
+        "offset": 1440
+      },
+      {
+        "page": 4,
+        "touch_id": 3,
+        "bounds": [
+          408,
+          64,
+          784,
+          108
+        ],
+        "source_on": "6230",
+        "source_off": "6220",
+        "offset": 1488
+      },
+      {
+        "page": 4,
+        "touch_id": 4,
+        "bounds": [
+          16,
+          64,
+          392,
+          108
+        ],
+        "source_on": "6210",
+        "source_off": "6200",
+        "offset": 1536
+      },
+      {
+        "page": 5,
+        "touch_id": 2,
+        "bounds": [
+          418,
+          343,
+          768,
+          387
+        ],
+        "source_on": "6090",
+        "source_off": "6080",
+        "offset": 1632
+      },
+      {
+        "page": 5,
+        "touch_id": 3,
+        "bounds": [
+          32,
+          343,
+          382,
+          387
+        ],
+        "source_on": "60D0",
+        "source_off": "60C0",
+        "offset": 1680
+      },
+      {
+        "page": 5,
+        "touch_id": 4,
+        "bounds": [
+          608,
+          422,
+          784,
+          468
+        ],
+        "source_on": "60A0",
+        "source_off": "60A0",
+        "offset": 1728
+      },
+      {
+        "page": 5,
+        "touch_id": 5,
+        "bounds": [
+          408,
+          64,
+          784,
+          108
+        ],
+        "source_on": "6230",
+        "source_off": "6220",
+        "offset": 1776
+      },
+      {
+        "page": 5,
+        "touch_id": 6,
+        "bounds": [
+          16,
+          64,
+          392,
+          108
+        ],
+        "source_on": "6210",
+        "source_off": "6200",
+        "offset": 1824
+      },
+      {
+        "page": 6,
+        "touch_id": 2,
+        "bounds": [
+          32,
+          329,
+          768,
+          377
+        ],
+        "source_on": "6650",
+        "source_off": "6640",
+        "offset": 1920
+      },
+      {
+        "page": 6,
+        "touch_id": 3,
+        "bounds": [
+          608,
+          422,
+          784,
+          468
+        ],
+        "source_on": "60A0",
+        "source_off": "60A0",
+        "offset": 1968
+      },
+      {
+        "page": 6,
+        "touch_id": 4,
+        "bounds": [
+          408,
+          64,
+          784,
+          108
+        ],
+        "source_on": "6230",
+        "source_off": "6220",
+        "offset": 2016
+      },
+      {
+        "page": 6,
+        "touch_id": 5,
+        "bounds": [
+          16,
+          64,
+          392,
+          108
+        ],
+        "source_on": "6210",
+        "source_off": "6200",
+        "offset": 2064
+      }
+    ]
+  },
+  "14": {
+    "file": "D:\\stm32_project\\arm_6_axes_0\\hmi\\dgus_secure\\DWIN_SET\\14ShowFile.bin",
+    "bytes": 17600,
+    "sha256": "3b7b85db9140167c6452705392fa6d88805488ab985e00a286c38a680d3bb857",
+    "unicode_texts": 26,
+    "numeric_fields": 11,
+    "page_counts": {
+      "0": 5,
+      "1": 11,
+      "2": 4,
+      "3": 4,
+      "4": 5,
+      "5": 4,
+      "6": 4
+    }
+  },
+  "22": {
+    "file": "D:\\stm32_project\\arm_6_axes_0\\hmi\\dgus_secure\\DWIN_SET\\22_Config.bin",
+    "bytes": 131076,
+    "sha256": "1215d346158e9a351457198d6da53678bd6005ef90d1870e7685ae9a27b76acf",
+    "invalid_action_sources": 41,
+    "stop_initialised": false,
+    "note": "MCU must populate software STOP source after startup"
+  },
+  "result": "PASS"
+}

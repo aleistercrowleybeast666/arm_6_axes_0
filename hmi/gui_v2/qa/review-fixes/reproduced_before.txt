@@ -1,0 +1,19 @@
+REPRO malformed_prefix_stop crc=0 buffered=15 accepted_stop=0 after_timeout=0
+CONTROL standalone_stop_and_reset crc=0 preserved=1
+REPRO rx_overflow_stop crc=0 stop_was_first=1 drained=0 accepted_stop=0
+REPRO token_wrap_replay crc=0 increments=65535 token=13 command=DELETE name=alpha.bin
+REPRO reinit_replay crc=0 start_token=6 confirm_token=9 command=GO_HOME readiness_fixture=1
+CONTROL catalog_change_cancels_delete_and_queue_clear crc=0 ok=1
+CONTROL partial_timeout_and_fresh_recovery crc=0 cuts=10 ok=1
+REPRO fault_cancels_queued_request crc=0 waiting=1 mode=RUNNING back_enabled=0 robot=FAULT operation=ERROR
+CONTROL fragment_49ms_address_count_endian_crc_mode crc=0 ok=1
+REPRO malformed_prefix_stop crc=1 buffered=17 accepted_stop=0 after_timeout=0
+CONTROL standalone_stop_and_reset crc=1 preserved=1
+REPRO rx_overflow_stop crc=1 stop_was_first=1 drained=0 accepted_stop=0
+REPRO token_wrap_replay crc=1 increments=65535 token=13 command=DELETE name=alpha.bin
+REPRO reinit_replay crc=1 start_token=6 confirm_token=9 command=GO_HOME readiness_fixture=1
+CONTROL catalog_change_cancels_delete_and_queue_clear crc=1 ok=1
+CONTROL partial_timeout_and_fresh_recovery crc=1 cuts=12 ok=1
+REPRO fault_cancels_queued_request crc=1 waiting=1 mode=RUNNING back_enabled=0 robot=FAULT operation=ERROR
+CONTROL fragment_49ms_address_count_endian_crc_mode crc=1 ok=1
+REPRO assertions establish observed defects/limits; not acceptance PASS. No hardware was opened.

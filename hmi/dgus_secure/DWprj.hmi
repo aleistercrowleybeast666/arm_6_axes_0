@@ -1,0 +1,15 @@
+[INIT]
+PICFIX=1
+VARCount=64
+Version=0
+ProVersion=651
+SCREENDSIZE=800X480
+SPADDRESS=5000
+[IMG]
+00=00_operations.bmp
+01=01_files.bmp
+02=02_start-confirm.bmp
+03=03_delete-confirm.bmp
+04=04_running.bmp
+05=05_recording.bmp
+06=06_result.bmp

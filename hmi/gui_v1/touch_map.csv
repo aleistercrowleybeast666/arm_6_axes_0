@@ -1,0 +1,108 @@
+﻿design_page,page_key,control_id,label,x,y,width,height,disabled,preview_action,preview_target,existing_key_code,wire_vp,binding_status,note
+0,home,home-5,总览,10,92,96,44,False,nav,home,,,preview_navigation_only,
+0,home,home-6,手动,10,140,96,44,False,nav,manual,,,preview_navigation_only,
+0,home,home-7,示教 / 路径,10,188,96,44,False,nav,paths,,,preview_navigation_only,
+0,home,home-8,运行,10,236,96,44,False,nav,run,,,preview_navigation_only,
+0,home,home-9,参数,10,284,96,44,False,nav,parameters,,,preview_navigation_only,
+0,home,home-10,故障,10,332,96,44,False,nav,faults,,,preview_navigation_only,
+0,home,home-11,原有菜单,10,387,96,44,False,nav,compatible,,,preview_navigation_only,
+0,home,home-21,软件停止,624,426,156,44,False,soft-stop,,5,0x5000 (2 words),existing_contract_bridge_missing,已有 HMI_KEY_SOFT_STOP 合同；屏端双词/CRC 桥接仍待实现
+0,home,home-47,手动点动,158,285,126,44,False,nav,manual,,,preview_navigation_only,
+0,home,home-48,示教 / 路径,299,285,129,44,False,nav,paths,,,preview_navigation_only,
+0,home,home-49,运行监控,158,341,270,44,False,nav,run,,,preview_navigation_only,
+1,manual,manual-5,总览,10,92,96,44,False,nav,home,,,preview_navigation_only,
+1,manual,manual-6,手动,10,140,96,44,False,nav,manual,,,preview_navigation_only,
+1,manual,manual-7,示教 / 路径,10,188,96,44,False,nav,paths,,,preview_navigation_only,
+1,manual,manual-8,运行,10,236,96,44,False,nav,run,,,preview_navigation_only,
+1,manual,manual-9,参数,10,284,96,44,False,nav,parameters,,,preview_navigation_only,
+1,manual,manual-10,故障,10,332,96,44,False,nav,faults,,,preview_navigation_only,
+1,manual,manual-11,原有菜单,10,387,96,44,False,nav,compatible,,,preview_navigation_only,
+1,manual,manual-21,软件停止,624,426,156,44,False,soft-stop,,5,0x5000 (2 words),existing_contract_bridge_missing,已有 HMI_KEY_SOFT_STOP 合同；屏端双词/CRC 桥接仍待实现
+1,manual,manual-25,使能 · 未接入,624,82,156,44,True,,,,,unimplemented,
+1,manual,manual-29,−,306,136,91,44,True,,,,,unimplemented,点动未实现；不得映射为菜单确认
+1,manual,manual-30,+,409,136,91,44,True,,,,,unimplemented,点动未实现；不得映射为菜单确认
+1,manual,manual-34,−,306,180,91,44,True,,,,,unimplemented,点动未实现；不得映射为菜单确认
+1,manual,manual-35,+,409,180,91,44,True,,,,,unimplemented,点动未实现；不得映射为菜单确认
+1,manual,manual-39,−,306,224,91,44,True,,,,,unimplemented,点动未实现；不得映射为菜单确认
+1,manual,manual-40,+,409,224,91,44,True,,,,,unimplemented,点动未实现；不得映射为菜单确认
+1,manual,manual-44,−,306,268,91,44,True,,,,,unimplemented,点动未实现；不得映射为菜单确认
+1,manual,manual-45,+,409,268,91,44,True,,,,,unimplemented,点动未实现；不得映射为菜单确认
+1,manual,manual-49,−,306,312,91,44,True,,,,,unimplemented,点动未实现；不得映射为菜单确认
+1,manual,manual-50,+,409,312,91,44,True,,,,,unimplemented,点动未实现；不得映射为菜单确认
+1,manual,manual-54,−,306,356,91,44,True,,,,,unimplemented,点动未实现；不得映射为菜单确认
+1,manual,manual-55,+,409,356,91,44,True,,,,,unimplemented,点动未实现；不得映射为菜单确认
+2,paths,paths-5,总览,10,92,96,44,False,nav,home,,,preview_navigation_only,
+2,paths,paths-6,手动,10,140,96,44,False,nav,manual,,,preview_navigation_only,
+2,paths,paths-7,示教 / 路径,10,188,96,44,False,nav,paths,,,preview_navigation_only,
+2,paths,paths-8,运行,10,236,96,44,False,nav,run,,,preview_navigation_only,
+2,paths,paths-9,参数,10,284,96,44,False,nav,parameters,,,preview_navigation_only,
+2,paths,paths-10,故障,10,332,96,44,False,nav,faults,,,preview_navigation_only,
+2,paths,paths-11,原有菜单,10,387,96,44,False,nav,compatible,,,preview_navigation_only,
+2,paths,paths-21,软件停止,624,426,156,44,False,soft-stop,,5,0x5000 (2 words),existing_contract_bridge_missing,已有 HMI_KEY_SOFT_STOP 合同；屏端双词/CRC 桥接仍待实现
+2,paths,paths-39,打开原有菜单,528,199,234,44,False,nav,compatible,,,preview_navigation_only,
+2,paths,paths-40,删除确认页预览,528,254,234,44,False,nav,delete-confirm,,,preview_navigation_only,
+2,paths,paths-44,开始 · 未接入,493,340,127,44,True,,,,,unimplemented,
+2,paths,paths-45,结束并保存,633,340,129,44,True,,,,,unimplemented,仅现有 OP_RECORDING 可接收 key 6
+3,run,run-5,总览,10,92,96,44,False,nav,home,,,preview_navigation_only,
+3,run,run-6,手动,10,140,96,44,False,nav,manual,,,preview_navigation_only,
+3,run,run-7,示教 / 路径,10,188,96,44,False,nav,paths,,,preview_navigation_only,
+3,run,run-8,运行,10,236,96,44,False,nav,run,,,preview_navigation_only,
+3,run,run-9,参数,10,284,96,44,False,nav,parameters,,,preview_navigation_only,
+3,run,run-10,故障,10,332,96,44,False,nav,faults,,,preview_navigation_only,
+3,run,run-11,原有菜单,10,387,96,44,False,nav,compatible,,,preview_navigation_only,
+3,run,run-21,软件停止,624,426,156,44,False,soft-stop,,5,0x5000 (2 words),existing_contract_bridge_missing,已有 HMI_KEY_SOFT_STOP 合同；屏端双词/CRC 桥接仍待实现
+3,run,run-40,启动 · 条件未满足,140,349,183,44,True,,,,,unimplemented,
+3,run,run-41,暂停,337,349,96,44,True,,,,,unimplemented,
+3,run,run-42,恢复,447,349,96,44,True,,,,,unimplemented,
+3,run,run-43,查看启动确认页,557,349,223,44,False,nav,start-confirm,,,preview_navigation_only,
+4,parameters,parameters-5,总览,10,92,96,44,False,nav,home,,,preview_navigation_only,
+4,parameters,parameters-6,手动,10,140,96,44,False,nav,manual,,,preview_navigation_only,
+4,parameters,parameters-7,示教 / 路径,10,188,96,44,False,nav,paths,,,preview_navigation_only,
+4,parameters,parameters-8,运行,10,236,96,44,False,nav,run,,,preview_navigation_only,
+4,parameters,parameters-9,参数,10,284,96,44,False,nav,parameters,,,preview_navigation_only,
+4,parameters,parameters-10,故障,10,332,96,44,False,nav,faults,,,preview_navigation_only,
+4,parameters,parameters-11,原有菜单,10,387,96,44,False,nav,compatible,,,preview_navigation_only,
+4,parameters,parameters-21,软件停止,624,426,156,44,False,soft-stop,,5,0x5000 (2 words),existing_contract_bridge_missing,已有 HMI_KEY_SOFT_STOP 合同；屏端双词/CRC 桥接仍待实现
+4,parameters,parameters-49,保存 · 未接入,632,335,130,44,True,,,,,unimplemented,
+5,faults,faults-5,总览,10,92,96,44,False,nav,home,,,preview_navigation_only,
+5,faults,faults-6,手动,10,140,96,44,False,nav,manual,,,preview_navigation_only,
+5,faults,faults-7,示教 / 路径,10,188,96,44,False,nav,paths,,,preview_navigation_only,
+5,faults,faults-8,运行,10,236,96,44,False,nav,run,,,preview_navigation_only,
+5,faults,faults-9,参数,10,284,96,44,False,nav,parameters,,,preview_navigation_only,
+5,faults,faults-10,故障,10,332,96,44,False,nav,faults,,,preview_navigation_only,
+5,faults,faults-11,原有菜单,10,387,96,44,False,nav,compatible,,,preview_navigation_only,
+5,faults,faults-21,软件停止,624,426,156,44,False,soft-stop,,5,0x5000 (2 words),existing_contract_bridge_missing,已有 HMI_KEY_SOFT_STOP 合同；屏端双词/CRC 桥接仍待实现
+5,faults,faults-35,查看原有菜单,565,248,197,44,False,nav,compatible,,,preview_navigation_only,
+5,faults,faults-36,故障复位 · 未接入,565,304,197,44,True,,,,,unimplemented,
+6,compatible,compatible-5,总览,10,92,96,44,False,nav,home,,,preview_navigation_only,
+6,compatible,compatible-6,手动,10,140,96,44,False,nav,manual,,,preview_navigation_only,
+6,compatible,compatible-7,示教 / 路径,10,188,96,44,False,nav,paths,,,preview_navigation_only,
+6,compatible,compatible-8,运行,10,236,96,44,False,nav,run,,,preview_navigation_only,
+6,compatible,compatible-9,参数,10,284,96,44,False,nav,parameters,,,preview_navigation_only,
+6,compatible,compatible-10,故障,10,332,96,44,False,nav,faults,,,preview_navigation_only,
+6,compatible,compatible-11,原有菜单,10,387,96,44,False,nav,compatible,,,preview_navigation_only,
+6,compatible,compatible-21,软件停止,624,426,156,44,False,soft-stop,,5,0x5000 (2 words),existing_contract_bridge_missing,已有 HMI_KEY_SOFT_STOP 合同；屏端双词/CRC 桥接仍待实现
+6,compatible,compatible-31,上一个,570,143,210,49,False,menu-key,,2,0x5000 (2 words),existing_contract_bridge_missing,
+6,compatible,compatible-32,下一个,570,205,210,49,False,menu-key,,1,0x5000 (2 words),existing_contract_bridge_missing,
+6,compatible,compatible-33,确认,570,267,210,49,False,menu-key,,3,0x5000 (2 words),existing_contract_bridge_missing,
+6,compatible,compatible-34,返回,570,329,210,49,False,menu-key,,4,0x5000 (2 words),existing_contract_bridge_missing,
+7,start-confirm,start-confirm-5,总览,10,92,96,44,False,nav,home,,,preview_navigation_only,
+7,start-confirm,start-confirm-6,手动,10,140,96,44,False,nav,manual,,,preview_navigation_only,
+7,start-confirm,start-confirm-7,示教 / 路径,10,188,96,44,False,nav,paths,,,preview_navigation_only,
+7,start-confirm,start-confirm-8,运行,10,236,96,44,False,nav,run,,,preview_navigation_only,
+7,start-confirm,start-confirm-9,参数,10,284,96,44,False,nav,parameters,,,preview_navigation_only,
+7,start-confirm,start-confirm-10,故障,10,332,96,44,False,nav,faults,,,preview_navigation_only,
+7,start-confirm,start-confirm-11,原有菜单,10,387,96,44,False,nav,compatible,,,preview_navigation_only,
+7,start-confirm,start-confirm-21,软件停止,624,426,156,44,False,soft-stop,,5,0x5000 (2 words),existing_contract_bridge_missing,已有 HMI_KEY_SOFT_STOP 合同；屏端双词/CRC 桥接仍待实现
+7,start-confirm,start-confirm-29,返回 / 取消,198,313,238,52,False,nav,run,,,preview_navigation_only,
+7,start-confirm,start-confirm-30,启动 · 条件未满足,454,313,264,52,True,,,,,unimplemented,
+8,delete-confirm,delete-confirm-5,总览,10,92,96,44,False,nav,home,,,preview_navigation_only,
+8,delete-confirm,delete-confirm-6,手动,10,140,96,44,False,nav,manual,,,preview_navigation_only,
+8,delete-confirm,delete-confirm-7,示教 / 路径,10,188,96,44,False,nav,paths,,,preview_navigation_only,
+8,delete-confirm,delete-confirm-8,运行,10,236,96,44,False,nav,run,,,preview_navigation_only,
+8,delete-confirm,delete-confirm-9,参数,10,284,96,44,False,nav,parameters,,,preview_navigation_only,
+8,delete-confirm,delete-confirm-10,故障,10,332,96,44,False,nav,faults,,,preview_navigation_only,
+8,delete-confirm,delete-confirm-11,原有菜单,10,387,96,44,False,nav,compatible,,,preview_navigation_only,
+8,delete-confirm,delete-confirm-21,软件停止,624,426,156,44,False,soft-stop,,5,0x5000 (2 words),existing_contract_bridge_missing,已有 HMI_KEY_SOFT_STOP 合同；屏端双词/CRC 桥接仍待实现
+8,delete-confirm,delete-confirm-29,返回 / 取消,198,313,238,52,False,nav,paths,,,preview_navigation_only,
+8,delete-confirm,delete-confirm-30,删除 · 未接入,454,313,264,52,True,,,,,unimplemented,

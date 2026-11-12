@@ -1,0 +1,8 @@
+﻿key_code,symbol,label,vp,words,constraint
+0,HMI_KEY_NONE,释放/空闲,0x5000,2,当前 token 匹配；仅解锁菜单按下，不是点动停止
+1,HMI_KEY_NEXT,下一个,0x5000,2,菜单导航
+2,HMI_KEY_PREVIOUS,上一个,0x5000,2,菜单导航
+3,HMI_KEY_CONFIRM,编码器确认,0x5000,2,运动中触发软停；停止确认不自动续跑
+4,HMI_KEY_BACK,返回,0x5000,2,录制中取消/丢弃
+5,HMI_KEY_SOFT_STOP,软件停止,0x5000,2,合法双词帧可使用旧 token；不替代硬件急停
+6,HMI_KEY_RECORD_FINISH,结束并保存,0x5000,2,只在 OP_RECORDING 接受；真实手拖后端未配置

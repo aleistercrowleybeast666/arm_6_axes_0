@@ -1,0 +1,30 @@
+{
+  "utc": "2026-11-02T06:23:33.910336+00:00",
+  "tool": "D:\\Tools\\DWIN\\DGUS_V7651\\DGUS_V7.651.exe",
+  "file_version": "7.6.5.0",
+  "package": "DGUS_V7651",
+  "actual_ui_generate": true,
+  "generation_input": "D:\\stm32_project\\arm_6_axes_0\\hmi\\dgus_secure\\DWprj.hmi",
+  "canonical_project": "D:\\stm32_project\\arm_6_axes_0\\hmi\\dgus_secure\\DWprj.hmi",
+  "screenshot": "C:\\Users\\chdxm\\Documents\\Codex\\2026-10-21\\task-4\\implementation_20261102\\screenshots\\native_generate_final.png",
+  "font_tool_started": true,
+  "font_tool_window_read": "Computer Use app approval timed out (300 seconds)",
+  "font_generated": false,
+  "background_download_pack_verified": false,
+  "dwin_set_complete": false,
+  "hardware_tested": false,
+  "files": {
+    "13TouchFile.bin": {
+      "bytes": 2114,
+      "sha256": "a1cba17ad70adcb67e1b92c40880a9fdda5806e3de8c8da1ae6ff5dd9790b5e9"
+    },
+    "14ShowFile.bin": {
+      "bytes": 17600,
+      "sha256": "3b7b85db9140167c6452705392fa6d88805488ab985e00a286c38a680d3bb857"
+    },
+    "22_Config.bin": {
+      "bytes": 131076,
+      "sha256": "1215d346158e9a351457198d6da53678bd6005ef90d1870e7685ae9a27b76acf"
+    }
+  }
+}

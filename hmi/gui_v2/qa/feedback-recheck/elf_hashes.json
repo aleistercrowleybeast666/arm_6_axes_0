@@ -1,0 +1,18 @@
+{
+  "build/firmware/arm_6_axes_0.elf": {
+    "bytes": 2006376,
+    "sha256": "5f5d03617dda254d7d7cf5f85b1ad5dc1646859cf8cb31d2bafcb6530ab16802"
+  },
+  "build/firmware-no-hmi/arm_6_axes_0.elf": {
+    "bytes": 1929824,
+    "sha256": "5d4c84db75fd52eb3e766471ae5f5cbba3041e63d2b84c7b8f2ba12ce427cebf"
+  },
+  "build/firmware-hmi-no-crc/arm_6_axes_0.elf": {
+    "bytes": 2006400,
+    "sha256": "007a284cec19677b84fbc9d3b72720f0b4d361d152285f6d4c8764b3ef5bc070"
+  },
+  "build/eide/Debug/arm_6_axes_0.elf": {
+    "bytes": 881416,
+    "sha256": "f7094d55d369d3f02c1df31ecba9300e86153062362e461718dd478c5db64097"
+  }
+}

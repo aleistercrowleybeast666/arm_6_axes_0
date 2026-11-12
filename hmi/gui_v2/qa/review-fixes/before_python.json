@@ -1,0 +1,13 @@
+{
+  "screen": [
+    {
+      "crc": false,
+      "async_press_dropped": true
+    },
+    {
+      "crc": true,
+      "async_press_dropped": true
+    }
+  ],
+  "contract_mutation_false_pass": true
+}
