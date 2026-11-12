@@ -4,6 +4,12 @@
 #include <string.h>
 #include <math.h>
 #define BIT(n) (1UL << (n))
+/* Native pages 0 and 1 are aliases of one directory; legacy isolated menus
+ * retain their old file-only indexing. selected remains a custom-file index. */
+static bool Unified(const HmiGui*g){return g->local_navigation&&(g->page==GUI_OPERATIONS||g->page==GUI_FILES);}
+static unsigned DirectoryCount(const StorageSnapshot*s){return 4U+(s->mounted&&s->count<=MAX_CUSTOM_TRACKS?s->count:0U);}
+static const char*BuiltinName(unsigned i,bool en){static const char*zh[]={"回待命","小蛋糕","中蛋糕","大蛋糕"};static const char*english[]={"Home","Factory small","Factory medium","Factory large"};return i<4?(en?english[i]:zh[i]):"";}
+static const char*DirectoryName(unsigned i,const StorageSnapshot*s,bool en){if(i<4)return BuiltinName(i,en);i-=4;return s->mounted&&s->count<=MAX_CUSTOM_TRACKS&&i<s->count&&Storage_IsSafeName(s->names[i])?s->names[i]:"";}
 static bool Busy(const AppSnapshot *a)
 {
     return a->operation.file_state == OP_FILE_PENDING || a->startup == STARTUP_TO_HOME || a->robot == ROBOT_RUNNING || a->robot == ROBOT_STARTUP ||
@@ -58,6 +64,7 @@ static bool CustomValid(const HmiGui *g, const StorageSnapshot *s)
 }
 static bool CanStart(const HmiGui *g, const LocalUi *u, const AppSnapshot *a, const StorageSnapshot *s)
 {
+    if (ARM_SINGLE_AXIS_MODE || ARM_NO_MOTOR_BRINGUP) return false;
     if (a->startup != STARTUP_READY || a->robot != ROBOT_READY || !u->device.output_armed ||
         !u->device.motors_configured || !u->device.can_ready || u->device.online_motors != AXIS_COUNT)
         return false;
@@ -173,6 +180,16 @@ static uint32_t Controls(const HmiGui *g, const LocalUi *u, const AppSnapshot *a
             return mask;
         }
     }
+    if (Unified(g)) {
+        unsigned total=DirectoryCount(s);
+        mask |= BIT(3); /* Preview remains available when six-axis motion is blocked. */
+        if(s->mounted)mask|=BIT(6);
+        if(g->first>=GUI_FILE_ROWS)mask|=BIT(7);
+        if(g->first+GUI_FILE_ROWS<total)mask|=BIT(8);
+        for(unsigned i=0;i<GUI_FILE_ROWS;i++)if(g->first+i<total&&DirectoryName(g->first+i,s,false)[0])mask|=BIT(9+i);
+        if(g->choice==CMD_EXEC_CUSTOM&&FileValid(g,s))mask|=BIT(13);
+        return mask; /* No separate USE_FILE or fixed builtin shortcuts. */
+    }
     if (g->page == GUI_OPERATIONS)
     {
         if (!g->offline_startup_dismissed) mask |= BIT(2) | BIT(3); /* Opening the confirmation is safe even while dependencies are missing. */
@@ -232,6 +249,10 @@ void HmiGui_Sync(HmiGui *g, LocalUi *u, const AppSnapshot *a, const StorageSnaps
         if (g->choice == CMD_EXEC_CUSTOM) g->choice = CMD_GO_HOME;
         if (g->dialog == GUI_DELETE_CONFIRM || u->start_command == CMD_EXEC_CUSTOM)
             g->dialog = GUI_NORMAL;
+        ++g->revision;
+    }
+    if(Unified(g)&&g->first>=DirectoryCount(s)) {
+        g->first=((DirectoryCount(s)-1U)/GUI_FILE_ROWS)*GUI_FILE_ROWS;
         ++g->revision;
     }
     /* A confirmation always names the exact command copied into LocalUi, even if a
@@ -419,8 +440,13 @@ bool HmiGui_Handle(HmiGui *g, LocalUi *u, uint16_t action, const AppSnapshot *a,
     }
     else if (action == HMI_GUI_FILE_PREV || action == HMI_GUI_FILE_NEXT)
         g->first = action == HMI_GUI_FILE_PREV ? g->first - GUI_FILE_ROWS : g->first + GUI_FILE_ROWS;
-    else if (action >= HMI_GUI_FILE_0 && action <= HMI_GUI_FILE_2)
-        g->selected = g->first + action - HMI_GUI_FILE_0;
+    else if (action >= HMI_GUI_FILE_0 && action <= HMI_GUI_FILE_2) {
+        unsigned index=g->first+action-HMI_GUI_FILE_0;
+        if(Unified(g)) {
+            if(index<4){g->choice=(AppCommandType)(CMD_GO_HOME+index);g->selected=GUI_NO_FILE;g->custom[0]=0;}
+            else {g->selected=index-4;g->choice=CMD_EXEC_CUSTOM;(void)Text_Format(g->custom,sizeof(g->custom),"%s",s->names[g->selected]);}
+        } else g->selected=index;
+    }
     else if (action == HMI_GUI_USE_FILE)
     {
         g->choice = CMD_EXEC_CUSTOM;
@@ -488,8 +514,11 @@ void HmiGui_SecureSync(HmiGui *g, HmiDgus *h, const LocalUi *u, const AppSnapsho
     c.single[0]=sa.axis;c.single[1]=sa.io.permitted;c.single[2]=sa.config[sa.axis].revision;
     c.single[3]=sa.config[sa.axis].proofs | (sa.reference_confirmed[sa.axis]?0x80000000UL:0U);c.single[4]=sa.open;c.single[5]=SingleAxis_ValidConfig(&sa.config[sa.axis]);
     HmiCascade_Bind(c.cascade);
-    for (unsigned i=0;i<GUI_FILE_ROWS;i++)
-        if (s->count<=MAX_CUSTOM_TRACKS && g->first+i<s->count) memcpy(c.names[i],s->names[g->first+i],STORAGE_NAME_BYTES);
+    for (unsigned i=0;i<GUI_FILE_ROWS;i++) {
+        unsigned index=g->first+i;
+        if(Unified(g)){if(index<4)continue;index-=4;}
+        if(s->count<=MAX_CUSTOM_TRACKS&&index<s->count)memcpy(c.names[i],s->names[index],STORAGE_NAME_BYTES);
+    }
     memcpy(c.names[3],g->custom,STORAGE_NAME_BYTES);
     memcpy(c.names[4],u->custom_name,STORAGE_NAME_BYTES);
     if (s->count<=MAX_CUSTOM_TRACKS && g->selected<s->count) memcpy(c.names[5],s->names[g->selected],STORAGE_NAME_BYTES);
@@ -811,10 +840,23 @@ static void Model(HmiGui *g, const LocalUi *u, const AppSnapshot *a, const Stora
         (u->device.motors_configured ? 4U : 0U) | (u->device.can_ready ? 8U : 0U) |
         (u->device.force_valid ? 16U : 0U) | (s->list_full ? 32U : 0U) |
         (g->waiting ? 64U : 0U) | (u->show_error ? 128U : 0U);
+    if(Unified(g)) {
+        bool en=g->variant>=2U;
+        const char*name=g->choice<=CMD_EXEC_FACTORY_LARGE?BuiltinName((unsigned)g->choice,en):g->custom;
+        for(unsigned i=0;i<GUI_FILE_ROWS;i++)(void)Text_Format(g->text[6+i],64,"%s",DirectoryName(g->first+i,s,en));
+        (void)Text_Format(g->text[9],64,"%s",name);
+        if(!Busy(a)&&!g->waiting&&!u->pending_command&&g->dialog!=GUI_DELETE_CONFIRM&&a->robot!=ROBOT_FAULT&&!u->show_error&&g->last_result==ARM_OK&&a->operation.state!=OP_ERROR) {
+            const char*reason=CanStart(g,u,a,s)?(en?"Selected; preview then confirm":"已选择，请查看后确认"):
+                ((ARM_SINGLE_AXIS_MODE||ARM_NO_MOTOR_BRINGUP||a->startup!=STARTUP_READY||a->robot!=ROBOT_READY||!u->device.output_armed||!u->device.motors_configured||u->device.online_motors!=AXIS_COUNT)?
+                (en?"Six-axis control not ready":"六轴控制未就绪"):(en?"Selected path prerequisites missing":"所选路径条件未满足"));
+            (void)Text_Format(g->text[1],64,"%s",reason);
+        }
+    }
+    unsigned listing_count=Unified(g)?DirectoryCount(s):s->count;
     const uint16_t status[GUI_STATUS_WORDS] = {
         0x0200, 0, (uint16_t)g->page, (uint16_t)mode, (uint16_t)g->controls, (uint16_t)(g->controls >> 16),
-        (uint16_t)g->choice, (uint16_t)g->selected, (uint16_t)g->first, (uint16_t)s->count,
-        (uint16_t)(g->first/GUI_FILE_ROWS+1), (uint16_t)(s->count ? (s->count+GUI_FILE_ROWS-1)/GUI_FILE_ROWS : 1U),
+        (uint16_t)g->choice, (uint16_t)g->selected, (uint16_t)g->first, (uint16_t)listing_count,
+        (uint16_t)(g->first/GUI_FILE_ROWS+1), (uint16_t)(listing_count ? (listing_count+GUI_FILE_ROWS-1)/GUI_FILE_ROWS : 1U),
         (uint16_t)a->operation.progress_percent, (uint16_t)a->operation.samples,
         (uint16_t)(a->operation.elapsed_ms/1000U), (uint16_t)a->startup, (uint16_t)a->robot,
         (uint16_t)a->operation.state, (uint16_t)a->command_result, (uint16_t)a->operation.result,

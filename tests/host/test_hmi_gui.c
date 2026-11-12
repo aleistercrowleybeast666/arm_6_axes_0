@@ -261,8 +261,37 @@ static void CascadeSelectionAcrossPages(void)
     assert(gui.page==11&&state.axis==4&&state.open);
     assert(state.target_tenths==0); /* do not restore an old movement target */
 }
+static void UnifiedDirectory(void)
+{
+    Setup(false,false,3);gui.local_navigation=true;gui.variant=2;gui.page=GUI_OPERATIONS;gui.local_logical=0;
+    Publish();assert(!strcmp(gui.text[6],"Home")&&!strcmp(gui.text[7],"Factory small")&&!strcmp(gui.text[8],"Factory medium"));
+    assert(gui.status[9]==7&&gui.status[10]==1&&gui.status[11]==3);
+    assert(strstr(gui.text[1],"Six-axis"));
+    assert(!Dispatch(HMI_GUI_FILE_1)&&gui.choice==CMD_EXEC_FACTORY_SMALL&&gui.selected==GUI_NO_FILE);
+    assert(!Dispatch(HMI_GUI_DELETE)&&!gui.last_action_accepted);
+    assert(!Dispatch(HMI_GUI_START)&&gui.dialog==GUI_START_CONFIRM);
+    assert(!Dispatch(HMI_GUI_START_YES)&&!gui.last_action_accepted&&!gui.waiting&&!ui.pending_command);
+    assert(!Dispatch(HMI_GUI_BACK));
+    assert(!Dispatch(HMI_GUI_FILE_NEXT)&&gui.first==3);
+    Publish();assert(!strcmp(gui.text[6],"Factory large")&&!strcmp(gui.text[7],storage.names[0]));
+    assert(!Dispatch(HMI_GUI_FILE_1)&&gui.choice==CMD_EXEC_CUSTOM&&gui.selected==0&&!strcmp(gui.custom,storage.names[0]));
+    Publish();assert(!strcmp(gui.text[9],storage.names[0]));
+    assert(!Dispatch(HMI_GUI_USE_FILE)&&!gui.last_action_accepted); /* removed extra step */
+    gui.page=GUI_FILES;gui.local_logical=1;Sync(); /* page1 is the same directory alias */
+    assert(!Dispatch(HMI_GUI_FILE_0)&&gui.choice==CMD_EXEC_FACTORY_LARGE&&gui.selected==GUI_NO_FILE);
+    assert(!Dispatch(HMI_GUI_FILE_2)&&gui.choice==CMD_EXEC_CUSTOM&&gui.selected==1);
+    assert(!Dispatch(HMI_GUI_START)&&gui.dialog==GUI_START_CONFIRM&&!strcmp(ui.custom_name,storage.names[1]));
+    storage.revision++;Sync();assert(gui.dialog==GUI_NORMAL&&gui.choice==CMD_GO_HOME&&gui.selected==GUI_NO_FILE);
+    /* Builtins remain browsable without TF; malformed custom names never grant a row. */
+    gui.first=6;storage.mounted=false;Sync();assert(gui.first==3);gui.first=0;Publish();assert(gui.status[9]==4&&gui.status[11]==2);
+    assert(!Dispatch(HMI_GUI_FILE_NEXT)&&gui.first==3);Sync();assert(!(gui.controls&(1UL<<10)));
+    storage.mounted=true;strcpy(storage.names[0],"../bad.bin");Sync();assert(!(gui.controls&(1UL<<10)));
+    PidCliSnapshot ps;PidCli_Snapshot(&ps);assert(ps.owner==PID_OWNER_NONE); /* never routes to single PID */
+    puts("Native unified builtins/custom directory, page alias, preview/refusal and safe selection PASS");
+}
 int main(void)
 {
+    UnifiedDirectory();
     CascadeSelectionAcrossPages();
     for(unsigned crc=0;crc<2;++crc)
     {
