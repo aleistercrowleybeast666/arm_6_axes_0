@@ -3,11 +3,11 @@
 #include <stdio.h>
 #include <math.h>
 #include <string.h>
-static CanFrame sent[4096];static unsigned count,arms,revokes;static bool fail_zero;
+static CanFrame sent[4096];static unsigned count,arms,revokes;static bool fail_zero,persistent;
 static ArmResult arm(void*c){(void)c;++arms;return ARM_OK;}
 static ArmResult send(void*c,const CanFrame*f,size_t n){(void)c;for(size_t i=0;i<n;++i){assert((uint8_t)f[i].ext_id==3);assert(count<4096);sent[count++]=f[i];if(fail_zero&&(f[i].ext_id>>24)==18&&f[i].data[0]==0x06)return ARM_BUS_ERROR;}return ARM_OK;}
 static void revoke(void*c){(void)c;++revokes;}
-static CurrentPidTrialConfig cfg(void){CurrentPidTrialConfig c={.motor_id=3,.host_id=127,.profile=CG_PROFILE_MANUAL_4PI,.current_a=.2f,.max_speed=.1f,.acceleration=.25f,.lower_delta=-.15f,.upper_delta=.15f,.max_temperature=45,.isolated_supported_confirmed=true,.current_slew_a_s=1.0f,.position_gains={5,.2f,.01f},.velocity_gains={2,.2f,.01f}};return c;}
+static CurrentPidTrialConfig cfg(void){CurrentPidTrialConfig c={.motor_id=3,.host_id=127,.profile=CG_PROFILE_MANUAL_4PI,.current_a=.2f,.max_speed=.1f,.acceleration=.25f,.lower_delta=-.15f,.upper_delta=.15f,.max_temperature=45,.isolated_supported_confirmed=true,.persistent_enable=persistent,.current_slew_a_s=1.0f,.position_gains={5,.2f,.01f},.velocity_gains={2,.2f,.01f}};return c;}
 static void init(CurrentPidTrial*s){count=arms=revokes=0;fail_zero=false;CurrentPidTrial_Init(s,(CurrentPidTrialIo){arm,send,revoke,NULL,true});}
 static void word(uint8_t*p,float v,float lo,float hi){unsigned u=(unsigned)((v-lo)/(hi-lo)*65535.0f);p[0]=(uint8_t)(u>>8);p[1]=(uint8_t)u;}
 static void feedback(CurrentPidTrial*s,uint32_t now,bool enabled,float pos,float speed,unsigned fault){CanFrame f={.extended=true,.dlc=8,.tick=now,.ext_id=(2U<<24)|((enabled?2U:0U)<<22)|(fault<<16)|(3U<<8)|127U};word(f.data,pos,-4*ROBOT_PI,4*ROBOT_PI);word(f.data+2,speed,-30,30);word(f.data+4,0,-12,12);f.data[6]=0;f.data[7]=250;assert(CurrentPidTrial_Receive(s,&f)==ARM_OK);}
@@ -50,4 +50,40 @@ CurrentPidTrial_Step(&s,60,true);assert(count>before);feedback(&s,60,true,0,0,0)
 for(unsigned t=65;t<=250;t+=5){unsigned n=count;CurrentPidTrial_Step(&s,t,true);assert(s.mode==CPT_RUNNING);bool command=false;for(unsigned k=n;k<count;++k)if((sent[k].ext_id>>24)==18&&sent[k].data[0]==6)command=true;if(command)feedback(&s,t,true,0,0,0);}
 assert(s.command_current>0&&s.position_pid.initialized&&s.velocity_pid.initialized);
 CurrentPidTrial_Stop(&s,ARM_OK,251);unsigned stopped_count=count;for(unsigned t=255;t<=275;t+=5)CurrentPidTrial_Step(&s,t,true);assert(count==stopped_count&&s.mode==CPT_STOPPING); /* no old nonzero refresh after revoke */
+/* Disabled human setup can wait 45s, while powered deadlines stay 3s. */
+init(&s);ready(&s);for(unsigned t=25;t<=45000;t+=5){feedback(&s,t,false,0,0,0);CurrentPidTrial_Step(&s,t,true);}assert(s.mode==CPT_READY&&!s.ever_enabled);
+assert(CurrentPidTrial_ConfirmReference(&s,11,4,45001)==ARM_OK);
+assert(CurrentPidTrial_Arm(&s,11,5,45002,true)==ARM_OK);
+/* Keep the initiating stop reason if stop acknowledgement later times out. */
+init(&s);ready(&s);for(unsigned t=25;t<=CPT_READY_MS+5;t+=5){feedback(&s,t,false,0,0,0);CurrentPidTrial_Step(&s,t,true);}
+assert(s.mode==CPT_STOPPING&&s.stop_from==CPT_READY&&s.stop_reason==ARM_NOT_READY);
+CurrentPidTrial_Step(&s,CPT_READY_MS+205,true);
+assert(s.mode==CPT_TRIPPED&&s.result==ARM_TIMEOUT&&s.stop_reason==ARM_NOT_READY&&s.stop_from==CPT_READY);
+/* Feedback-loss stop is distinguishable from an expired human window. */
+init(&s);ready(&s);CurrentPidTrial_Step(&s,200,true);
+assert(s.mode==CPT_STOPPING&&s.stop_reason==ARM_TIMEOUT&&s.stop_from==CPT_READY);
+/* Legacy enable lease still ends after 3s despite healthy feedback. */
+init(&s);holding(&s);for(unsigned t=45;t<=3025;t+=5){feedback(&s,t,true,0,0,0);CurrentPidTrial_Step(&s,t,true);}assert(s.mode==CPT_STOPPING&&s.stop_from==CPT_HOLDING);
+/* Persistent mode survives >3s only with continuing real feedback. */
+persistent=true;init(&s);holding(&s);for(unsigned t=45;t<=4000;t+=5){feedback(&s,t,true,0,0,0);CurrentPidTrial_Step(&s,t,true);}assert(s.mode==CPT_HOLDING&&s.command_current==0);
+assert(CurrentPidTrial_Run(&s,11,6,true,.05f,50,.05f,4001,true)==ARM_OK);
+for(unsigned t=4005;t<=4055;t+=5){feedback(&s,t,true,0,.02f,0);CurrentPidTrial_Step(&s,t,true);}assert(s.mode==CPT_SETTLING&&s.command_current==0&&s.reference_confirmed);
+unsigned marker=count;CurrentPidTrial_Step(&s,4060,true);assert(s.mode==CPT_SETTLING); /* cached feedback is not enough */
+assert(CurrentPidTrial_Run(&s,11,7,true,.05f,50,.05f,4061,true)==ARM_NOT_READY);
+feedback(&s,4065,true,0,0,0);CurrentPidTrial_Step(&s,4065,true);assert(s.mode==CPT_HOLDING);
+for(unsigned k=marker;k<count;k++)if((sent[k].ext_id>>24)==18&&sent[k].data[0]==6){uint32_t u=0;for(unsigned j=0;j<4;j++)u|=(uint32_t)sent[k].data[j+4]<<(8*j);assert(u==0);}
+assert(CurrentPidTrial_Run(&s,11,8,false,.02f,50,.05f,4066,true)==ARM_OK);CurrentPidTrial_Stop(&s,ARM_OK,4067);marker=count;
+feedback(&s,4070,false,0,0,0);CurrentPidTrial_Step(&s,4070,true);assert(s.mode==CPT_DONE);CurrentPidTrial_Step(&s,5000,true);assert(count==marker); /* no retry after explicit STOP */
+/* A motor that does not settle is disabled, not silently held enabled. */
+init(&s);holding(&s);assert(CurrentPidTrial_Run(&s,11,6,true,.05f,10,.05f,50,true)==ARM_OK);
+for(unsigned t=55;t<=260;t+=5){feedback(&s,t,true,0,.02f,0);CurrentPidTrial_Step(&s,t,true);}assert(s.mode==CPT_STOPPING&&s.stop_from==CPT_SETTLING&&s.stop_reason==ARM_TIMEOUT);
+/* Boundary danger is not a successful completion, even at duration expiry. */
+init(&s);holding(&s);assert(CurrentPidTrial_Run(&s,11,6,true,.05f,10,.05f,50,true)==ARM_OK);feedback(&s,60,true,.149f,0,0);CurrentPidTrial_Step(&s,60,true);assert(s.mode==CPT_STOPPING&&s.stop_reason==ARM_OUT_OF_LIMIT);
+/* Travel completion uses zero-current settling; failed zero cannot leave output enabled. */
+init(&s);holding(&s);assert(CurrentPidTrial_Run(&s,11,6,true,.05f,500,.05f,50,true)==ARM_OK);feedback(&s,55,true,.049f,0,0);CurrentPidTrial_Step(&s,55,true);assert(s.mode==CPT_SETTLING);feedback(&s,60,true,.049f,0,0);CurrentPidTrial_Step(&s,60,true);assert(s.mode==CPT_HOLDING);
+init(&s);holding(&s);assert(CurrentPidTrial_Run(&s,11,6,true,.05f,10,.05f,50,true)==ARM_OK);fail_zero=true;feedback(&s,60,true,0,0,0);CurrentPidTrial_Step(&s,60,true);assert(s.mode==CPT_STOPPING&&s.result==ARM_BUS_ERROR&&(sent[count-1].ext_id>>24)==4);
+/* Stale feedback and a latched fault remain fatal in persistent idle. */
+init(&s);holding(&s);for(unsigned t=45;t<=140;t+=5)CurrentPidTrial_Step(&s,t,true);assert(s.mode==CPT_STOPPING&&s.stop_reason==ARM_TIMEOUT);
+init(&s);holding(&s);feedback(&s,45,true,0,0,1);feedback(&s,46,true,0,0,0);CurrentPidTrial_Step(&s,50,true);assert(s.mode==CPT_STOPPING&&s.stop_reason==ARM_FAULT);
+persistent=false;
 puts("current_pid_trial setup/readback/ARM verify/token/bounds/ramp/fault/stop-timeout/default-off PASS");return 0;}

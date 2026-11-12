@@ -1,7 +1,7 @@
 #include "current_pid_trial.h"
 #include <math.h>
 #include <string.h>
-static bool powered(const CurrentPidTrial*s){return s->mode==CPT_ENABLING||s->mode==CPT_VERIFYING||s->mode==CPT_HOLDING||s->mode==CPT_RUNNING;}
+static bool powered(const CurrentPidTrial*s){return s->mode==CPT_ENABLING||s->mode==CPT_VERIFYING||s->mode==CPT_HOLDING||s->mode==CPT_RUNNING||s->mode==CPT_SETTLING;}
 static bool fresh(const CurrentPidTrial*s,uint32_t now){return s->feedback.online&&(uint32_t)(now-s->feedback.last_rx_tick)<CPT_FEEDBACK_MS;}
 static bool token(CurrentPidTrial*s,uint32_t session,uint32_t nonce){if(!s||!session||session!=s->session||!nonce||nonce<=s->last_nonce)return false;s->last_nonce=nonce;return true;}
 void CurrentPidTrial_Init(CurrentPidTrial*s,CurrentPidTrialIo io){if(s){memset(s,0,sizeof(*s));s->io=io;s->mode=CPT_IDLE;}}
@@ -25,6 +25,7 @@ static void refresh_current(CurrentPidTrial*s,uint32_t now){
 void CurrentPidTrial_Stop(CurrentPidTrial*s,ArmResult reason,uint32_t now){
  if(!s||s->mode==CPT_IDLE||s->mode==CPT_DONE||s->mode==CPT_TRIPPED)return;
  if(s->mode==CPT_STOPPING){if(reason!=ARM_OK)s->result=reason;return;}
+ s->stop_from=s->mode;s->stop_reason=reason;
  s->reference_confirmed=false;s->pending=false;s->iq_pending=false;CascadePid_Reset(&s->position_pid);CascadePid_Reset(&s->velocity_pid);s->desired_velocity=0;s->command_current=0;s->result=reason;s->mode=CPT_STOPPING;s->stage_ms=now;s->stop_confirmed=false;s->stop_feedback_seq=s->feedback_seq;
  if(!s->io.permitted||!s->io.send||!s->io.revoke){s->mode=CPT_TRIPPED;s->result=ARM_OUTPUT_DISABLED;return;}
  s->io.revoke(s->io.context); /* Abort queued prior motion before stop traffic. */
@@ -32,12 +33,21 @@ void CurrentPidTrial_Stop(CurrentPidTrial*s,ArmResult reason,uint32_t now){
  if(b==ARM_OK)b=s->io.send(s->io.context,&f,1); /* Attempt disable even if zero failed. */
  if(a!=ARM_OK||b!=ARM_OK)s->result=ARM_BUS_ERROR;
 }
+/* Cancel queued nonzero output before a normal finite command finishes. The
+ * transport arm callback only restores permission; no motor ENABLE is emitted. */
+static void settle(CurrentPidTrial*s,uint32_t now){
+ s->mode=CPT_SETTLING;s->stage_ms=s->last_stop_poll=now;s->settle_feedback_seq=s->feedback_seq;
+ s->desired_velocity=s->command_current=0;CascadePid_Reset(&s->position_pid);CascadePid_Reset(&s->velocity_pid);
+ s->io.revoke(s->io.context);ArmResult r=s->io.arm(s->io.context);
+ if(r==ARM_OK)r=send_parameter(s,CG_PARAM_CURRENT,0);
+ if(r!=ARM_OK)CurrentPidTrial_Stop(s,r,now);
+}
 ArmResult CurrentPidTrial_Prepare(CurrentPidTrial*s,const CurrentPidTrialConfig*c,uint32_t session,uint32_t nonce,uint32_t now,bool exclusive){
  if(!s||!CurrentPidTrial_ValidConfig(c)||!session||!nonce)return ARM_INVALID_ARGUMENT;
  if(!exclusive||(s->mode!=CPT_IDLE&&s->mode!=CPT_DONE)||s->fault_latched)return ARM_NOT_READY;
  if(s->session==session&&nonce<=s->last_nonce)return ARM_NOT_READY;
  if(!s->io.permitted||!s->io.send||!s->io.revoke||!s->io.arm)return ARM_OUTPUT_DISABLED;
- s->config=*c;CascadePid_Reset(&s->position_pid);CascadePid_Reset(&s->velocity_pid);s->iq_pending=s->iq_valid=false;s->iq_request_ms=now;s->measured_iq_a=0;s->desired_velocity=0;s->command_current=0;s->session=session;s->last_nonce=nonce;s->mode=CPT_PREPARING;s->result=ARM_OK;s->setup_stage=0;s->pending=false;s->param_ok=false;s->reference_confirmed=false;s->ever_enabled=false;s->stop_confirmed=false;
+ s->config=*c;CascadePid_Reset(&s->position_pid);CascadePid_Reset(&s->velocity_pid);s->iq_pending=s->iq_valid=false;s->iq_request_ms=now;s->measured_iq_a=0;s->desired_velocity=0;s->command_current=0;s->session=session;s->last_nonce=nonce;s->mode=CPT_PREPARING;s->result=ARM_OK;s->stop_from=CPT_IDLE;s->stop_reason=ARM_OK;s->setup_stage=0;s->pending=false;s->param_ok=false;s->reference_confirmed=false;s->ever_enabled=false;s->stop_confirmed=false;
  memset(&s->feedback,0,sizeof(s->feedback));s->start_ms=s->stage_ms=s->last_step_ms=s->last_stop_poll=now;s->feedback_seq=0;
  CanFrame f;ArmResult r=CyberGear_EncodeSimple(c->motor_id,c->host_id,CG_DISABLE,&f);if(r==ARM_OK)r=s->io.send(s->io.context,&f,1);
  if(r!=ARM_OK){CurrentPidTrial_Stop(s,r,now);}
@@ -62,7 +72,7 @@ ArmResult CurrentPidTrial_Arm(CurrentPidTrial*s,uint32_t session,uint32_t nonce,
  if(!token(s,session,nonce)||!exclusive||s->mode!=CPT_READY||!s->reference_confirmed)return ARM_NOT_READY;
  ArmResult r=health(s,now);if(r!=ARM_OK)return r;
  if(s->feedback.enabled||fabsf(s->feedback.position_rad-s->reference_rad)>0.01f||fabsf(s->feedback.velocity_rad_s)>0.01f)return ARM_NOT_READY;
- if((uint32_t)(now-s->start_ms)>30000U){s->reference_confirmed=false;return ARM_TIMEOUT;}
+ if((uint32_t)(now-s->start_ms)>CPT_READY_MS){s->reference_confirmed=false;return ARM_TIMEOUT;}
  s->io.revoke(s->io.context); /* Discard queued disabled-state refresh STOP before Enable. */
  r=s->io.arm(s->io.context);if(r!=ARM_OK)return r;
  s->mode=CPT_ENABLING;s->power_ms=s->stage_ms=s->last_step_ms=now;s->ever_enabled=true;s->command_current=0;s->last_stop_poll=now;s->arm_feedback_seq=s->feedback_seq;
@@ -151,24 +161,34 @@ void CurrentPidTrial_Step(CurrentPidTrial*s,uint32_t now,bool exclusive){
  }
  if(s->mode==CPT_PREPARING||s->mode==CPT_VERIFYING){
   if(s->mode==CPT_PREPARING&&s->setup_stage>0){ArmResult hr=health(s,now);if(hr!=ARM_OK||s->feedback.enabled){CurrentPidTrial_Stop(s,hr==ARM_OK?ARM_NOT_READY:hr,now);return;}}
-  if(s->mode==CPT_VERIFYING){ArmResult hr=health(s,now);if(hr!=ARM_OK||!s->feedback.enabled){CurrentPidTrial_Stop(s,hr==ARM_OK?ARM_NOT_READY:hr,now);return;}if((uint32_t)(now-s->power_ms)>=CPT_POWER_MS){CurrentPidTrial_Stop(s,ARM_TIMEOUT,now);return;}}
+  if(s->mode==CPT_VERIFYING){ArmResult hr=health(s,now);if(hr!=ARM_OK||!s->feedback.enabled){CurrentPidTrial_Stop(s,hr==ARM_OK?ARM_NOT_READY:hr,now);return;}if(!s->config.persistent_enable&&(uint32_t)(now-s->power_ms)>=CPT_POWER_MS){CurrentPidTrial_Stop(s,ARM_TIMEOUT,now);return;}}
   if(s->mode==CPT_PREPARING&&(uint32_t)(now-s->start_ms)>=CPT_PREPARE_MS){CurrentPidTrial_Stop(s,ARM_TIMEOUT,now);return;}
   if(!s->setup_stage){if(fresh(s,now)&&!s->feedback.enabled&&!s->feedback.fault){s->setup_stage=1;ArmResult r=setup(s,now);if(r!=ARM_OK)CurrentPidTrial_Stop(s,r,now);}return;}
   if(s->pending&&!s->param_ok){if((uint32_t)(now-s->stage_ms)>=CPT_PARAM_MS)CurrentPidTrial_Stop(s,ARM_TIMEOUT,now);return;}
   if(s->param_ok){s->pending=false;s->param_ok=false;if(++s->setup_stage>2){s->mode=s->mode==CPT_VERIFYING?CPT_HOLDING:CPT_READY;return;}ArmResult r=setup(s,now);if(r!=ARM_OK)CurrentPidTrial_Stop(s,r,now);}return;
  }
  ArmResult r=health(s,now);if(r!=ARM_OK){CurrentPidTrial_Stop(s,r,now);return;}
- if(s->mode==CPT_READY){if(s->feedback.enabled||(uint32_t)(now-s->start_ms)>30000U)CurrentPidTrial_Stop(s,ARM_NOT_READY,now);return;}
- if(powered(s)&&(uint32_t)(now-s->power_ms)>=CPT_POWER_MS){CurrentPidTrial_Stop(s,ARM_OK,now);return;}
+ if(s->mode==CPT_READY){if(s->feedback.enabled||(uint32_t)(now-s->start_ms)>CPT_READY_MS)CurrentPidTrial_Stop(s,ARM_NOT_READY,now);return;}
+ if(!s->config.persistent_enable&&powered(s)&&(uint32_t)(now-s->power_ms)>=CPT_POWER_MS){CurrentPidTrial_Stop(s,ARM_OK,now);return;}
  if(s->mode==CPT_ENABLING){
   if(s->feedback_seq!=s->arm_feedback_seq&&s->feedback.enabled&&(uint32_t)(s->feedback.last_rx_tick-s->power_ms)<CPT_PARAM_MS&&fabsf(s->feedback.velocity_rad_s)<0.01f){s->mode=CPT_VERIFYING;s->setup_stage=1;ArmResult sr=setup(s,now);if(sr!=ARM_OK)CurrentPidTrial_Stop(s,sr,now);return;}
   if((uint32_t)(now-s->power_ms)>=CPT_PARAM_MS){CurrentPidTrial_Stop(s,ARM_TIMEOUT,now);}
   return;
  }
  if(!s->feedback.enabled){CurrentPidTrial_Stop(s,ARM_NOT_READY,now);return;}
- if(s->mode==CPT_HOLDING||s->mode==CPT_RUNNING){
+ if(s->mode==CPT_HOLDING||s->mode==CPT_RUNNING||s->mode==CPT_SETTLING){
   if(CurrentPidTrial_CurrentFresh(s,now)&&fabsf(s->measured_iq_a)>s->config.current_a+0.1f){CurrentPidTrial_Stop(s,ARM_OUT_OF_LIMIT,now);return;}
   r=request_iq(s,now);if(r!=ARM_OK){CurrentPidTrial_Stop(s,r,now);return;}
+ }
+ if(s->mode==CPT_SETTLING){
+  /* Boundary supervision also applies while coasting at zero current. */
+  float d=s->feedback.position_rad-s->reference_rad;
+  float margin=fabsf(s->feedback.velocity_rad_s)*0.1f+0.002f;
+  if(d-margin<=s->config.lower_delta||d+margin>=s->config.upper_delta){CurrentPidTrial_Stop(s,ARM_OUT_OF_LIMIT,now);return;}
+  if((uint32_t)(now-s->stage_ms)>=CPT_PARAM_MS){CurrentPidTrial_Stop(s,ARM_TIMEOUT,now);return;}
+  if(s->feedback_seq!=s->settle_feedback_seq&&fabsf(s->feedback.velocity_rad_s)<0.01f){s->mode=CPT_HOLDING;s->last_stop_poll=now;return;}
+  if((uint32_t)(now-s->last_stop_poll)>=5U){s->last_stop_poll=now;r=send_parameter(s,CG_PARAM_CURRENT,0);if(r!=ARM_OK)CurrentPidTrial_Stop(s,r,now);}
+  return;
  }
  if(s->mode==CPT_HOLDING){
   if(fabsf(s->feedback.velocity_rad_s)>0.01f){CurrentPidTrial_Stop(s,ARM_OUT_OF_LIMIT,now);return;}
@@ -180,7 +200,8 @@ void CurrentPidTrial_Step(CurrentPidTrial*s,uint32_t now,bool exclusive){
   float moved=fabsf(s->feedback.position_rad-s->start_rad);
   float margin=fabsf(s->feedback.velocity_rad_s)*0.1f+0.002f; /* Early stop allowance, NOT a stopping-distance guarantee. */
   float delta=s->feedback.position_rad-s->reference_rad;
-  if((uint32_t)(now-s->run_ms)>=s->duration_ms||moved+margin>=s->max_travel||delta-margin<=s->config.lower_delta||delta+margin>=s->config.upper_delta){CurrentPidTrial_Stop(s,ARM_OK,now);return;}
+  if(delta-margin<=s->config.lower_delta||delta+margin>=s->config.upper_delta){CurrentPidTrial_Stop(s,s->config.persistent_enable?ARM_OUT_OF_LIMIT:ARM_OK,now);return;}
+  if((uint32_t)(now-s->run_ms)>=s->duration_ms||moved+margin>=s->max_travel){if(s->config.persistent_enable)settle(s,now);else CurrentPidTrial_Stop(s,ARM_OK,now);return;}
   if(s->feedback_seq==s->control_feedback_seq){refresh_current(s,now);return;}
   s->control_feedback_seq=s->feedback_seq;
   uint32_t tick=s->feedback.last_rx_tick;
