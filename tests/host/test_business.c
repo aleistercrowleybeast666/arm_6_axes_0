@@ -904,9 +904,23 @@ static void Test_MenuSoftStop(void)
     assert(control.machine.state == ROBOT_SOFT_STOPPED && operation.snapshot.aborted);
     puts("Touch confirmation reaches existing SoftStop/queue clear/latched hold/no automatic restart/software stop regression PASS");
 }
+static void Test_CanDiagnostics(void)
+{
+ char out[256];BspCanDiagnostics d={0};BusinessMock_SetCanDiagnostics(&d);
+ DebugCli_Execute("can rx",0,out,sizeof out);assert(strstr(out,"valid=0")&&strstr(out,"age_ms=4294967295"));
+ d.hal_errors=3;d.last_hal_error=0x20;d.rx_received=7;d.tx_submitted=127;d.tx_completed=120;d.now_ms=105;
+ d.last_rx=(CanFrame){.ext_id=0x11000300,.extended=true,.dlc=8,.tick=100,.data={5,0x70,0,0,2,0xaa,0xbb,0xcc}};
+ d.last_tx=d.last_rx;d.btr=0x123;d.pclk1_hz=42000000;BusinessMock_SetCanDiagnostics(&d);
+ DebugCli_Execute("can",0,out,sizeof out);assert(strstr(out,"errors_count=3")&&strstr(out,"last_hal=0x20")&&strstr(out,"tx_submit=127")&&strstr(out,"tx_ok=120"));
+ DebugCli_Execute("can rx",0,out,sizeof out);assert(strstr(out,"id=0x11000300")&&strstr(out,"age_ms=5")&&strstr(out,"05 70 00 00 02 aa bb cc"));
+ DebugCli_Execute("can tx",0,out,sizeof out);assert(strstr(out,"CANTX valid=1"));
+ DebugCli_Execute("can hw",0,out,sizeof out);assert(strstr(out,"BTR=0x00000123")&&strstr(out,"pclk1_hz=42000000"));
+ assert(strstr(out,"\r\n"));puts("CAN read-only statistics/raw frames/hardware formatting PASS");
+}
 int main(void)
 {
     Test_Defaults();
+    Test_CanDiagnostics();
     Test_CrcHeader();
     Test_Interpolation();
     Test_Storage();

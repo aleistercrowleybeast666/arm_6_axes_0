@@ -1,6 +1,8 @@
 #ifndef __BUSINESS_MOCK_H
 #define __BUSINESS_MOCK_H
 #include "motor_backend.h"
+#include "bsp_can.h"
+void BusinessMock_SetCanDiagnostics(const BspCanDiagnostics *);
 #include "app_snapshot.h"
 #include "storage_backend.h"
 void BusinessMock_Reset(void);

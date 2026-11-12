@@ -18,6 +18,8 @@ static unsigned list_index, writes;
 static bool mounted = true, armed, online = true, teach_allowed = true, teaching;
 static MotorSnapshot motor;
 static AppSnapshot app;
+static BspCanDiagnostics can_diagnostics;
+void BusinessMock_SetCanDiagnostics(const BspCanDiagnostics*d){can_diagnostics=*d;}
 static bool Mock_Fail(void)
 {
     if (fail_after < 0)
@@ -75,6 +77,7 @@ void BusinessMock_Reset(void)
     armed = teaching = false;
     motor = (MotorSnapshot){0};
     app = (AppSnapshot){0};
+    can_diagnostics=(BspCanDiagnostics){0};
 }
 void BusinessMock_SetApp(const AppSnapshot *s)
 {
@@ -86,7 +89,7 @@ void App_GetSnapshot(AppSnapshot *s)
 }
 void BspCan_GetDiagnostics(BspCanDiagnostics *d)
 {
-    *d = (BspCanDiagnostics){0};
+    *d = can_diagnostics;
 }
 void BusinessMock_SetMounted(bool v)
 {

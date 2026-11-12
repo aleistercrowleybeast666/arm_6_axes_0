@@ -277,4 +277,9 @@ void DMA2_Stream6_IRQHandler(void)
 
 /* USER CODE BEGIN 1 */
 
+void CAN1_TX_IRQHandler(void)
+{
+    HAL_CAN_IRQHandler(Can_GetHandle());
+}
+
 /* USER CODE END 1 */

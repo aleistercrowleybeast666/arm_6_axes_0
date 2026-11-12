@@ -69,8 +69,15 @@ ArmResult BspCan_TrySend(const CanFrame *f)
         return ARM_QUEUE_FULL;
     CAN_TxHeaderTypeDef header = {.ExtId = f->ext_id, .IDE = CAN_ID_EXT, .RTR = CAN_RTR_DATA, .DLC = 8};
     uint32_t mailbox;
-    return HAL_CAN_AddTxMessage(can, &header, (uint8_t *)f->data, &mailbox) == HAL_OK ? ARM_OK
-                                                                                      : ARM_BUS_ERROR;
+    if (HAL_CAN_AddTxMessage(can, &header, (uint8_t *)f->data, &mailbox) != HAL_OK)
+    {
+        ++diagnostics.tx_submit_failed;
+        diagnostics.last_hal_error = HAL_CAN_GetError(can);
+        return ARM_BUS_ERROR;
+    }
+    ++diagnostics.tx_submitted;
+    diagnostics.last_tx = *f; /* Queue acceptance is not bus ACK/completion. */
+    return ARM_OK;
 #endif
 }
 void BspCan_AbortTx(void)
@@ -87,6 +94,19 @@ void BspCan_GetDiagnostics(BspCanDiagnostics *d)
     {
         taskENTER_CRITICAL();
         *d = diagnostics;
+        d->now_ms = HAL_GetTick();
+#if !ARM_NO_MOTOR_BRINGUP
+        CAN_HandleTypeDef *can = Can_GetHandle();
+        d->hal_state = (uint32_t)can->State;
+        if (can->Instance != NULL && (RCC->APB1ENR & RCC_APB1ENR_CAN1EN) != 0)
+        {
+            d->esr = can->Instance->ESR;
+            d->tsr = can->Instance->TSR;
+            d->rf0r = can->Instance->RF0R;
+            d->btr = can->Instance->BTR;
+            d->pclk1_hz = HAL_RCC_GetPCLK1Freq();
+        }
+#endif
         taskEXIT_CRITICAL();
     }
 }
@@ -110,6 +130,7 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *can)
         f.extended = header.IDE == CAN_ID_EXT;
         f.remote = header.RTR == CAN_RTR_REMOTE;
         f.tick = HAL_GetTick();
+        diagnostics.last_rx = f;
         if (!f.extended || f.remote || f.dlc != 8)
         {
             ++diagnostics.rx_invalid;
@@ -130,3 +151,19 @@ void HAL_CAN_ErrorCallback(CAN_HandleTypeDef *can)
         diagnostics.last_hal_error = HAL_CAN_GetError(can);
     }
 }
+
+/* TX interrupt is enabled alongside RX/SCE; these counters only observe outcomes. */
+static void tx_complete(CAN_HandleTypeDef *can)
+{
+    if (can != NULL && can->Instance == BOARD_CAN_INSTANCE) ++diagnostics.tx_completed;
+}
+static void tx_abort(CAN_HandleTypeDef *can)
+{
+    if (can != NULL && can->Instance == BOARD_CAN_INSTANCE) ++diagnostics.tx_aborted;
+}
+void HAL_CAN_TxMailbox0CompleteCallback(CAN_HandleTypeDef *can) { tx_complete(can); }
+void HAL_CAN_TxMailbox1CompleteCallback(CAN_HandleTypeDef *can) { tx_complete(can); }
+void HAL_CAN_TxMailbox2CompleteCallback(CAN_HandleTypeDef *can) { tx_complete(can); }
+void HAL_CAN_TxMailbox0AbortCallback(CAN_HandleTypeDef *can) { tx_abort(can); }
+void HAL_CAN_TxMailbox1AbortCallback(CAN_HandleTypeDef *can) { tx_abort(can); }
+void HAL_CAN_TxMailbox2AbortCallback(CAN_HandleTypeDef *can) { tx_abort(can); }

@@ -93,12 +93,22 @@ void DebugCli_Execute(const char *line, uint32_t now, char *out, size_t n)
                           s.configured, s.coordinates_ready, online, enabled, (unsigned long)faults);
         return;
     }
-    if (!strcmp(line, "can"))
+    if (!strcmp(line, "can") || !strcmp(line, "can rx") || !strcmp(line, "can tx") || !strcmp(line, "can hw"))
     {
         BspCanDiagnostics d;
         BspCan_GetDiagnostics(&d);
-        (void)Text_Format(out, n, "CAN errors=0x%lx RX overflow=%lu armed=%u\r\n",
-                          (unsigned long)d.hal_errors, (unsigned long)d.rx_overflow, MotorManager_IsArmed());
+        if (!strcmp(line, "can hw"))
+            (void)Text_Format(out,n,"CANHW ESR=0x%08lx TSR=0x%08lx RF0R=0x%08lx BTR=0x%08lx pclk1_hz=%lu state=%lu now_ms=%lu\r\n",
+                (unsigned long)d.esr,(unsigned long)d.tsr,(unsigned long)d.rf0r,(unsigned long)d.btr,(unsigned long)d.pclk1_hz,(unsigned long)d.hal_state,(unsigned long)d.now_ms);
+        else if (!strcmp(line,"can rx") || !strcmp(line,"can tx")) {
+            bool rx=!strcmp(line,"can rx");const CanFrame *f=rx?&d.last_rx:&d.last_tx;
+            (void)Text_Format(out,n,"CAN%s valid=%u id=0x%08lx ext=%u rtr=%u dlc=%u tick=%lu age_ms=%lu data=%02x %02x %02x %02x %02x %02x %02x %02x\r\n",
+                rx?"RX":"TX",f->dlc!=0,(unsigned long)f->ext_id,f->extended,f->remote,f->dlc,(unsigned long)f->tick,(unsigned long)(f->dlc?(uint32_t)(d.now_ms-f->tick):UINT32_MAX),
+                f->data[0],f->data[1],f->data[2],f->data[3],f->data[4],f->data[5],f->data[6],f->data[7]);
+        } else
+            (void)Text_Format(out,n,"CAN errors_count=%lu last_hal=0x%lx rx=%lu invalid=%lu overflow=%lu tx_submit=%lu tx_ok=%lu tx_abort=%lu tx_fail=%lu armed=%u\r\n",
+                (unsigned long)d.hal_errors,(unsigned long)d.last_hal_error,(unsigned long)d.rx_received,(unsigned long)d.rx_invalid,(unsigned long)d.rx_overflow,
+                (unsigned long)d.tx_submitted,(unsigned long)d.tx_completed,(unsigned long)d.tx_aborted,(unsigned long)d.tx_submit_failed,MotorManager_IsArmed());
         return;
     }
     if (!strcmp(line, "tf") || !strcmp(line, "tracks"))
