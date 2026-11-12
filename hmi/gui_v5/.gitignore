@@ -11,3 +11,7 @@
 !/dist/DWIN_SET/14ShowFile.bin
 !/dist/DWIN_SET/22_Config.bin
 !/dist/DWIN_SET/23_Unicode16.bin
+
+/dist/previews/
+
+/native-v5/TFT/coords_13.json

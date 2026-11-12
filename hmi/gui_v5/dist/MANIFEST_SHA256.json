@@ -1,0 +1,231 @@
+{
+  "version": 5,
+  "pages": 48,
+  "generated_utc": "2026-11-12T16:21:14.814821+00:00",
+  "physical_tested": false,
+  "files": [
+    {
+      "file": "DWIN_SET/13TouchFile.bin",
+      "bytes": 22274,
+      "sha256": "863b9ac6836373ccd908752a87618e68bf4a238dc54f483cc4a0d8c3eb05e1f7"
+    },
+    {
+      "file": "DWIN_SET/14ShowFile.bin",
+      "bytes": 21920,
+      "sha256": "5f6f4371894c6ea4c349dcb38c1f16efe8df083f249474e3933424c659c94d32"
+    },
+    {
+      "file": "DWIN_SET/22_Config.bin",
+      "bytes": 131076,
+      "sha256": "1215d346158e9a351457198d6da53678bd6005ef90d1870e7685ae9a27b76acf"
+    },
+    {
+      "file": "DWIN_SET/23_Unicode16.bin",
+      "bytes": 2096640,
+      "sha256": "4c827b58d8f799cf2940a0f0f0ec6601e5cfe23a14c1607af1bc307ef9c9c2d7"
+    },
+    {
+      "file": "DWIN_SET/32.ICL",
+      "bytes": 5286604,
+      "sha256": "2a7471caaa9fd6e1134e3522e1923f933f5d9f76e9fa8f0448c2bd6bd6c0eee4"
+    }
+  ],
+  "sources": [
+    {
+      "file": "native-v5\\TFT\\00_dark_zh_0.bmp.tft",
+      "sha256": "d9710949766b79a3a8cfaa7e9aee5132b9ce36fff2302d395c07460d5b7ca6e7"
+    },
+    {
+      "file": "native-v5\\TFT\\01_dark_zh_1.bmp.tft",
+      "sha256": "76264a58cbc760aa730981b3adcf31a4d9eeb4e94fe5c19d2e59aed6640c9a08"
+    },
+    {
+      "file": "native-v5\\TFT\\02_dark_zh_2.bmp.tft",
+      "sha256": "45dd0ade13f217b7898f8aacb9465ed2ed92d0c17254e0f9981381ce191ac5f0"
+    },
+    {
+      "file": "native-v5\\TFT\\03_dark_zh_3.bmp.tft",
+      "sha256": "01e7d69f7a49ad356bb6211d67929a81d9ed5cdcff6a97f74c9c0d699a6c3a55"
+    },
+    {
+      "file": "native-v5\\TFT\\04_dark_zh_4.bmp.tft",
+      "sha256": "64d1ca3968b63a64dfc24f19fbfb12c211df5904782b15543a9302337f955468"
+    },
+    {
+      "file": "native-v5\\TFT\\05_dark_zh_5.bmp.tft",
+      "sha256": "2845efba061229dd7ea6b4548bd76f8e68ab134195bfb14908ca17d3aaf842ba"
+    },
+    {
+      "file": "native-v5\\TFT\\06_dark_zh_6.bmp.tft",
+      "sha256": "ea5cb2ef5401e3e13502165d9dcbe1d2c107441844204844a2a7c6f31d90c07a"
+    },
+    {
+      "file": "native-v5\\TFT\\07_dark_zh_7.bmp.tft",
+      "sha256": "0f0ec25da1ea38fdb235f081ab59237927a0eaa5e3f3403790539e39cb26d289"
+    },
+    {
+      "file": "native-v5\\TFT\\08_dark_zh_8.bmp.tft",
+      "sha256": "db302610581c2ce1945ff04c75df43c250baf1ea983ab1d5517cb891711f5a50"
+    },
+    {
+      "file": "native-v5\\TFT\\09_dark_zh_9.bmp.tft",
+      "sha256": "abe4839995469fd9d4cd5eb46f6a2eda33a38e906c2a023bc0cb25050639dad7"
+    },
+    {
+      "file": "native-v5\\TFT\\10_light_zh_0.bmp.tft",
+      "sha256": "fadae5cf6aff7e16d124c8cd039aaf0ebfc59035633a13bcb5b2c376f271dc12"
+    },
+    {
+      "file": "native-v5\\TFT\\11_light_zh_1.bmp.tft",
+      "sha256": "ce7cd68ef99f061cb235c61292322e6b1e2faf871ec87d33a2eb9892f76999a1"
+    },
+    {
+      "file": "native-v5\\TFT\\12_light_zh_2.bmp.tft",
+      "sha256": "3df83f35517ddf45d37725730f91f382dc7c8d577b7ad61e734e69fcb35367d3"
+    },
+    {
+      "file": "native-v5\\TFT\\13_light_zh_3.bmp.tft",
+      "sha256": "e34f99f5dc8fc9212ef8175dd04578d6f82a01154b1e3ba47ee600323188f40e"
+    },
+    {
+      "file": "native-v5\\TFT\\14_light_zh_4.bmp.tft",
+      "sha256": "4136ed3627b062248dc2aacc66f2fc3af68a20e17638f691b1251f182a02b2a5"
+    },
+    {
+      "file": "native-v5\\TFT\\15_light_zh_5.bmp.tft",
+      "sha256": "ad74186f1952a997d6e6a5c66e425917123f7dc16c4143aeeec5b9174bee8f25"
+    },
+    {
+      "file": "native-v5\\TFT\\16_light_zh_6.bmp.tft",
+      "sha256": "08a9c58ed28eed528d23c50bc7f37b77dfd275ba95eeacd953617d4aa3fe4497"
+    },
+    {
+      "file": "native-v5\\TFT\\17_light_zh_7.bmp.tft",
+      "sha256": "baefd055fe1a30cb6c50aa1153416e772222442506a090ea50c6a90b65878ad2"
+    },
+    {
+      "file": "native-v5\\TFT\\18_light_zh_8.bmp.tft",
+      "sha256": "6e2e78d687128283ac660686d50c0747357ef1d54bad2d6c92b4f76bdac605ce"
+    },
+    {
+      "file": "native-v5\\TFT\\19_light_zh_9.bmp.tft",
+      "sha256": "a66622d1a61425c812b98c578f4672f340d32a08063d4a51784a267e82312d3f"
+    },
+    {
+      "file": "native-v5\\TFT\\20_dark_en_0.bmp.tft",
+      "sha256": "a75aa9bddbd2fbb59b96bab27b8308e79efb0eee8f2d91116176ddd929a57247"
+    },
+    {
+      "file": "native-v5\\TFT\\21_dark_en_1.bmp.tft",
+      "sha256": "0e31709b4693afddafdff8026b5bbe0ed2cc822abcf85d74a0dc2eab12cbb03e"
+    },
+    {
+      "file": "native-v5\\TFT\\22_dark_en_2.bmp.tft",
+      "sha256": "bb7090d759d68f713f71e2c5acaee8b227ac499a9d0303e16e15d76de101db32"
+    },
+    {
+      "file": "native-v5\\TFT\\23_dark_en_3.bmp.tft",
+      "sha256": "6185efdeef7373c33a1188ab7ab1311dbb67ed6694c320468c575b46608cdf09"
+    },
+    {
+      "file": "native-v5\\TFT\\24_dark_en_4.bmp.tft",
+      "sha256": "397ca5afaa06a430e3788d9b29483905263f782701d1641002507f1f60e4ccb2"
+    },
+    {
+      "file": "native-v5\\TFT\\25_dark_en_5.bmp.tft",
+      "sha256": "3f82d24d9a3c4c16c55919084e0e3a1d86ecc7ccfb11b70469d7cbe2ce5a6ae1"
+    },
+    {
+      "file": "native-v5\\TFT\\26_dark_en_6.bmp.tft",
+      "sha256": "2ca8b47fe7598e151ea68e90d87760685152c1cfff854d87f4da27bf9497db42"
+    },
+    {
+      "file": "native-v5\\TFT\\27_dark_en_7.bmp.tft",
+      "sha256": "b9963452696c237d01ec9754cfd33cc50c1d8434fe4e3864025dd13d9a54ef7e"
+    },
+    {
+      "file": "native-v5\\TFT\\28_dark_en_8.bmp.tft",
+      "sha256": "45168559d759e3c96effb3f6030e7103698e09f98c31bf7f2b1d651b74bb89e6"
+    },
+    {
+      "file": "native-v5\\TFT\\29_dark_en_9.bmp.tft",
+      "sha256": "052f787d135352c0c1ca92767476f1c57ebabb9a27e0d315aad91a9b29fe5b05"
+    },
+    {
+      "file": "native-v5\\TFT\\30_light_en_0.bmp.tft",
+      "sha256": "917698399c0c0d72859574592499df5166b225ad994fe5a975e95d6d91111c6d"
+    },
+    {
+      "file": "native-v5\\TFT\\31_light_en_1.bmp.tft",
+      "sha256": "2b167b83313ea4d24f86967d29108cff2d9080b661a079c7da60b8c91e6bbffd"
+    },
+    {
+      "file": "native-v5\\TFT\\32_light_en_2.bmp.tft",
+      "sha256": "2b7d9b982efd3da86273b19d0039298749900f77247def1fefc8876c1f5484e1"
+    },
+    {
+      "file": "native-v5\\TFT\\33_light_en_3.bmp.tft",
+      "sha256": "f3ec257bfca649b04dad2829676184bde046ee5a3e9f58daf9c3273da081c7cc"
+    },
+    {
+      "file": "native-v5\\TFT\\34_light_en_4.bmp.tft",
+      "sha256": "94702497cac55422b704efdeaca50578efff49959f4f6b245507f0bd62b4ce13"
+    },
+    {
+      "file": "native-v5\\TFT\\35_light_en_5.bmp.tft",
+      "sha256": "aa186252a54ee6afdfaebbe0fd2a7a8615a2c83f6c21f36218ff25638fd565b3"
+    },
+    {
+      "file": "native-v5\\TFT\\36_light_en_6.bmp.tft",
+      "sha256": "e621bf1d6f9e92f2de6d7af9ed994a9c4edd0bd3267072b0386f10d50105974f"
+    },
+    {
+      "file": "native-v5\\TFT\\37_light_en_7.bmp.tft",
+      "sha256": "5fd3d45e0e3243f862b44805188d1d1816771d5435793011f4c267a525b7bd9c"
+    },
+    {
+      "file": "native-v5\\TFT\\38_light_en_8.bmp.tft",
+      "sha256": "eec3c8a36af43499963ce04b5666008d5fe16a6d9ea7be5c4221e6bc2cd0696d"
+    },
+    {
+      "file": "native-v5\\TFT\\39_light_en_9.bmp.tft",
+      "sha256": "130973fe1227fe40f2bec9a2af2498f48ce7106c5d8673db0ce81753205cc66e"
+    },
+    {
+      "file": "native-v5\\TFT\\40_dark_zh_10.bmp.tft",
+      "sha256": "f12f3973589cac253835b76416539d01a9d75857296d5210b195e9ec800b8434"
+    },
+    {
+      "file": "native-v5\\TFT\\41_dark_zh_11.bmp.tft",
+      "sha256": "8d0dcce07293db3a00ded7c45a03aae524a526e5ae3791cab156e43df9a4cf03"
+    },
+    {
+      "file": "native-v5\\TFT\\42_light_zh_10.bmp.tft",
+      "sha256": "705266d465ec9dc346f93b9a4451c7d709c1b5d69cbb30b47a74dbe9a9282632"
+    },
+    {
+      "file": "native-v5\\TFT\\43_light_zh_11.bmp.tft",
+      "sha256": "49af30e4ac9262470e1eb88cef136cc13cd769529b25cd00d10ae371a9b8c1b5"
+    },
+    {
+      "file": "native-v5\\TFT\\44_dark_en_10.bmp.tft",
+      "sha256": "466bce10ca6137f5b6d4628b7728ccb30d818eca055d05f59b668ef60a04879f"
+    },
+    {
+      "file": "native-v5\\TFT\\45_dark_en_11.bmp.tft",
+      "sha256": "a5863dfb2e38f8f1d4b4470d9aba880a1f5e596d4f434b5223ff695b33ef5eb9"
+    },
+    {
+      "file": "native-v5\\TFT\\46_light_en_10.bmp.tft",
+      "sha256": "3a6b42bb51becf4287988015e348893c04e03ab70516de44de0bd8b845793cbf"
+    },
+    {
+      "file": "native-v5\\TFT\\47_light_en_11.bmp.tft",
+      "sha256": "81451178f39ac8cadc0a3157435d02f28a68615d0466026810db776b4bc8f5b3"
+    },
+    {
+      "file": "native-v5\\TFT\\coords_13.json",
+      "sha256": "c58a7313f28e584439adb2ecce39b3e7012b49a099e9fa92821e7d58048a38a3"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "result": "PASS_OFFLINE_PAIRED_RELEASE",
+  "firmware_source_commit": "48ea0267ea5cd0cefe338fed85439713ed9ad16b",
+  "firmware_manifest_sha256": "74791f560c01cfd23c5cbe215eac8a458e4d96f4f4487257a1ed07569210a4b2",
+  "screen_contract_sha256": "7e4ff432dc14b9dbf45a0f8ccf0c13b801c33909e2391516d23c50b086e64419",
+  "layout_sha256": "8c54308882ea76119ea86f7e0f2ae53186aab4445db87ba63239f63209ccc68b",
+  "shared_service": "PidCli / CurrentPidTrial; CyberGear mode 3",
+  "screen_files": [
+    {
+      "file": "DWIN_SET/13TouchFile.bin",
+      "bytes": 22274,
+      "sha256": "863b9ac6836373ccd908752a87618e68bf4a238dc54f483cc4a0d8c3eb05e1f7"
+    },
+    {
+      "file": "DWIN_SET/14ShowFile.bin",
+      "bytes": 21920,
+      "sha256": "5f6f4371894c6ea4c349dcb38c1f16efe8df083f249474e3933424c659c94d32"
+    },
+    {
+      "file": "DWIN_SET/22_Config.bin",
+      "bytes": 131076,
+      "sha256": "1215d346158e9a351457198d6da53678bd6005ef90d1870e7685ae9a27b76acf"
+    },
+    {
+      "file": "DWIN_SET/23_Unicode16.bin",
+      "bytes": 2096640,
+      "sha256": "4c827b58d8f799cf2940a0f0f0ec6601e5cfe23a14c1607af1bc307ef9c9c2d7"
+    },
+    {
+      "file": "DWIN_SET/32.ICL",
+      "bytes": 5286604,
+      "sha256": "2a7471caaa9fd6e1134e3522e1923f933f5d9f76e9fa8f0448c2bd6bd6c0eee4"
+    }
+  ],
+  "firmware_host_tests": "43/43 PASS",
+  "firmware_arm_builds": [
+    "motor-crc0 PASS",
+    "motor-crc1 PASS"
+  ],
+  "physical_tested": false,
+  "limitations": [
+    "No screen or MCU flashing performed",
+    "No motor movement verified",
+    "ICL vendor compressed image payload not independently decoded"
+  ]
+}

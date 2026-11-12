@@ -1,0 +1,30 @@
+{
+  "source": {
+    "local_nav": 232,
+    "action": 184,
+    "helper": 48,
+    "text": 156,
+    "number": 16
+  },
+  "compiled": true,
+  "physical_tested": false,
+  "13": {
+    "file": "D:\\stm32_project\\arm_6_axes_0\\hmi\\gui_v5\\native-v5\\DWIN_SET\\13TouchFile.bin",
+    "bytes": 22274,
+    "sha256": "863b9ac6836373ccd908752a87618e68bf4a238dc54f483cc4a0d8c3eb05e1f7",
+    "controls": 464
+  },
+  "14": {
+    "file": "D:\\stm32_project\\arm_6_axes_0\\hmi\\gui_v5\\native-v5\\DWIN_SET\\14ShowFile.bin",
+    "bytes": 21920,
+    "sha256": "5f6f4371894c6ea4c349dcb38c1f16efe8df083f249474e3933424c659c94d32",
+    "controls": 172
+  },
+  "22": {
+    "file": "D:\\stm32_project\\arm_6_axes_0\\hmi\\gui_v5\\native-v5\\DWIN_SET\\22_Config.bin",
+    "bytes": 131076,
+    "sha256": "1215d346158e9a351457198d6da53678bd6005ef90d1870e7685ae9a27b76acf",
+    "authorization_regions_zero": 61
+  },
+  "result": "PASS"
+}

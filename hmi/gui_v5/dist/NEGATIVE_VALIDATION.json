@@ -1,0 +1,40 @@
+{
+  "result": "PASS",
+  "mutations": [
+    {
+      "mutation": "local nav secretly writes action",
+      "rejected": true,
+      "reason": "page0 local_nav TP_ON"
+    },
+    {
+      "mutation": "wrong color on light theme",
+      "rejected": true,
+      "reason": "text/number foreground wrong theme"
+    },
+    {
+      "mutation": "cross-language logical mapping",
+      "rejected": true,
+      "reason": "variant/logical mapping"
+    },
+    {
+      "mutation": "auto navigating secure action",
+      "rejected": true,
+      "reason": "page0 action Pic_Next"
+    },
+    {
+      "mutation": "new-page variant mapping",
+      "rejected": true,
+      "reason": "variant/logical mapping"
+    },
+    {
+      "mutation": "new-page logical mapping",
+      "rejected": true,
+      "reason": "variant/logical mapping"
+    },
+    {
+      "mutation": "missing new-page helper",
+      "rejected": true,
+      "reason": "source manifest count"
+    }
+  ]
+}
