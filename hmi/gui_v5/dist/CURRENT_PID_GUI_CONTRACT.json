@@ -1,11 +1,38 @@
 {
   "schema": "sra.gui.current-pid.v5",
   "firmware": "single-pid-gui-20261112",
-  "layout_sha256": "8c54308882ea76119ea86f7e0f2ae53186aab4445db87ba63239f63209ccc68b",
+  "layout_sha256": "84eb3b86fc2016f8799ceebf9ae1411fd1d3e286d44c8a674c1ff31a4bdbdca9",
   "text_vp_base": 28682,
   "text_row_word_stride": 48,
   "status_vp_base": 29962,
   "stop_action": 5,
+  "library_page": {
+    "logical": [
+      0,
+      1
+    ],
+    "row_select_actions": [
+      80,
+      81,
+      82
+    ],
+    "previous": 65,
+    "next": 66,
+    "refresh": 64,
+    "review_start": 48,
+    "delete_custom": 97,
+    "rows": {
+      "6": "visible item 0",
+      "7": "visible item 1",
+      "8": "visible item 2",
+      "9": "selected builtin or custom",
+      "1": "readiness/refusal reason"
+    },
+    "page_number_vp": 29972,
+    "page_count_vp": 29973,
+    "order": "4 built-in entries followed by custom tracks",
+    "six_axis_execution": "requires actual backend readiness; commissioning firmware refuses motion"
+  },
   "pid_page": {
     "logical": 10,
     "physical_pages": [

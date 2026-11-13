@@ -126,75 +126,15 @@
           }
         },
         {
-          "kind": "local_nav",
-          "id": "tab-built-in",
-          "bounds": [
-            172,
-            108,
-            286,
-            44
-          ],
-          "target_page": 0,
-          "fields": {
-            "Pic_Id": 0,
-            "Pic_Next": 0,
-            "Pic_On": -1,
-            "tp_code": 65032,
-            "TP_ON": 0,
-            "TP_ON_C": 0,
-            "TP_OFF": 0,
-            "VP1S": 0,
-            "VP1T": 0,
-            "LEN1": 0,
-            "VP2S": 0,
-            "VP2T": 0,
-            "LEN2": 0,
-            "VP3S": 0,
-            "VP3T": 0,
-            "LEN3": 0,
-            "Keying": false
-          }
-        },
-        {
-          "kind": "local_nav",
-          "id": "tab-custom",
-          "bounds": [
-            478,
-            108,
-            298,
-            44
-          ],
-          "target_page": 1,
-          "fields": {
-            "Pic_Id": 0,
-            "Pic_Next": 1,
-            "Pic_On": -1,
-            "tp_code": 65032,
-            "TP_ON": 0,
-            "TP_ON_C": 0,
-            "TP_OFF": 0,
-            "VP1S": 0,
-            "VP1T": 0,
-            "LEN1": 0,
-            "VP2S": 0,
-            "VP2T": 0,
-            "LEN2": 0,
-            "VP3S": 0,
-            "VP3T": 0,
-            "LEN3": 0,
-            "Keying": false
-          }
-        },
-        {
           "kind": "action",
-          "id": "choose-0",
+          "id": "library-0",
           "bounds": [
             172,
-            172,
-            270,
-            48
+            121,
+            388,
+            56
           ],
-          "action": 32,
+          "action": 80,
           "fields": {
             "Pic_Id": 0,
             "Pic_Next": -1,
@@ -203,13 +143,13 @@
             "TP_ON": 1,
             "TP_ON_C": 0,
             "TP_OFF": 1,
-            "VP1S": 25616,
+            "VP1S": 27152,
             "VP1T": 22016,
             "LEN1": 24,
             "VP2S": 0,
             "VP2T": 0,
             "LEN2": 0,
-            "VP3S": 25600,
+            "VP3S": 27136,
             "VP3T": 22016,
             "LEN3": 24,
             "Keying": false
@@ -217,14 +157,14 @@
         },
         {
           "kind": "action",
-          "id": "choose-1",
+          "id": "library-1",
           "bounds": [
             172,
-            231,
-            270,
-            48
+            186,
+            388,
+            56
           ],
-          "action": 33,
+          "action": 81,
           "fields": {
             "Pic_Id": 0,
             "Pic_Next": -1,
@@ -233,13 +173,13 @@
             "TP_ON": 1,
             "TP_ON_C": 0,
             "TP_OFF": 1,
-            "VP1S": 25648,
+            "VP1S": 27184,
             "VP1T": 22016,
             "LEN1": 24,
             "VP2S": 0,
             "VP2T": 0,
             "LEN2": 0,
-            "VP3S": 25632,
+            "VP3S": 27168,
             "VP3T": 22016,
             "LEN3": 24,
             "Keying": false
@@ -247,14 +187,14 @@
         },
         {
           "kind": "action",
-          "id": "choose-2",
+          "id": "library-2",
           "bounds": [
             172,
-            290,
-            270,
-            48
+            251,
+            388,
+            56
           ],
-          "action": 34,
+          "action": 82,
           "fields": {
             "Pic_Id": 0,
             "Pic_Next": -1,
@@ -263,13 +203,13 @@
             "TP_ON": 1,
             "TP_ON_C": 0,
             "TP_OFF": 1,
-            "VP1S": 25680,
+            "VP1S": 27216,
             "VP1T": 22016,
             "LEN1": 24,
             "VP2S": 0,
             "VP2T": 0,
             "LEN2": 0,
-            "VP3S": 25664,
+            "VP3S": 27200,
             "VP3T": 22016,
             "LEN3": 24,
             "Keying": false
@@ -277,14 +217,14 @@
         },
         {
           "kind": "action",
-          "id": "choose-3",
+          "id": "refresh",
           "bounds": [
-            172,
-            349,
-            270,
+            580,
+            121,
+            196,
             48
           ],
-          "action": 35,
+          "action": 64,
           "fields": {
             "Pic_Id": 0,
             "Pic_Next": -1,
@@ -293,13 +233,13 @@
             "TP_ON": 1,
             "TP_ON_C": 0,
             "TP_OFF": 1,
-            "VP1S": 25712,
+            "VP1S": 26640,
             "VP1T": 22016,
             "LEN1": 24,
             "VP2S": 0,
             "VP2T": 0,
             "LEN2": 0,
-            "VP3S": 25696,
+            "VP3S": 26624,
             "VP3T": 22016,
             "LEN3": 24,
             "Keying": false
@@ -309,10 +249,10 @@
           "kind": "action",
           "id": "request-start",
           "bounds": [
-            482,
-            390,
-            274,
-            54
+            580,
+            186,
+            196,
+            56
           ],
           "action": 48,
           "fields": {
@@ -332,6 +272,126 @@
             "VP3S": 26112,
             "VP3T": 22016,
             "LEN3": 24,
+            "Keying": false
+          }
+        },
+        {
+          "kind": "action",
+          "id": "delete",
+          "bounds": [
+            580,
+            258,
+            196,
+            48
+          ],
+          "action": 97,
+          "fields": {
+            "Pic_Id": 0,
+            "Pic_Next": -1,
+            "Pic_On": -1,
+            "tp_code": 65032,
+            "TP_ON": 1,
+            "TP_ON_C": 0,
+            "TP_OFF": 1,
+            "VP1S": 27696,
+            "VP1T": 22016,
+            "LEN1": 24,
+            "VP2S": 0,
+            "VP2T": 0,
+            "LEN2": 0,
+            "VP3S": 27680,
+            "VP3T": 22016,
+            "LEN3": 24,
+            "Keying": false
+          }
+        },
+        {
+          "kind": "action",
+          "id": "previous",
+          "bounds": [
+            172,
+            406,
+            186,
+            44
+          ],
+          "action": 65,
+          "fields": {
+            "Pic_Id": 0,
+            "Pic_Next": -1,
+            "Pic_On": -1,
+            "tp_code": 65032,
+            "TP_ON": 1,
+            "TP_ON_C": 0,
+            "TP_OFF": 1,
+            "VP1S": 26672,
+            "VP1T": 22016,
+            "LEN1": 24,
+            "VP2S": 0,
+            "VP2T": 0,
+            "LEN2": 0,
+            "VP3S": 26656,
+            "VP3T": 22016,
+            "LEN3": 24,
+            "Keying": false
+          }
+        },
+        {
+          "kind": "action",
+          "id": "next",
+          "bounds": [
+            374,
+            406,
+            186,
+            44
+          ],
+          "action": 66,
+          "fields": {
+            "Pic_Id": 0,
+            "Pic_Next": -1,
+            "Pic_On": -1,
+            "tp_code": 65032,
+            "TP_ON": 1,
+            "TP_ON_C": 0,
+            "TP_OFF": 1,
+            "VP1S": 26704,
+            "VP1T": 22016,
+            "LEN1": 24,
+            "VP2S": 0,
+            "VP2T": 0,
+            "LEN2": 0,
+            "VP3S": 26688,
+            "VP3T": 22016,
+            "LEN3": 24,
+            "Keying": false
+          }
+        },
+        {
+          "kind": "local_nav",
+          "id": "recording-info",
+          "bounds": [
+            580,
+            406,
+            196,
+            44
+          ],
+          "target_page": 5,
+          "fields": {
+            "Pic_Id": 0,
+            "Pic_Next": 5,
+            "Pic_On": -1,
+            "tp_code": 65032,
+            "TP_ON": 0,
+            "TP_ON_C": 0,
+            "TP_OFF": 0,
+            "VP1S": 0,
+            "VP1T": 0,
+            "LEN1": 0,
+            "VP2S": 0,
+            "VP2T": 0,
+            "LEN2": 0,
+            "VP3S": 0,
+            "VP3T": 0,
+            "LEN3": 0,
             "Keying": false
           }
         },
@@ -365,40 +425,86 @@
           }
         },
         {
-          "row": 11,
+          "row": 6,
           "bounds": [
-            482,
-            220,
-            274,
-            36
+            184,
+            133,
+            364,
+            32
           ],
           "max_chars": 32,
           "kind": "text",
-          "vp": 29210
+          "vp": 28970
         },
         {
-          "row": 12,
+          "row": 7,
           "bounds": [
-            482,
-            256,
-            274,
-            36
+            184,
+            198,
+            364,
+            32
           ],
           "max_chars": 32,
           "kind": "text",
-          "vp": 29258
+          "vp": 29018
+        },
+        {
+          "row": 8,
+          "bounds": [
+            184,
+            263,
+            364,
+            32
+          ],
+          "max_chars": 32,
+          "kind": "text",
+          "vp": 29066
+        },
+        {
+          "row": 9,
+          "bounds": [
+            252,
+            320,
+            524,
+            32
+          ],
+          "max_chars": 32,
+          "kind": "text",
+          "vp": 29114
         },
         {
           "row": 1,
           "bounds": [
-            482,
-            298,
-            274,
-            54
+            172,
+            362,
+            604,
+            32
           ],
           "max_chars": 32,
           "kind": "text",
           "vp": 28730
+        },
+        {
+          "vp": 29972,
+          "bounds": [
+            224,
+            458,
+            48,
+            20
+          ],
+          "digits": 3,
+          "kind": "number"
+        },
+        {
+          "vp": 29973,
+          "bounds": [
+            300,
+            458,
+            48,
+            20
+          ],
+          "digits": 3,
+          "kind": "number"
         }
       ]
     },
@@ -528,73 +634,13 @@
           }
         },
         {
-          "kind": "local_nav",
-          "id": "tab-built-in",
-          "bounds": [
-            172,
-            108,
-            286,
-            44
-          ],
-          "target_page": 0,
-          "fields": {
-            "Pic_Id": 1,
-            "Pic_Next": 0,
-            "Pic_On": -1,
-            "tp_code": 65032,
-            "TP_ON": 0,
-            "TP_ON_C": 0,
-            "TP_OFF": 0,
-            "VP1S": 0,
-            "VP1T": 0,
-            "LEN1": 0,
-            "VP2S": 0,
-            "VP2T": 0,
-            "LEN2": 0,
-            "VP3S": 0,
-            "VP3T": 0,
-            "LEN3": 0,
-            "Keying": false
-          }
-        },
-        {
-          "kind": "local_nav",
-          "id": "tab-custom",
-          "bounds": [
-            478,
-            108,
-            298,
-            44
-          ],
-          "target_page": 1,
-          "fields": {
-            "Pic_Id": 1,
-            "Pic_Next": 1,
-            "Pic_On": -1,
-            "tp_code": 65032,
-            "TP_ON": 0,
-            "TP_ON_C": 0,
-            "TP_OFF": 0,
-            "VP1S": 0,
-            "VP1T": 0,
-            "LEN1": 0,
-            "VP2S": 0,
-            "VP2T": 0,
-            "LEN2": 0,
-            "VP3S": 0,
-            "VP3T": 0,
-            "LEN3": 0,
-            "Keying": false
-          }
-        },
-        {
           "kind": "action",
-          "id": "file-0",
+          "id": "library-0",
           "bounds": [
             172,
-            173,
+            121,
             388,
-            48
+            56
           ],
           "action": 80,
           "fields": {
@@ -619,12 +665,12 @@
         },
         {
           "kind": "action",
-          "id": "file-1",
+          "id": "library-1",
           "bounds": [
             172,
-            229,
+            186,
             388,
-            48
+            56
           ],
           "action": 81,
           "fields": {
@@ -649,12 +695,12 @@
         },
         {
           "kind": "action",
-          "id": "file-2",
+          "id": "library-2",
           "bounds": [
             172,
-            285,
+            251,
             388,
-            48
+            56
           ],
           "action": 82,
           "fields": {
@@ -682,7 +728,7 @@
           "id": "refresh",
           "bounds": [
             580,
-            173,
+            121,
             196,
             48
           ],
@@ -709,14 +755,14 @@
         },
         {
           "kind": "action",
-          "id": "use",
+          "id": "request-start",
           "bounds": [
             580,
-            229,
+            186,
             196,
-            48
+            56
           ],
-          "action": 96,
+          "action": 48,
           "fields": {
             "Pic_Id": 1,
             "Pic_Next": -1,
@@ -725,13 +771,13 @@
             "TP_ON": 1,
             "TP_ON_C": 0,
             "TP_OFF": 1,
-            "VP1S": 27664,
+            "VP1S": 26128,
             "VP1T": 22016,
             "LEN1": 24,
             "VP2S": 0,
             "VP2T": 0,
             "LEN2": 0,
-            "VP3S": 27648,
+            "VP3S": 26112,
             "VP3T": 22016,
             "LEN3": 24,
             "Keying": false
@@ -742,7 +788,7 @@
           "id": "delete",
           "bounds": [
             580,
-            285,
+            258,
             196,
             48
           ],
@@ -772,7 +818,7 @@
           "id": "previous",
           "bounds": [
             172,
-            383,
+            406,
             186,
             44
           ],
@@ -802,7 +848,7 @@
           "id": "next",
           "bounds": [
             374,
-            383,
+            406,
             186,
             44
           ],
@@ -832,7 +878,7 @@
           "id": "recording-info",
           "bounds": [
             580,
-            383,
+            406,
             196,
             44
           ],
@@ -890,7 +936,7 @@
           "row": 6,
           "bounds": [
             184,
-            181,
+            133,
             364,
             32
           ],
@@ -902,7 +948,7 @@
           "row": 7,
           "bounds": [
             184,
-            237,
+            198,
             364,
             32
           ],
@@ -914,7 +960,7 @@
           "row": 8,
           "bounds": [
             184,
-            293,
+            263,
             364,
             32
           ],
@@ -926,7 +972,7 @@
           "row": 9,
           "bounds": [
             252,
-            342,
+            320,
             524,
             32
           ],
@@ -935,10 +981,22 @@
           "vp": 29114
         },
         {
+          "row": 1,
+          "bounds": [
+            172,
+            362,
+            604,
+            32
+          ],
+          "max_chars": 32,
+          "kind": "text",
+          "vp": 28730
+        },
+        {
           "vp": 29972,
           "bounds": [
             224,
-            445,
+            458,
             48,
             20
           ],
@@ -949,7 +1007,7 @@
           "vp": 29973,
           "bounds": [
             300,
-            445,
+            458,
             48,
             20
           ],
@@ -1362,10 +1420,10 @@
             96,
             48
           ],
-          "target_page": 1,
+          "target_page": 0,
           "fields": {
             "Pic_Id": 3,
-            "Pic_Next": 1,
+            "Pic_Next": 0,
             "Pic_On": -1,
             "tp_code": 65032,
             "TP_ON": 0,
@@ -1853,10 +1911,10 @@
             96,
             48
           ],
-          "target_page": 1,
+          "target_page": 0,
           "fields": {
             "Pic_Id": 5,
-            "Pic_Next": 1,
+            "Pic_Next": 0,
             "Pic_On": -1,
             "tp_code": 65032,
             "TP_ON": 0,
@@ -1883,10 +1941,10 @@
             604,
             50
           ],
-          "target_page": 1,
+          "target_page": 0,
           "fields": {
             "Pic_Id": 5,
-            "Pic_Next": 1,
+            "Pic_Next": 0,
             "Pic_On": -1,
             "tp_code": 65032,
             "TP_ON": 0,
@@ -3062,75 +3120,15 @@
           }
         },
         {
-          "kind": "local_nav",
-          "id": "tab-built-in",
-          "bounds": [
-            172,
-            108,
-            286,
-            44
-          ],
-          "target_page": 10,
-          "fields": {
-            "Pic_Id": 10,
-            "Pic_Next": 10,
-            "Pic_On": -1,
-            "tp_code": 65032,
-            "TP_ON": 0,
-            "TP_ON_C": 0,
-            "TP_OFF": 0,
-            "VP1S": 0,
-            "VP1T": 0,
-            "LEN1": 0,
-            "VP2S": 0,
-            "VP2T": 0,
-            "LEN2": 0,
-            "VP3S": 0,
-            "VP3T": 0,
-            "LEN3": 0,
-            "Keying": false
-          }
-        },
-        {
-          "kind": "local_nav",
-          "id": "tab-custom",
-          "bounds": [
-            478,
-            108,
-            298,
-            44
-          ],
-          "target_page": 11,
-          "fields": {
-            "Pic_Id": 10,
-            "Pic_Next": 11,
-            "Pic_On": -1,
-            "tp_code": 65032,
-            "TP_ON": 0,
-            "TP_ON_C": 0,
-            "TP_OFF": 0,
-            "VP1S": 0,
-            "VP1T": 0,
-            "LEN1": 0,
-            "VP2S": 0,
-            "VP2T": 0,
-            "LEN2": 0,
-            "VP3S": 0,
-            "VP3T": 0,
-            "LEN3": 0,
-            "Keying": false
-          }
-        },
-        {
           "kind": "action",
-          "id": "choose-0",
+          "id": "library-0",
           "bounds": [
             172,
-            172,
-            270,
-            48
+            121,
+            388,
+            56
           ],
-          "action": 32,
+          "action": 80,
           "fields": {
             "Pic_Id": 10,
             "Pic_Next": -1,
@@ -3139,13 +3137,13 @@
             "TP_ON": 1,
             "TP_ON_C": 0,
             "TP_OFF": 1,
-            "VP1S": 25616,
+            "VP1S": 27152,
             "VP1T": 22016,
             "LEN1": 24,
             "VP2S": 0,
             "VP2T": 0,
             "LEN2": 0,
-            "VP3S": 25600,
+            "VP3S": 27136,
             "VP3T": 22016,
             "LEN3": 24,
             "Keying": false
@@ -3153,14 +3151,14 @@
         },
         {
           "kind": "action",
-          "id": "choose-1",
+          "id": "library-1",
           "bounds": [
             172,
-            231,
-            270,
-            48
+            186,
+            388,
+            56
           ],
-          "action": 33,
+          "action": 81,
           "fields": {
             "Pic_Id": 10,
             "Pic_Next": -1,
@@ -3169,13 +3167,13 @@
             "TP_ON": 1,
             "TP_ON_C": 0,
             "TP_OFF": 1,
-            "VP1S": 25648,
+            "VP1S": 27184,
             "VP1T": 22016,
             "LEN1": 24,
             "VP2S": 0,
             "VP2T": 0,
             "LEN2": 0,
-            "VP3S": 25632,
+            "VP3S": 27168,
             "VP3T": 22016,
             "LEN3": 24,
             "Keying": false
@@ -3183,14 +3181,14 @@
         },
         {
           "kind": "action",
-          "id": "choose-2",
+          "id": "library-2",
           "bounds": [
             172,
-            290,
-            270,
-            48
+            251,
+            388,
+            56
           ],
-          "action": 34,
+          "action": 82,
           "fields": {
             "Pic_Id": 10,
             "Pic_Next": -1,
@@ -3199,13 +3197,13 @@
             "TP_ON": 1,
             "TP_ON_C": 0,
             "TP_OFF": 1,
-            "VP1S": 25680,
+            "VP1S": 27216,
             "VP1T": 22016,
             "LEN1": 24,
             "VP2S": 0,
             "VP2T": 0,
             "LEN2": 0,
-            "VP3S": 25664,
+            "VP3S": 27200,
             "VP3T": 22016,
             "LEN3": 24,
             "Keying": false
@@ -3213,14 +3211,14 @@
         },
         {
           "kind": "action",
-          "id": "choose-3",
+          "id": "refresh",
           "bounds": [
-            172,
-            349,
-            270,
+            580,
+            121,
+            196,
             48
           ],
-          "action": 35,
+          "action": 64,
           "fields": {
             "Pic_Id": 10,
             "Pic_Next": -1,
@@ -3229,13 +3227,13 @@
             "TP_ON": 1,
             "TP_ON_C": 0,
             "TP_OFF": 1,
-            "VP1S": 25712,
+            "VP1S": 26640,
             "VP1T": 22016,
             "LEN1": 24,
             "VP2S": 0,
             "VP2T": 0,
             "LEN2": 0,
-            "VP3S": 25696,
+            "VP3S": 26624,
             "VP3T": 22016,
             "LEN3": 24,
             "Keying": false
@@ -3245,10 +3243,10 @@
           "kind": "action",
           "id": "request-start",
           "bounds": [
-            482,
-            390,
-            274,
-            54
+            580,
+            186,
+            196,
+            56
           ],
           "action": 48,
           "fields": {
@@ -3268,6 +3266,126 @@
             "VP3S": 26112,
             "VP3T": 22016,
             "LEN3": 24,
+            "Keying": false
+          }
+        },
+        {
+          "kind": "action",
+          "id": "delete",
+          "bounds": [
+            580,
+            258,
+            196,
+            48
+          ],
+          "action": 97,
+          "fields": {
+            "Pic_Id": 10,
+            "Pic_Next": -1,
+            "Pic_On": -1,
+            "tp_code": 65032,
+            "TP_ON": 1,
+            "TP_ON_C": 0,
+            "TP_OFF": 1,
+            "VP1S": 27696,
+            "VP1T": 22016,
+            "LEN1": 24,
+            "VP2S": 0,
+            "VP2T": 0,
+            "LEN2": 0,
+            "VP3S": 27680,
+            "VP3T": 22016,
+            "LEN3": 24,
+            "Keying": false
+          }
+        },
+        {
+          "kind": "action",
+          "id": "previous",
+          "bounds": [
+            172,
+            406,
+            186,
+            44
+          ],
+          "action": 65,
+          "fields": {
+            "Pic_Id": 10,
+            "Pic_Next": -1,
+            "Pic_On": -1,
+            "tp_code": 65032,
+            "TP_ON": 1,
+            "TP_ON_C": 0,
+            "TP_OFF": 1,
+            "VP1S": 26672,
+            "VP1T": 22016,
+            "LEN1": 24,
+            "VP2S": 0,
+            "VP2T": 0,
+            "LEN2": 0,
+            "VP3S": 26656,
+            "VP3T": 22016,
+            "LEN3": 24,
+            "Keying": false
+          }
+        },
+        {
+          "kind": "action",
+          "id": "next",
+          "bounds": [
+            374,
+            406,
+            186,
+            44
+          ],
+          "action": 66,
+          "fields": {
+            "Pic_Id": 10,
+            "Pic_Next": -1,
+            "Pic_On": -1,
+            "tp_code": 65032,
+            "TP_ON": 1,
+            "TP_ON_C": 0,
+            "TP_OFF": 1,
+            "VP1S": 26704,
+            "VP1T": 22016,
+            "LEN1": 24,
+            "VP2S": 0,
+            "VP2T": 0,
+            "LEN2": 0,
+            "VP3S": 26688,
+            "VP3T": 22016,
+            "LEN3": 24,
+            "Keying": false
+          }
+        },
+        {
+          "kind": "local_nav",
+          "id": "recording-info",
+          "bounds": [
+            580,
+            406,
+            196,
+            44
+          ],
+          "target_page": 15,
+          "fields": {
+            "Pic_Id": 10,
+            "Pic_Next": 15,
+            "Pic_On": -1,
+            "tp_code": 65032,
+            "TP_ON": 0,
+            "TP_ON_C": 0,
+            "TP_OFF": 0,
+            "VP1S": 0,
+            "VP1T": 0,
+            "LEN1": 0,
+            "VP2S": 0,
+            "VP2T": 0,
+            "LEN2": 0,
+            "VP3S": 0,
+            "VP3T": 0,
+            "LEN3": 0,
             "Keying": false
           }
         },
@@ -3301,40 +3419,86 @@
           }
         },
         {
-          "row": 11,
+          "row": 6,
           "bounds": [
-            482,
-            220,
-            274,
-            36
+            184,
+            133,
+            364,
+            32
           ],
           "max_chars": 32,
           "kind": "text",
-          "vp": 29210
+          "vp": 28970
         },
         {
-          "row": 12,
+          "row": 7,
           "bounds": [
-            482,
-            256,
-            274,
-            36
+            184,
+            198,
+            364,
+            32
           ],
           "max_chars": 32,
           "kind": "text",
-          "vp": 29258
+          "vp": 29018
+        },
+        {
+          "row": 8,
+          "bounds": [
+            184,
+            263,
+            364,
+            32
+          ],
+          "max_chars": 32,
+          "kind": "text",
+          "vp": 29066
+        },
+        {
+          "row": 9,
+          "bounds": [
+            252,
+            320,
+            524,
+            32
+          ],
+          "max_chars": 32,
+          "kind": "text",
+          "vp": 29114
         },
         {
           "row": 1,
           "bounds": [
-            482,
-            298,
-            274,
-            54
+            172,
+            362,
+            604,
+            32
           ],
           "max_chars": 32,
           "kind": "text",
           "vp": 28730
+        },
+        {
+          "vp": 29972,
+          "bounds": [
+            224,
+            458,
+            48,
+            20
+          ],
+          "digits": 3,
+          "kind": "number"
+        },
+        {
+          "vp": 29973,
+          "bounds": [
+            300,
+            458,
+            48,
+            20
+          ],
+          "digits": 3,
+          "kind": "number"
         }
       ]
     },
@@ -3464,73 +3628,13 @@
           }
         },
         {
-          "kind": "local_nav",
-          "id": "tab-built-in",
-          "bounds": [
-            172,
-            108,
-            286,
-            44
-          ],
-          "target_page": 10,
-          "fields": {
-            "Pic_Id": 11,
-            "Pic_Next": 10,
-            "Pic_On": -1,
-            "tp_code": 65032,
-            "TP_ON": 0,
-            "TP_ON_C": 0,
-            "TP_OFF": 0,
-            "VP1S": 0,
-            "VP1T": 0,
-            "LEN1": 0,
-            "VP2S": 0,
-            "VP2T": 0,
-            "LEN2": 0,
-            "VP3S": 0,
-            "VP3T": 0,
-            "LEN3": 0,
-            "Keying": false
-          }
-        },
-        {
-          "kind": "local_nav",
-          "id": "tab-custom",
-          "bounds": [
-            478,
-            108,
-            298,
-            44
-          ],
-          "target_page": 11,
-          "fields": {
-            "Pic_Id": 11,
-            "Pic_Next": 11,
-            "Pic_On": -1,
-            "tp_code": 65032,
-            "TP_ON": 0,
-            "TP_ON_C": 0,
-            "TP_OFF": 0,
-            "VP1S": 0,
-            "VP1T": 0,
-            "LEN1": 0,
-            "VP2S": 0,
-            "VP2T": 0,
-            "LEN2": 0,
-            "VP3S": 0,
-            "VP3T": 0,
-            "LEN3": 0,
-            "Keying": false
-          }
-        },
-        {
           "kind": "action",
-          "id": "file-0",
+          "id": "library-0",
           "bounds": [
             172,
-            173,
+            121,
             388,
-            48
+            56
           ],
           "action": 80,
           "fields": {
@@ -3555,12 +3659,12 @@
         },
         {
           "kind": "action",
-          "id": "file-1",
+          "id": "library-1",
           "bounds": [
             172,
-            229,
+            186,
             388,
-            48
+            56
           ],
           "action": 81,
           "fields": {
@@ -3585,12 +3689,12 @@
         },
         {
           "kind": "action",
-          "id": "file-2",
+          "id": "library-2",
           "bounds": [
             172,
-            285,
+            251,
             388,
-            48
+            56
           ],
           "action": 82,
           "fields": {
@@ -3618,7 +3722,7 @@
           "id": "refresh",
           "bounds": [
             580,
-            173,
+            121,
             196,
             48
           ],
@@ -3645,14 +3749,14 @@
         },
         {
           "kind": "action",
-          "id": "use",
+          "id": "request-start",
           "bounds": [
             580,
-            229,
+            186,
             196,
-            48
+            56
           ],
-          "action": 96,
+          "action": 48,
           "fields": {
             "Pic_Id": 11,
             "Pic_Next": -1,
@@ -3661,13 +3765,13 @@
             "TP_ON": 1,
             "TP_ON_C": 0,
             "TP_OFF": 1,
-            "VP1S": 27664,
+            "VP1S": 26128,
             "VP1T": 22016,
             "LEN1": 24,
             "VP2S": 0,
             "VP2T": 0,
             "LEN2": 0,
-            "VP3S": 27648,
+            "VP3S": 26112,
             "VP3T": 22016,
             "LEN3": 24,
             "Keying": false
@@ -3678,7 +3782,7 @@
           "id": "delete",
           "bounds": [
             580,
-            285,
+            258,
             196,
             48
           ],
@@ -3708,7 +3812,7 @@
           "id": "previous",
           "bounds": [
             172,
-            383,
+            406,
             186,
             44
           ],
@@ -3738,7 +3842,7 @@
           "id": "next",
           "bounds": [
             374,
-            383,
+            406,
             186,
             44
           ],
@@ -3768,7 +3872,7 @@
           "id": "recording-info",
           "bounds": [
             580,
-            383,
+            406,
             196,
             44
           ],
@@ -3826,7 +3930,7 @@
           "row": 6,
           "bounds": [
             184,
-            181,
+            133,
             364,
             32
           ],
@@ -3838,7 +3942,7 @@
           "row": 7,
           "bounds": [
             184,
-            237,
+            198,
             364,
             32
           ],
@@ -3850,7 +3954,7 @@
           "row": 8,
           "bounds": [
             184,
-            293,
+            263,
             364,
             32
           ],
@@ -3862,7 +3966,7 @@
           "row": 9,
           "bounds": [
             252,
-            342,
+            320,
             524,
             32
           ],
@@ -3871,10 +3975,22 @@
           "vp": 29114
         },
         {
+          "row": 1,
+          "bounds": [
+            172,
+            362,
+            604,
+            32
+          ],
+          "max_chars": 32,
+          "kind": "text",
+          "vp": 28730
+        },
+        {
           "vp": 29972,
           "bounds": [
             224,
-            445,
+            458,
             48,
             20
           ],
@@ -3885,7 +4001,7 @@
           "vp": 29973,
           "bounds": [
             300,
-            445,
+            458,
             48,
             20
           ],
@@ -4298,10 +4414,10 @@
             96,
             48
           ],
-          "target_page": 11,
+          "target_page": 10,
           "fields": {
             "Pic_Id": 13,
-            "Pic_Next": 11,
+            "Pic_Next": 10,
             "Pic_On": -1,
             "tp_code": 65032,
             "TP_ON": 0,
@@ -4789,10 +4905,10 @@
             96,
             48
           ],
-          "target_page": 11,
+          "target_page": 10,
           "fields": {
             "Pic_Id": 15,
-            "Pic_Next": 11,
+            "Pic_Next": 10,
             "Pic_On": -1,
             "tp_code": 65032,
             "TP_ON": 0,
@@ -4819,10 +4935,10 @@
             604,
             50
           ],
-          "target_page": 11,
+          "target_page": 10,
           "fields": {
             "Pic_Id": 15,
-            "Pic_Next": 11,
+            "Pic_Next": 10,
             "Pic_On": -1,
             "tp_code": 65032,
             "TP_ON": 0,
@@ -5998,75 +6114,15 @@
           }
         },
         {
-          "kind": "local_nav",
-          "id": "tab-built-in",
-          "bounds": [
-            172,
-            108,
-            286,
-            44
-          ],
-          "target_page": 20,
-          "fields": {
-            "Pic_Id": 20,
-            "Pic_Next": 20,
-            "Pic_On": -1,
-            "tp_code": 65032,
-            "TP_ON": 0,
-            "TP_ON_C": 0,
-            "TP_OFF": 0,
-            "VP1S": 0,
-            "VP1T": 0,
-            "LEN1": 0,
-            "VP2S": 0,
-            "VP2T": 0,
-            "LEN2": 0,
-            "VP3S": 0,
-            "VP3T": 0,
-            "LEN3": 0,
-            "Keying": false
-          }
-        },
-        {
-          "kind": "local_nav",
-          "id": "tab-custom",
-          "bounds": [
-            478,
-            108,
-            298,
-            44
-          ],
-          "target_page": 21,
-          "fields": {
-            "Pic_Id": 20,
-            "Pic_Next": 21,
-            "Pic_On": -1,
-            "tp_code": 65032,
-            "TP_ON": 0,
-            "TP_ON_C": 0,
-            "TP_OFF": 0,
-            "VP1S": 0,
-            "VP1T": 0,
-            "LEN1": 0,
-            "VP2S": 0,
-            "VP2T": 0,
-            "LEN2": 0,
-            "VP3S": 0,
-            "VP3T": 0,
-            "LEN3": 0,
-            "Keying": false
-          }
-        },
-        {
           "kind": "action",
-          "id": "choose-0",
+          "id": "library-0",
           "bounds": [
             172,
-            172,
-            270,
-            48
+            121,
+            388,
+            56
           ],
-          "action": 32,
+          "action": 80,
           "fields": {
             "Pic_Id": 20,
             "Pic_Next": -1,
@@ -6075,13 +6131,13 @@
             "TP_ON": 1,
             "TP_ON_C": 0,
             "TP_OFF": 1,
-            "VP1S": 25616,
+            "VP1S": 27152,
             "VP1T": 22016,
             "LEN1": 24,
             "VP2S": 0,
             "VP2T": 0,
             "LEN2": 0,
-            "VP3S": 25600,
+            "VP3S": 27136,
             "VP3T": 22016,
             "LEN3": 24,
             "Keying": false
@@ -6089,14 +6145,14 @@
         },
         {
           "kind": "action",
-          "id": "choose-1",
+          "id": "library-1",
           "bounds": [
             172,
-            231,
-            270,
-            48
+            186,
+            388,
+            56
           ],
-          "action": 33,
+          "action": 81,
           "fields": {
             "Pic_Id": 20,
             "Pic_Next": -1,
@@ -6105,13 +6161,13 @@
             "TP_ON": 1,
             "TP_ON_C": 0,
             "TP_OFF": 1,
-            "VP1S": 25648,
+            "VP1S": 27184,
             "VP1T": 22016,
             "LEN1": 24,
             "VP2S": 0,
             "VP2T": 0,
             "LEN2": 0,
-            "VP3S": 25632,
+            "VP3S": 27168,
             "VP3T": 22016,
             "LEN3": 24,
             "Keying": false
@@ -6119,14 +6175,14 @@
         },
         {
           "kind": "action",
-          "id": "choose-2",
+          "id": "library-2",
           "bounds": [
             172,
-            290,
-            270,
-            48
+            251,
+            388,
+            56
           ],
-          "action": 34,
+          "action": 82,
           "fields": {
             "Pic_Id": 20,
             "Pic_Next": -1,
@@ -6135,13 +6191,13 @@
             "TP_ON": 1,
             "TP_ON_C": 0,
             "TP_OFF": 1,
-            "VP1S": 25680,
+            "VP1S": 27216,
             "VP1T": 22016,
             "LEN1": 24,
             "VP2S": 0,
             "VP2T": 0,
             "LEN2": 0,
-            "VP3S": 25664,
+            "VP3S": 27200,
             "VP3T": 22016,
             "LEN3": 24,
             "Keying": false
@@ -6149,14 +6205,14 @@
         },
         {
           "kind": "action",
-          "id": "choose-3",
+          "id": "refresh",
           "bounds": [
-            172,
-            349,
-            270,
+            580,
+            121,
+            196,
             48
           ],
-          "action": 35,
+          "action": 64,
           "fields": {
             "Pic_Id": 20,
             "Pic_Next": -1,
@@ -6165,13 +6221,13 @@
             "TP_ON": 1,
             "TP_ON_C": 0,
             "TP_OFF": 1,
-            "VP1S": 25712,
+            "VP1S": 26640,
             "VP1T": 22016,
             "LEN1": 24,
             "VP2S": 0,
             "VP2T": 0,
             "LEN2": 0,
-            "VP3S": 25696,
+            "VP3S": 26624,
             "VP3T": 22016,
             "LEN3": 24,
             "Keying": false
@@ -6181,10 +6237,10 @@
           "kind": "action",
           "id": "request-start",
           "bounds": [
-            482,
-            390,
-            274,
-            54
+            580,
+            186,
+            196,
+            56
           ],
           "action": 48,
           "fields": {
@@ -6204,6 +6260,126 @@
             "VP3S": 26112,
             "VP3T": 22016,
             "LEN3": 24,
+            "Keying": false
+          }
+        },
+        {
+          "kind": "action",
+          "id": "delete",
+          "bounds": [
+            580,
+            258,
+            196,
+            48
+          ],
+          "action": 97,
+          "fields": {
+            "Pic_Id": 20,
+            "Pic_Next": -1,
+            "Pic_On": -1,
+            "tp_code": 65032,
+            "TP_ON": 1,
+            "TP_ON_C": 0,
+            "TP_OFF": 1,
+            "VP1S": 27696,
+            "VP1T": 22016,
+            "LEN1": 24,
+            "VP2S": 0,
+            "VP2T": 0,
+            "LEN2": 0,
+            "VP3S": 27680,
+            "VP3T": 22016,
+            "LEN3": 24,
+            "Keying": false
+          }
+        },
+        {
+          "kind": "action",
+          "id": "previous",
+          "bounds": [
+            172,
+            406,
+            186,
+            44
+          ],
+          "action": 65,
+          "fields": {
+            "Pic_Id": 20,
+            "Pic_Next": -1,
+            "Pic_On": -1,
+            "tp_code": 65032,
+            "TP_ON": 1,
+            "TP_ON_C": 0,
+            "TP_OFF": 1,
+            "VP1S": 26672,
+            "VP1T": 22016,
+            "LEN1": 24,
+            "VP2S": 0,
+            "VP2T": 0,
+            "LEN2": 0,
+            "VP3S": 26656,
+            "VP3T": 22016,
+            "LEN3": 24,
+            "Keying": false
+          }
+        },
+        {
+          "kind": "action",
+          "id": "next",
+          "bounds": [
+            374,
+            406,
+            186,
+            44
+          ],
+          "action": 66,
+          "fields": {
+            "Pic_Id": 20,
+            "Pic_Next": -1,
+            "Pic_On": -1,
+            "tp_code": 65032,
+            "TP_ON": 1,
+            "TP_ON_C": 0,
+            "TP_OFF": 1,
+            "VP1S": 26704,
+            "VP1T": 22016,
+            "LEN1": 24,
+            "VP2S": 0,
+            "VP2T": 0,
+            "LEN2": 0,
+            "VP3S": 26688,
+            "VP3T": 22016,
+            "LEN3": 24,
+            "Keying": false
+          }
+        },
+        {
+          "kind": "local_nav",
+          "id": "recording-info",
+          "bounds": [
+            580,
+            406,
+            196,
+            44
+          ],
+          "target_page": 25,
+          "fields": {
+            "Pic_Id": 20,
+            "Pic_Next": 25,
+            "Pic_On": -1,
+            "tp_code": 65032,
+            "TP_ON": 0,
+            "TP_ON_C": 0,
+            "TP_OFF": 0,
+            "VP1S": 0,
+            "VP1T": 0,
+            "LEN1": 0,
+            "VP2S": 0,
+            "VP2T": 0,
+            "LEN2": 0,
+            "VP3S": 0,
+            "VP3T": 0,
+            "LEN3": 0,
             "Keying": false
           }
         },
@@ -6237,40 +6413,86 @@
           }
         },
         {
-          "row": 11,
+          "row": 6,
           "bounds": [
-            482,
-            220,
-            274,
-            36
+            184,
+            133,
+            364,
+            32
           ],
           "max_chars": 32,
           "kind": "text",
-          "vp": 29210
+          "vp": 28970
         },
         {
-          "row": 12,
+          "row": 7,
           "bounds": [
-            482,
-            256,
-            274,
-            36
+            184,
+            198,
+            364,
+            32
           ],
           "max_chars": 32,
           "kind": "text",
-          "vp": 29258
+          "vp": 29018
+        },
+        {
+          "row": 8,
+          "bounds": [
+            184,
+            263,
+            364,
+            32
+          ],
+          "max_chars": 32,
+          "kind": "text",
+          "vp": 29066
+        },
+        {
+          "row": 9,
+          "bounds": [
+            252,
+            320,
+            524,
+            32
+          ],
+          "max_chars": 32,
+          "kind": "text",
+          "vp": 29114
         },
         {
           "row": 1,
           "bounds": [
-            482,
-            298,
-            274,
-            54
+            172,
+            362,
+            604,
+            32
           ],
           "max_chars": 32,
           "kind": "text",
           "vp": 28730
+        },
+        {
+          "vp": 29972,
+          "bounds": [
+            224,
+            458,
+            48,
+            20
+          ],
+          "digits": 3,
+          "kind": "number"
+        },
+        {
+          "vp": 29973,
+          "bounds": [
+            300,
+            458,
+            48,
+            20
+          ],
+          "digits": 3,
+          "kind": "number"
         }
       ]
     },
@@ -6400,73 +6622,13 @@
           }
         },
         {
-          "kind": "local_nav",
-          "id": "tab-built-in",
-          "bounds": [
-            172,
-            108,
-            286,
-            44
-          ],
-          "target_page": 20,
-          "fields": {
-            "Pic_Id": 21,
-            "Pic_Next": 20,
-            "Pic_On": -1,
-            "tp_code": 65032,
-            "TP_ON": 0,
-            "TP_ON_C": 0,
-            "TP_OFF": 0,
-            "VP1S": 0,
-            "VP1T": 0,
-            "LEN1": 0,
-            "VP2S": 0,
-            "VP2T": 0,
-            "LEN2": 0,
-            "VP3S": 0,
-            "VP3T": 0,
-            "LEN3": 0,
-            "Keying": false
-          }
-        },
-        {
-          "kind": "local_nav",
-          "id": "tab-custom",
-          "bounds": [
-            478,
-            108,
-            298,
-            44
-          ],
-          "target_page": 21,
-          "fields": {
-            "Pic_Id": 21,
-            "Pic_Next": 21,
-            "Pic_On": -1,
-            "tp_code": 65032,
-            "TP_ON": 0,
-            "TP_ON_C": 0,
-            "TP_OFF": 0,
-            "VP1S": 0,
-            "VP1T": 0,
-            "LEN1": 0,
-            "VP2S": 0,
-            "VP2T": 0,
-            "LEN2": 0,
-            "VP3S": 0,
-            "VP3T": 0,
-            "LEN3": 0,
-            "Keying": false
-          }
-        },
-        {
           "kind": "action",
-          "id": "file-0",
+          "id": "library-0",
           "bounds": [
             172,
-            173,
+            121,
             388,
-            48
+            56
           ],
           "action": 80,
           "fields": {
@@ -6491,12 +6653,12 @@
         },
         {
           "kind": "action",
-          "id": "file-1",
+          "id": "library-1",
           "bounds": [
             172,
-            229,
+            186,
             388,
-            48
+            56
           ],
           "action": 81,
           "fields": {
@@ -6521,12 +6683,12 @@
         },
         {
           "kind": "action",
-          "id": "file-2",
+          "id": "library-2",
           "bounds": [
             172,
-            285,
+            251,
             388,
-            48
+            56
           ],
           "action": 82,
           "fields": {
@@ -6554,7 +6716,7 @@
           "id": "refresh",
           "bounds": [
             580,
-            173,
+            121,
             196,
             48
           ],
@@ -6581,14 +6743,14 @@
         },
         {
           "kind": "action",
-          "id": "use",
+          "id": "request-start",
           "bounds": [
             580,
-            229,
+            186,
             196,
-            48
+            56
           ],
-          "action": 96,
+          "action": 48,
           "fields": {
             "Pic_Id": 21,
             "Pic_Next": -1,
@@ -6597,13 +6759,13 @@
             "TP_ON": 1,
             "TP_ON_C": 0,
             "TP_OFF": 1,
-            "VP1S": 27664,
+            "VP1S": 26128,
             "VP1T": 22016,
             "LEN1": 24,
             "VP2S": 0,
             "VP2T": 0,
             "LEN2": 0,
-            "VP3S": 27648,
+            "VP3S": 26112,
             "VP3T": 22016,
             "LEN3": 24,
             "Keying": false
@@ -6614,7 +6776,7 @@
           "id": "delete",
           "bounds": [
             580,
-            285,
+            258,
             196,
             48
           ],
@@ -6644,7 +6806,7 @@
           "id": "previous",
           "bounds": [
             172,
-            383,
+            406,
             186,
             44
           ],
@@ -6674,7 +6836,7 @@
           "id": "next",
           "bounds": [
             374,
-            383,
+            406,
             186,
             44
           ],
@@ -6704,7 +6866,7 @@
           "id": "recording-info",
           "bounds": [
             580,
-            383,
+            406,
             196,
             44
           ],
@@ -6762,7 +6924,7 @@
           "row": 6,
           "bounds": [
             184,
-            181,
+            133,
             364,
             32
           ],
@@ -6774,7 +6936,7 @@
           "row": 7,
           "bounds": [
             184,
-            237,
+            198,
             364,
             32
           ],
@@ -6786,7 +6948,7 @@
           "row": 8,
           "bounds": [
             184,
-            293,
+            263,
             364,
             32
           ],
@@ -6798,7 +6960,7 @@
           "row": 9,
           "bounds": [
             252,
-            342,
+            320,
             524,
             32
           ],
@@ -6807,10 +6969,22 @@
           "vp": 29114
         },
         {
+          "row": 1,
+          "bounds": [
+            172,
+            362,
+            604,
+            32
+          ],
+          "max_chars": 32,
+          "kind": "text",
+          "vp": 28730
+        },
+        {
           "vp": 29972,
           "bounds": [
             224,
-            445,
+            458,
             48,
             20
           ],
@@ -6821,7 +6995,7 @@
           "vp": 29973,
           "bounds": [
             300,
-            445,
+            458,
             48,
             20
           ],
@@ -7234,10 +7408,10 @@
             96,
             48
           ],
-          "target_page": 21,
+          "target_page": 20,
           "fields": {
             "Pic_Id": 23,
-            "Pic_Next": 21,
+            "Pic_Next": 20,
             "Pic_On": -1,
             "tp_code": 65032,
             "TP_ON": 0,
@@ -7725,10 +7899,10 @@
             96,
             48
           ],
-          "target_page": 21,
+          "target_page": 20,
           "fields": {
             "Pic_Id": 25,
-            "Pic_Next": 21,
+            "Pic_Next": 20,
             "Pic_On": -1,
             "tp_code": 65032,
             "TP_ON": 0,
@@ -7755,10 +7929,10 @@
             604,
             50
           ],
-          "target_page": 21,
+          "target_page": 20,
           "fields": {
             "Pic_Id": 25,
-            "Pic_Next": 21,
+            "Pic_Next": 20,
             "Pic_On": -1,
             "tp_code": 65032,
             "TP_ON": 0,
@@ -8934,75 +9108,15 @@
           }
         },
         {
-          "kind": "local_nav",
-          "id": "tab-built-in",
-          "bounds": [
-            172,
-            108,
-            286,
-            44
-          ],
-          "target_page": 30,
-          "fields": {
-            "Pic_Id": 30,
-            "Pic_Next": 30,
-            "Pic_On": -1,
-            "tp_code": 65032,
-            "TP_ON": 0,
-            "TP_ON_C": 0,
-            "TP_OFF": 0,
-            "VP1S": 0,
-            "VP1T": 0,
-            "LEN1": 0,
-            "VP2S": 0,
-            "VP2T": 0,
-            "LEN2": 0,
-            "VP3S": 0,
-            "VP3T": 0,
-            "LEN3": 0,
-            "Keying": false
-          }
-        },
-        {
-          "kind": "local_nav",
-          "id": "tab-custom",
-          "bounds": [
-            478,
-            108,
-            298,
-            44
-          ],
-          "target_page": 31,
-          "fields": {
-            "Pic_Id": 30,
-            "Pic_Next": 31,
-            "Pic_On": -1,
-            "tp_code": 65032,
-            "TP_ON": 0,
-            "TP_ON_C": 0,
-            "TP_OFF": 0,
-            "VP1S": 0,
-            "VP1T": 0,
-            "LEN1": 0,
-            "VP2S": 0,
-            "VP2T": 0,
-            "LEN2": 0,
-            "VP3S": 0,
-            "VP3T": 0,
-            "LEN3": 0,
-            "Keying": false
-          }
-        },
-        {
           "kind": "action",
-          "id": "choose-0",
+          "id": "library-0",
           "bounds": [
             172,
-            172,
-            270,
-            48
+            121,
+            388,
+            56
           ],
-          "action": 32,
+          "action": 80,
           "fields": {
             "Pic_Id": 30,
             "Pic_Next": -1,
@@ -9011,13 +9125,13 @@
             "TP_ON": 1,
             "TP_ON_C": 0,
             "TP_OFF": 1,
-            "VP1S": 25616,
+            "VP1S": 27152,
             "VP1T": 22016,
             "LEN1": 24,
             "VP2S": 0,
             "VP2T": 0,
             "LEN2": 0,
-            "VP3S": 25600,
+            "VP3S": 27136,
             "VP3T": 22016,
             "LEN3": 24,
             "Keying": false
@@ -9025,14 +9139,14 @@
         },
         {
           "kind": "action",
-          "id": "choose-1",
+          "id": "library-1",
           "bounds": [
             172,
-            231,
-            270,
-            48
+            186,
+            388,
+            56
           ],
-          "action": 33,
+          "action": 81,
           "fields": {
             "Pic_Id": 30,
             "Pic_Next": -1,
@@ -9041,13 +9155,13 @@
             "TP_ON": 1,
             "TP_ON_C": 0,
             "TP_OFF": 1,
-            "VP1S": 25648,
+            "VP1S": 27184,
             "VP1T": 22016,
             "LEN1": 24,
             "VP2S": 0,
             "VP2T": 0,
             "LEN2": 0,
-            "VP3S": 25632,
+            "VP3S": 27168,
             "VP3T": 22016,
             "LEN3": 24,
             "Keying": false
@@ -9055,14 +9169,14 @@
         },
         {
           "kind": "action",
-          "id": "choose-2",
+          "id": "library-2",
           "bounds": [
             172,
-            290,
-            270,
-            48
+            251,
+            388,
+            56
           ],
-          "action": 34,
+          "action": 82,
           "fields": {
             "Pic_Id": 30,
             "Pic_Next": -1,
@@ -9071,13 +9185,13 @@
             "TP_ON": 1,
             "TP_ON_C": 0,
             "TP_OFF": 1,
-            "VP1S": 25680,
+            "VP1S": 27216,
             "VP1T": 22016,
             "LEN1": 24,
             "VP2S": 0,
             "VP2T": 0,
             "LEN2": 0,
-            "VP3S": 25664,
+            "VP3S": 27200,
             "VP3T": 22016,
             "LEN3": 24,
             "Keying": false
@@ -9085,14 +9199,14 @@
         },
         {
           "kind": "action",
-          "id": "choose-3",
+          "id": "refresh",
           "bounds": [
-            172,
-            349,
-            270,
+            580,
+            121,
+            196,
             48
           ],
-          "action": 35,
+          "action": 64,
           "fields": {
             "Pic_Id": 30,
             "Pic_Next": -1,
@@ -9101,13 +9215,13 @@
             "TP_ON": 1,
             "TP_ON_C": 0,
             "TP_OFF": 1,
-            "VP1S": 25712,
+            "VP1S": 26640,
             "VP1T": 22016,
             "LEN1": 24,
             "VP2S": 0,
             "VP2T": 0,
             "LEN2": 0,
-            "VP3S": 25696,
+            "VP3S": 26624,
             "VP3T": 22016,
             "LEN3": 24,
             "Keying": false
@@ -9117,10 +9231,10 @@
           "kind": "action",
           "id": "request-start",
           "bounds": [
-            482,
-            390,
-            274,
-            54
+            580,
+            186,
+            196,
+            56
           ],
           "action": 48,
           "fields": {
@@ -9140,6 +9254,126 @@
             "VP3S": 26112,
             "VP3T": 22016,
             "LEN3": 24,
+            "Keying": false
+          }
+        },
+        {
+          "kind": "action",
+          "id": "delete",
+          "bounds": [
+            580,
+            258,
+            196,
+            48
+          ],
+          "action": 97,
+          "fields": {
+            "Pic_Id": 30,
+            "Pic_Next": -1,
+            "Pic_On": -1,
+            "tp_code": 65032,
+            "TP_ON": 1,
+            "TP_ON_C": 0,
+            "TP_OFF": 1,
+            "VP1S": 27696,
+            "VP1T": 22016,
+            "LEN1": 24,
+            "VP2S": 0,
+            "VP2T": 0,
+            "LEN2": 0,
+            "VP3S": 27680,
+            "VP3T": 22016,
+            "LEN3": 24,
+            "Keying": false
+          }
+        },
+        {
+          "kind": "action",
+          "id": "previous",
+          "bounds": [
+            172,
+            406,
+            186,
+            44
+          ],
+          "action": 65,
+          "fields": {
+            "Pic_Id": 30,
+            "Pic_Next": -1,
+            "Pic_On": -1,
+            "tp_code": 65032,
+            "TP_ON": 1,
+            "TP_ON_C": 0,
+            "TP_OFF": 1,
+            "VP1S": 26672,
+            "VP1T": 22016,
+            "LEN1": 24,
+            "VP2S": 0,
+            "VP2T": 0,
+            "LEN2": 0,
+            "VP3S": 26656,
+            "VP3T": 22016,
+            "LEN3": 24,
+            "Keying": false
+          }
+        },
+        {
+          "kind": "action",
+          "id": "next",
+          "bounds": [
+            374,
+            406,
+            186,
+            44
+          ],
+          "action": 66,
+          "fields": {
+            "Pic_Id": 30,
+            "Pic_Next": -1,
+            "Pic_On": -1,
+            "tp_code": 65032,
+            "TP_ON": 1,
+            "TP_ON_C": 0,
+            "TP_OFF": 1,
+            "VP1S": 26704,
+            "VP1T": 22016,
+            "LEN1": 24,
+            "VP2S": 0,
+            "VP2T": 0,
+            "LEN2": 0,
+            "VP3S": 26688,
+            "VP3T": 22016,
+            "LEN3": 24,
+            "Keying": false
+          }
+        },
+        {
+          "kind": "local_nav",
+          "id": "recording-info",
+          "bounds": [
+            580,
+            406,
+            196,
+            44
+          ],
+          "target_page": 35,
+          "fields": {
+            "Pic_Id": 30,
+            "Pic_Next": 35,
+            "Pic_On": -1,
+            "tp_code": 65032,
+            "TP_ON": 0,
+            "TP_ON_C": 0,
+            "TP_OFF": 0,
+            "VP1S": 0,
+            "VP1T": 0,
+            "LEN1": 0,
+            "VP2S": 0,
+            "VP2T": 0,
+            "LEN2": 0,
+            "VP3S": 0,
+            "VP3T": 0,
+            "LEN3": 0,
             "Keying": false
           }
         },
@@ -9173,40 +9407,86 @@
           }
         },
         {
-          "row": 11,
+          "row": 6,
           "bounds": [
-            482,
-            220,
-            274,
-            36
+            184,
+            133,
+            364,
+            32
           ],
           "max_chars": 32,
           "kind": "text",
-          "vp": 29210
+          "vp": 28970
         },
         {
-          "row": 12,
+          "row": 7,
           "bounds": [
-            482,
-            256,
-            274,
-            36
+            184,
+            198,
+            364,
+            32
           ],
           "max_chars": 32,
           "kind": "text",
-          "vp": 29258
+          "vp": 29018
+        },
+        {
+          "row": 8,
+          "bounds": [
+            184,
+            263,
+            364,
+            32
+          ],
+          "max_chars": 32,
+          "kind": "text",
+          "vp": 29066
+        },
+        {
+          "row": 9,
+          "bounds": [
+            252,
+            320,
+            524,
+            32
+          ],
+          "max_chars": 32,
+          "kind": "text",
+          "vp": 29114
         },
         {
           "row": 1,
           "bounds": [
-            482,
-            298,
-            274,
-            54
+            172,
+            362,
+            604,
+            32
           ],
           "max_chars": 32,
           "kind": "text",
           "vp": 28730
+        },
+        {
+          "vp": 29972,
+          "bounds": [
+            224,
+            458,
+            48,
+            20
+          ],
+          "digits": 3,
+          "kind": "number"
+        },
+        {
+          "vp": 29973,
+          "bounds": [
+            300,
+            458,
+            48,
+            20
+          ],
+          "digits": 3,
+          "kind": "number"
         }
       ]
     },
@@ -9336,73 +9616,13 @@
           }
         },
         {
-          "kind": "local_nav",
-          "id": "tab-built-in",
-          "bounds": [
-            172,
-            108,
-            286,
-            44
-          ],
-          "target_page": 30,
-          "fields": {
-            "Pic_Id": 31,
-            "Pic_Next": 30,
-            "Pic_On": -1,
-            "tp_code": 65032,
-            "TP_ON": 0,
-            "TP_ON_C": 0,
-            "TP_OFF": 0,
-            "VP1S": 0,
-            "VP1T": 0,
-            "LEN1": 0,
-            "VP2S": 0,
-            "VP2T": 0,
-            "LEN2": 0,
-            "VP3S": 0,
-            "VP3T": 0,
-            "LEN3": 0,
-            "Keying": false
-          }
-        },
-        {
-          "kind": "local_nav",
-          "id": "tab-custom",
-          "bounds": [
-            478,
-            108,
-            298,
-            44
-          ],
-          "target_page": 31,
-          "fields": {
-            "Pic_Id": 31,
-            "Pic_Next": 31,
-            "Pic_On": -1,
-            "tp_code": 65032,
-            "TP_ON": 0,
-            "TP_ON_C": 0,
-            "TP_OFF": 0,
-            "VP1S": 0,
-            "VP1T": 0,
-            "LEN1": 0,
-            "VP2S": 0,
-            "VP2T": 0,
-            "LEN2": 0,
-            "VP3S": 0,
-            "VP3T": 0,
-            "LEN3": 0,
-            "Keying": false
-          }
-        },
-        {
           "kind": "action",
-          "id": "file-0",
+          "id": "library-0",
           "bounds": [
             172,
-            173,
+            121,
             388,
-            48
+            56
           ],
           "action": 80,
           "fields": {
@@ -9427,12 +9647,12 @@
         },
         {
           "kind": "action",
-          "id": "file-1",
+          "id": "library-1",
           "bounds": [
             172,
-            229,
+            186,
             388,
-            48
+            56
           ],
           "action": 81,
           "fields": {
@@ -9457,12 +9677,12 @@
         },
         {
           "kind": "action",
-          "id": "file-2",
+          "id": "library-2",
           "bounds": [
             172,
-            285,
+            251,
             388,
-            48
+            56
           ],
           "action": 82,
           "fields": {
@@ -9490,7 +9710,7 @@
           "id": "refresh",
           "bounds": [
             580,
-            173,
+            121,
             196,
             48
           ],
@@ -9517,14 +9737,14 @@
         },
         {
           "kind": "action",
-          "id": "use",
+          "id": "request-start",
           "bounds": [
             580,
-            229,
+            186,
             196,
-            48
+            56
           ],
-          "action": 96,
+          "action": 48,
           "fields": {
             "Pic_Id": 31,
             "Pic_Next": -1,
@@ -9533,13 +9753,13 @@
             "TP_ON": 1,
             "TP_ON_C": 0,
             "TP_OFF": 1,
-            "VP1S": 27664,
+            "VP1S": 26128,
             "VP1T": 22016,
             "LEN1": 24,
             "VP2S": 0,
             "VP2T": 0,
             "LEN2": 0,
-            "VP3S": 27648,
+            "VP3S": 26112,
             "VP3T": 22016,
             "LEN3": 24,
             "Keying": false
@@ -9550,7 +9770,7 @@
           "id": "delete",
           "bounds": [
             580,
-            285,
+            258,
             196,
             48
           ],
@@ -9580,7 +9800,7 @@
           "id": "previous",
           "bounds": [
             172,
-            383,
+            406,
             186,
             44
           ],
@@ -9610,7 +9830,7 @@
           "id": "next",
           "bounds": [
             374,
-            383,
+            406,
             186,
             44
           ],
@@ -9640,7 +9860,7 @@
           "id": "recording-info",
           "bounds": [
             580,
-            383,
+            406,
             196,
             44
           ],
@@ -9698,7 +9918,7 @@
           "row": 6,
           "bounds": [
             184,
-            181,
+            133,
             364,
             32
           ],
@@ -9710,7 +9930,7 @@
           "row": 7,
           "bounds": [
             184,
-            237,
+            198,
             364,
             32
           ],
@@ -9722,7 +9942,7 @@
           "row": 8,
           "bounds": [
             184,
-            293,
+            263,
             364,
             32
           ],
@@ -9734,7 +9954,7 @@
           "row": 9,
           "bounds": [
             252,
-            342,
+            320,
             524,
             32
           ],
@@ -9743,10 +9963,22 @@
           "vp": 29114
         },
         {
+          "row": 1,
+          "bounds": [
+            172,
+            362,
+            604,
+            32
+          ],
+          "max_chars": 32,
+          "kind": "text",
+          "vp": 28730
+        },
+        {
           "vp": 29972,
           "bounds": [
             224,
-            445,
+            458,
             48,
             20
           ],
@@ -9757,7 +9989,7 @@
           "vp": 29973,
           "bounds": [
             300,
-            445,
+            458,
             48,
             20
           ],
@@ -10170,10 +10402,10 @@
             96,
             48
           ],
-          "target_page": 31,
+          "target_page": 30,
           "fields": {
             "Pic_Id": 33,
-            "Pic_Next": 31,
+            "Pic_Next": 30,
             "Pic_On": -1,
             "tp_code": 65032,
             "TP_ON": 0,
@@ -10661,10 +10893,10 @@
             96,
             48
           ],
-          "target_page": 31,
+          "target_page": 30,
           "fields": {
             "Pic_Id": 35,
-            "Pic_Next": 31,
+            "Pic_Next": 30,
             "Pic_On": -1,
             "tp_code": 65032,
             "TP_ON": 0,
@@ -10691,10 +10923,10 @@
             604,
             50
           ],
-          "target_page": 31,
+          "target_page": 30,
           "fields": {
             "Pic_Id": 35,
-            "Pic_Next": 31,
+            "Pic_Next": 30,
             "Pic_On": -1,
             "tp_code": 65032,
             "TP_ON": 0,

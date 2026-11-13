@@ -297,5 +297,7 @@
   "pid_editor_apply_is_not_start": true,
   "explicit_prepare_confirm_arm_run": true,
   "custom_selection_visible": true,
+  "unified_builtin_custom_list": true,
+  "unified_start_entry": true,
   "physical_tested": false
 }

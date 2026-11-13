@@ -1,18 +1,18 @@
 {
   "version": 5,
   "pages": 48,
-  "generated_utc": "2026-11-12T16:21:14.814821+00:00",
+  "generated_utc": "2026-11-13T02:31:52.094883+00:00",
   "physical_tested": false,
   "files": [
     {
       "file": "DWIN_SET/13TouchFile.bin",
       "bytes": 22274,
-      "sha256": "863b9ac6836373ccd908752a87618e68bf4a238dc54f483cc4a0d8c3eb05e1f7"
+      "sha256": "90a9dec50a643926f49688878bbcf25340a2b2a633fa67c034c519afb4e2448e"
     },
     {
       "file": "DWIN_SET/14ShowFile.bin",
-      "bytes": 21920,
-      "sha256": "5f6f4371894c6ea4c349dcb38c1f16efe8df083f249474e3933424c659c94d32"
+      "bytes": 22560,
+      "sha256": "643eaba4b2d8bc00930ba7fa96ea50e368947769ccc1c4c5bb87a5d4ab8796a7"
     },
     {
       "file": "DWIN_SET/22_Config.bin",
@@ -26,18 +26,18 @@
     },
     {
       "file": "DWIN_SET/32.ICL",
-      "bytes": 5286604,
-      "sha256": "2a7471caaa9fd6e1134e3522e1923f933f5d9f76e9fa8f0448c2bd6bd6c0eee4"
+      "bytes": 5138332,
+      "sha256": "f89fc899eacf9e000b30b7212fe8a4c63dd4e10227f8ba0fda838b7f840e4db6"
     }
   ],
   "sources": [
     {
       "file": "native-v5\\TFT\\00_dark_zh_0.bmp.tft",
-      "sha256": "d9710949766b79a3a8cfaa7e9aee5132b9ce36fff2302d395c07460d5b7ca6e7"
+      "sha256": "b3df3b1a72f7d9af67490c59fcf919bc203e5064736527765ac057838d4c914e"
     },
     {
       "file": "native-v5\\TFT\\01_dark_zh_1.bmp.tft",
-      "sha256": "76264a58cbc760aa730981b3adcf31a4d9eeb4e94fe5c19d2e59aed6640c9a08"
+      "sha256": "4ace8cd4fd315684f7237197edd33cba5e18d9d6f102b9e3bd73b24b2527a55a"
     },
     {
       "file": "native-v5\\TFT\\02_dark_zh_2.bmp.tft",
@@ -45,7 +45,7 @@
     },
     {
       "file": "native-v5\\TFT\\03_dark_zh_3.bmp.tft",
-      "sha256": "01e7d69f7a49ad356bb6211d67929a81d9ed5cdcff6a97f74c9c0d699a6c3a55"
+      "sha256": "a95d1b183e5f3c0efe8f9f947f9564a6a80a9de174d1e920fe01b4e958a76fb4"
     },
     {
       "file": "native-v5\\TFT\\04_dark_zh_4.bmp.tft",
@@ -53,7 +53,7 @@
     },
     {
       "file": "native-v5\\TFT\\05_dark_zh_5.bmp.tft",
-      "sha256": "2845efba061229dd7ea6b4548bd76f8e68ab134195bfb14908ca17d3aaf842ba"
+      "sha256": "e4a4e6135a512ecf785091021b735b42c8feb3a2885d52d8974c13a7b8d0bd1b"
     },
     {
       "file": "native-v5\\TFT\\06_dark_zh_6.bmp.tft",
@@ -73,11 +73,11 @@
     },
     {
       "file": "native-v5\\TFT\\10_light_zh_0.bmp.tft",
-      "sha256": "fadae5cf6aff7e16d124c8cd039aaf0ebfc59035633a13bcb5b2c376f271dc12"
+      "sha256": "ce32e604fde9df458e511fda9c609bb3c368632a892ed2e743cea605804a818b"
     },
     {
       "file": "native-v5\\TFT\\11_light_zh_1.bmp.tft",
-      "sha256": "ce7cd68ef99f061cb235c61292322e6b1e2faf871ec87d33a2eb9892f76999a1"
+      "sha256": "3b016bd19d3643d001a1173ee7e38597e33ef3faca48881caf7d06d14c44f49b"
     },
     {
       "file": "native-v5\\TFT\\12_light_zh_2.bmp.tft",
@@ -85,7 +85,7 @@
     },
     {
       "file": "native-v5\\TFT\\13_light_zh_3.bmp.tft",
-      "sha256": "e34f99f5dc8fc9212ef8175dd04578d6f82a01154b1e3ba47ee600323188f40e"
+      "sha256": "3e6a718a80756a56a493b123329749bc090a4cee01e85b700a00ad6e14f799ee"
     },
     {
       "file": "native-v5\\TFT\\14_light_zh_4.bmp.tft",
@@ -93,7 +93,7 @@
     },
     {
       "file": "native-v5\\TFT\\15_light_zh_5.bmp.tft",
-      "sha256": "ad74186f1952a997d6e6a5c66e425917123f7dc16c4143aeeec5b9174bee8f25"
+      "sha256": "f37e88ae79fe692d854b1d4c648d891cbd2fd8eb4becfc1709977cf9472c1453"
     },
     {
       "file": "native-v5\\TFT\\16_light_zh_6.bmp.tft",
@@ -113,11 +113,11 @@
     },
     {
       "file": "native-v5\\TFT\\20_dark_en_0.bmp.tft",
-      "sha256": "a75aa9bddbd2fbb59b96bab27b8308e79efb0eee8f2d91116176ddd929a57247"
+      "sha256": "f3d30be9f2a66fd30086b08f3dfcf5344f0988929762a7cbad28fa9759a4c4dd"
     },
     {
       "file": "native-v5\\TFT\\21_dark_en_1.bmp.tft",
-      "sha256": "0e31709b4693afddafdff8026b5bbe0ed2cc822abcf85d74a0dc2eab12cbb03e"
+      "sha256": "f13118f4f6b1b1232b12e2e38e4d92ba11e96cfda5d997e911d371b5682ad2ff"
     },
     {
       "file": "native-v5\\TFT\\22_dark_en_2.bmp.tft",
@@ -125,7 +125,7 @@
     },
     {
       "file": "native-v5\\TFT\\23_dark_en_3.bmp.tft",
-      "sha256": "6185efdeef7373c33a1188ab7ab1311dbb67ed6694c320468c575b46608cdf09"
+      "sha256": "8f3008ed368a025061cb64fbda245f997b2a04406ac2f2c985902bfaa81cab5f"
     },
     {
       "file": "native-v5\\TFT\\24_dark_en_4.bmp.tft",
@@ -133,7 +133,7 @@
     },
     {
       "file": "native-v5\\TFT\\25_dark_en_5.bmp.tft",
-      "sha256": "3f82d24d9a3c4c16c55919084e0e3a1d86ecc7ccfb11b70469d7cbe2ce5a6ae1"
+      "sha256": "42d4acb33b13d1f4e48424a45205f79aab6d793d72e14e3cf9d2e7fae7938a01"
     },
     {
       "file": "native-v5\\TFT\\26_dark_en_6.bmp.tft",
@@ -153,11 +153,11 @@
     },
     {
       "file": "native-v5\\TFT\\30_light_en_0.bmp.tft",
-      "sha256": "917698399c0c0d72859574592499df5166b225ad994fe5a975e95d6d91111c6d"
+      "sha256": "3473d0c9cf39f17f200e0f2ac4fe2ea9b19cf74a727685feeb7671ba8a161e2a"
     },
     {
       "file": "native-v5\\TFT\\31_light_en_1.bmp.tft",
-      "sha256": "2b167b83313ea4d24f86967d29108cff2d9080b661a079c7da60b8c91e6bbffd"
+      "sha256": "1d3af4ed19b021a0c8d29c11e5254a5abf94d7f5b5255b73ee0a5598c6db2618"
     },
     {
       "file": "native-v5\\TFT\\32_light_en_2.bmp.tft",
@@ -165,7 +165,7 @@
     },
     {
       "file": "native-v5\\TFT\\33_light_en_3.bmp.tft",
-      "sha256": "f3ec257bfca649b04dad2829676184bde046ee5a3e9f58daf9c3273da081c7cc"
+      "sha256": "87a55f399a44c174f65c8eb8a74dc3a667e687300075276a75335edcb4439a55"
     },
     {
       "file": "native-v5\\TFT\\34_light_en_4.bmp.tft",
@@ -173,7 +173,7 @@
     },
     {
       "file": "native-v5\\TFT\\35_light_en_5.bmp.tft",
-      "sha256": "aa186252a54ee6afdfaebbe0fd2a7a8615a2c83f6c21f36218ff25638fd565b3"
+      "sha256": "48e8124f18af8802c7cb1e976e677aa8d14b189caf0550efbe566b488708608a"
     },
     {
       "file": "native-v5\\TFT\\36_light_en_6.bmp.tft",

@@ -29,3 +29,9 @@ Git 跟踪生成器、布局、协议、TFT官方工程源及 dist/DWIN_SET 五�
 ## 实际功能边界
 内置配方只提供入口；自定义轨迹在主控卡 `/tracks/custom/`，不是屏幕升级卡。采样固件后端尚未开放，页面只说明，不伪造采样成功。整机轨迹仍需实际总装和电机标定后验证，不能只靠格式或 CRC 校验运行。
 本次完成的是离线构建与协议验证，未刷屏、未烧录、未驱动电机。验收结果见 COMPATIBILITY_VALIDATION.json 与 dist 中报告。
+
+## Unified action list
+Logical pages 0 and 1 show the same paginated list: four built-in actions followed by custom tracks. There are no separate tabs. Selecting an item does not move the arm. Review/start uses the same explicit confirmation flow for both kinds. Current single-motor commissioning firmware does not enable six-axis execution: the screen displays the actual refusal instead of pretending a track ran. Custom files are stored on the controller card under /tracks/custom/, not on the screen update card.
+
+## Final pairing and validation
+The unified-list official resources have been regenerated and independently checked (48 pages). `dist/COMPATIBILITY_VALIDATION.json` explicitly reports whether firmware pairing is pending. After committing all verified sources and rebuilding `release/current` from the clean current commit, run `python hmi/gui_v5/native-v5/sources/package_v5.py --pair-firmware`. This rejects an old firmware export or dirty inputs. Copy the final paired artifacts to `release/current/screen` as part of release assembly. No physical screen, motor, or card operations are performed by this script.

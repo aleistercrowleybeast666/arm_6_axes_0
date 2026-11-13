@@ -35,30 +35,25 @@ for v in range(4):
   titles={0:('动作库','Action library'),1:('动作库','Action library'),2:('执行确认','Confirm action'),3:('删除确认','Delete track'),4:('执行中','Running'),5:('轨迹采样','Record a track'),6:('执行结果','Result'),7:('开发者工具','Developer tools'),8:('电机状态','Motor status'),9:('显示设置','Display settings'),10:('串级 PID','Cascade PID'),11:('单轴试验','Single-axis trial')}
   if l in (0,1,7,9): text(tr(*titles[l]),172,23,27,bold=True)
   else:
-   back=11 if l in (8,10) else 7 if l==11 else 1 if l in (3,5) else 0
+   back=11 if l in (8,10) else 7 if l==11 else 0
    btn('back-browse',[172,20,96,48],tr('返回','Back'),to=back,size=17);text(tr(*titles[l]),288,22,25,bold=True)
   subtitles={0:('内置与自定义动作，统一选择后执行','Built-in and saved actions in one place'),1:('从主控存储卡读取，自定义轨迹可继续增加','Saved tracks are loaded from the controller card'),7:('先完成单电机配置，再调参数和试运动','Commission one motor before tuning or motion'),9:('切换仅改变屏幕外观，不启动机械臂','Appearance changes do not start motion')}
+  subtitles[1]=subtitles[0]
   if l in subtitles:text(tr(*subtitles[l]),172,65,13,c['muted'])
   elif l in (8,10,11):dyn(0,[288,56,386,32])
   else:text(tr('先核对选择，再确认操作','Review your selection before confirming'),288,66,12,c['muted'])
   d.line((172,94,776,94),fill=c['line'])
   if l in (0,1):
-   btn('tab-built-in',[172,108,286,44],tr('内置动作','Built-in'),to=0,style='primary' if l==0 else '')
-   btn('tab-custom',[478,108,298,44],tr('我的轨迹','My tracks'),to=1,style='primary' if l==1 else '')
-  if l==0:
-   for i,(z,e) in enumerate([('回待机','Return home'),('小蛋糕','Small cake'),('中蛋糕','Medium cake'),('大蛋糕','Large cake')]):btn(f'choose-{i}',[172,172+i*59,270,48],tr(z,e),action=32+i)
-   box([462,172,314,293]);text(tr('已选动作','Selected action'),482,188,16,c['muted']);dyn(11,[482,220,274,36]);dyn(12,[482,256,274,36]);dyn(1,[482,298,274,54]);btn('request-start',[482,390,274,54],tr('查看并执行','Review & start'),action=48,style='primary')
-   text(tr('内置 4 项 · 更多动作在“我的轨迹”','4 built-in actions · more in My tracks'),172,430,12,c['muted']);text('1 / 1',172,451,12,c['muted'])
-  elif l==1:
    for i in range(3):
-    b=[172,173+i*56,388,48];box(b,c['button'],c['line']);dyn(6+i,[184,181+i*56,364,32]);pg['controls'].append(dict(kind='action',id=f'file-{i}',bounds=b,action=80+i))
-   btn('refresh',[580,173,196,48],tr('刷新列表','Refresh'),action=64)
-   btn('use',[580,229,196,48],tr('选中此轨迹','Use selected'),action=96,style='primary',size=16)
-   btn('delete',[580,285,196,48],tr('删除轨迹','Delete track'),action=97,size=16)
-   text(tr('已选','Selected'),172,350,13,c['muted']);dyn(9,[252,342,524,32])
-   btn('previous',[172,383,186,44],tr('上一页','Previous'),action=65);btn('next',[374,383,186,44],tr('下一页','Next'),action=66)
-   btn('recording-info',[580,383,196,44],tr('轨迹采样说明','About recording'),to=5,size=15)
-   text(tr('页','Page'),172,445,13,c['muted']);num(0x7514,[224,445,48,20],3);text('/',281,445,13,c['muted']);num(0x7515,[300,445,48,20],3)
+    b=[172,121+i*65,388,56];box(b,c['button'],c['line']);dyn(6+i,[184,133+i*65,364,32]);pg['controls'].append(dict(kind='action',id=f'library-{i}',bounds=b,action=80+i))
+   btn('refresh',[580,121,196,48],tr('刷新列表','Refresh'),action=64)
+   btn('request-start',[580,186,196,56],tr('查看 / 执行','Review / start'),action=48,style='primary',size=17)
+   btn('delete',[580,258,196,48],tr('删除轨迹','Delete track'),action=97,size=16)
+   text(tr('已选','Selected'),172,330,13,c['muted']);dyn(9,[252,320,524,32])
+   dyn(1,[172,362,604,32])
+   btn('previous',[172,406,186,44],tr('上一页','Previous'),action=65);btn('next',[374,406,186,44],tr('下一页','Next'),action=66)
+   btn('recording-info',[580,406,196,44],tr('轨迹采样说明','About recording'),to=5,size=15)
+   text(tr('页','Page'),172,458,13,c['muted']);num(0x7514,[224,458,48,20],3);text('/',281,458,13,c['muted']);num(0x7515,[300,458,48,20],3)
   elif l in (2,3):
    box([172,118,604,264]);text(tr('请核对当前选择','Check the selected item'),196,141,21,bold=True);dyn(0 if l==2 else 9,[196,190,552,54]);dyn(1,[196,258,552,54]);btn('cancel',[172,407,282,50],tr('取消','Cancel'),action=50);btn('confirm',[474,407,302,50],tr('确认执行' if l==2 else '确认删除','Confirm & start' if l==2 else 'Delete track'),action=49 if l==2 else 98,style='primary' if l==2 else 'danger')
   elif l in (4,6):
@@ -67,7 +62,7 @@ for v in range(4):
    else:btn('acknowledge',[172,407,604,50],tr('返回动作库','Back to library'),action=50,style='primary')
    if l==4:text(tr('左侧“停止”可请求停止当前动作','Use Stop on the left to request a stop'),172,422,15,c['muted'])
   elif l==5:
-   box([172,118,604,264]);text(tr('采样功能尚未开放','Recording is not available yet'),196,141,24,bold=True);text(tr('已保存的自定义轨迹可在动作库中选择。','Saved custom tracks are available in the library.'),196,202,17,c['muted']);text(tr('保存位置：主控存储卡 /tracks/custom/','Save location: controller card /tracks/custom/'),196,248,16,c['muted']);text(tr('不是屏幕升级卡的 DWIN_SET 目录。','Not the screen update card / DWIN_SET folder.'),196,291,15,c['muted']);btn('recording-back-files',[172,407,604,50],tr('返回我的轨迹','Back to My tracks'),to=1,style='primary')
+   box([172,118,604,264]);text(tr('采样功能尚未开放','Recording is not available yet'),196,141,24,bold=True);text(tr('已保存的自定义轨迹可在动作库中选择。','Saved custom tracks are available in the library.'),196,202,17,c['muted']);text(tr('保存位置：主控存储卡 /tracks/custom/','Save location: controller card /tracks/custom/'),196,248,16,c['muted']);text(tr('不是屏幕升级卡的 DWIN_SET 目录。','Not the screen update card / DWIN_SET folder.'),196,291,15,c['muted']);btn('recording-back-files',[172,407,604,50],tr('返回动作库','Back to library'),to=0,style='primary')
   elif l==7:
    box([172,118,604,256]);text(tr('单轴调试','Single-axis tuning'),196,147,29,bold=True)
    text(tr('选择一个电机，检查状态，再进行小范围试验。','Select a motor, inspect it, then run a small trial.'),196,204,16,c['muted'])
@@ -125,7 +120,7 @@ for pg in pages:
  assert any(q['id']=='global-stop' and q['action']==5 for q in pg['controls'])
  if pg['logical']==7:assert {q['action'] for q in pg['controls'] if q['kind']=='action'}=={5}
  if pg['logical']==8:assert 'slider' not in pg and not any(q.get('action') in (120,121) for q in pg['controls'])
-layout=dict(schema='sra.gui.layout.v1',resolution=[800,480],variant_order=['dark_zh','light_zh','dark_en','light_en'],page_formula='0..39 variant*10+logical; logical10=40+variant*2; logical11=41+variant*2',pages=pages,firmware_contract='single-pid-gui-20261112',physical_tested=False,limitations=['Recording is not implemented; information only','Built-in recipes and custom tracks share one library with two tabs; firmware storage directories remain separated','Motor configuration is staged by CLI; GUI prepare creates an independent GUI owner, confirm-enable-run remain separate actions'])
+layout=dict(schema='sra.gui.layout.v1',resolution=[800,480],variant_order=['dark_zh','light_zh','dark_en','light_en'],page_formula='0..39 variant*10+logical; logical10=40+variant*2; logical11=41+variant*2',pages=pages,firmware_contract='single-pid-gui-20261112',physical_tested=False,limitations=['Recording is not implemented; information only','Built-in recipes and custom tracks share one paginated list; logical page 1 is a compatibility alias; firmware storage directories remain separated','Motor configuration is staged by CLI; GUI prepare creates an independent GUI owner, confirm-enable-run remain separate actions'])
 for name in ['layout.json','design.json']:(P/name).write_text(json.dumps(layout,ensure_ascii=False,indent=2),encoding='utf8')
 (P/'V5_VALIDATION.json').write_text(json.dumps(dict(pages=48,geometry_errors=errors,legacy_pd_controls_removed=True,stop_on_every_page=True,status_page_read_only=True,physical_tested=False),indent=2),encoding='utf8')
 (P/'BACKGROUND_SHA256.json').write_text(json.dumps({f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted((P/'backgrounds').glob('*.bmp'))},indent=2),encoding='utf8')

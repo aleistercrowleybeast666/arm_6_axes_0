@@ -1,0 +1,11 @@
+{
+  "status": "OFFICIAL_SCREEN_RESOURCES_VALIDATED",
+  "layout_sha256": "84eb3b86fc2016f8799ceebf9ae1411fd1d3e286d44c8a674c1ff31a4bdbdca9",
+  "dist_status": "unified built-in/custom list compiled and packaged; final firmware release pairing pending",
+  "blocker": null,
+  "physical_tested": false,
+  "compiled_touch_controls": 464,
+  "compiled_display_controls": 192,
+  "icl_pages": 48,
+  "icl_bytes": 5138332
+}

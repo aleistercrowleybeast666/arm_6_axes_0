@@ -4,3 +4,5 @@
 主控先通过串口完成单电机 RAM config，屏幕在单轴调试页分步准备、确认净空参考、使能、运行。准备会卸力，须先支撑负载。仅限独立单电机调试；未完成实际机械臂标定。
 PID 编辑与运行分离，无自动调参。自定义轨迹读取主控本地卡，录制尚未实现，不会伪报成功。
 本包只完成离线与官方编译验证，未上屏、未烧录主控、未进行实机运动验证。停止请求不等同于物理即时停机，调试须具备独立断电。
+
+Unified library: built-in and custom tracks share the same three-row paginated list and review/start entry. Only custom tracks may be deleted. Six-axis execution still requires real controller readiness and is not enabled by a visible button. Check COMPATIBILITY_VALIDATION.json before pairing this screen package with firmware.
