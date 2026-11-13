@@ -12,7 +12,9 @@ typedef enum
     STORAGE_SAVE_TRACK,
     STORAGE_DELETE_TRACK,
     STORAGE_LOAD_FORCE_CAL,
-    STORAGE_SAVE_FORCE_CAL
+    STORAGE_SAVE_FORCE_CAL,
+    STORAGE_IMPORT_TRACK, /* format+CRC validated storage only; no motion certification */
+    STORAGE_INFO_TRACK
 } StorageRequestType;
 typedef struct
 {

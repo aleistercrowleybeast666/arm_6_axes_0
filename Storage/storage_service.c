@@ -59,10 +59,10 @@ void StorageService_GetSnapshot(StorageSnapshot *s)
 }
 TrackResult StorageService_Request(const StorageRequest *r, uint32_t *ticket)
 {
-    if (!r || !ticket || (unsigned)r->type > STORAGE_SAVE_FORCE_CAL)
+    if (!r || !ticket || (unsigned)r->type > STORAGE_INFO_TRACK)
         return TRACK_BAD_FORMAT;
-    if ((r->type == STORAGE_LOAD_TRACK || r->type == STORAGE_DELETE_TRACK) &&
-        (r->factory ? (r->factory_index >= 3 || r->type == STORAGE_DELETE_TRACK)
+    if ((r->type == STORAGE_LOAD_TRACK || r->type == STORAGE_DELETE_TRACK || r->type == STORAGE_INFO_TRACK || r->type == STORAGE_IMPORT_TRACK) &&
+        (r->factory ? (r->factory_index >= 3 || r->type == STORAGE_DELETE_TRACK || r->type == STORAGE_IMPORT_TRACK)
                     : !Storage_IsSafeName(r->name)))
         return TRACK_INVALID_NAME;
     Platform_EnterCritical();
@@ -80,6 +80,8 @@ TrackResult StorageService_Request(const StorageRequest *r, uint32_t *ticket)
         t = TrackBuffer_Transfer(TRACK_OWNER_FREE, TRACK_OWNER_STORAGE_LOAD);
     if (r->type == STORAGE_SAVE_TRACK)
         t = TrackBuffer_Transfer(TRACK_OWNER_RECORDER, TRACK_OWNER_STORAGE_SAVE);
+    if (r->type == STORAGE_IMPORT_TRACK)
+        t = TrackBuffer_Transfer(TRACK_OWNER_IMPORT, TRACK_OWNER_STORAGE_IMPORT);
     if (t == TRACK_OK)
     {
         slots[i] = (StorageSlot){.request = *r, .ticket = ++next_ticket, .state = 1};
@@ -288,6 +290,28 @@ static TrackResult Storage_SaveTrack(StorageResponse *response, const StorageReq
     response->header = h;
     return r;
 }
+/* Imported files are not authorized trajectories. Loading for execution still
+ * invokes TrackPlayer_Validate against runtime limits in the existing path. */
+static TrackResult Storage_ImportTrack(StorageResponse *response,const StorageRequest*req)
+{
+ const StorageBackend*b=StorageBackend_Get();const TrackSample*s=TrackBuffer_GetSamples(TRACK_OWNER_STORAGE_IMPORT);
+ TrackHeader h=TrackBuffer_GetHeader(),checked;TrackFormat_EncodeHeader(&h,staging);
+ TrackResult r=TrackFormat_DecodeHeader(staging,&checked);if(r!=TRACK_OK||!s)return r==TRACK_OK?TRACK_BUSY:r;
+ uint32_t crc=UINT32_MAX;for(unsigned i=0;i<h.count;i++){TrackFormat_EncodeSample(&s[i],staging);crc=TrackCrc_Update(crc,staging,TRACK_SAMPLE_BYTES);}
+ if((crc^UINT32_MAX)!=h.payload_crc)return TRACK_BAD_CRC;
+ char path[64],temp[64];Storage_CustomPath(path,req->name);strcpy(temp,path);strcpy(temp+strlen(temp)-3,"tmp");
+ bool exists=false;r=b->exists(path,&exists);if(r!=TRACK_OK)return r;if(exists)return TRACK_BUSY;
+ r=b->exists(temp,&exists);if(r!=TRACK_OK)return r;if(exists)return TRACK_BUSY;
+ r=b->open(temp,true);if(r!=TRACK_OK)return r;
+ TrackFormat_EncodeHeader(&h,staging);r=b->write(staging,TRACK_HEADER_BYTES);
+ for(unsigned i=0;r==TRACK_OK&&i<h.count;i++){TrackFormat_EncodeSample(&s[i],staging);r=b->write(staging,TRACK_SAMPLE_BYTES);}
+ if(r==TRACK_OK)r=b->sync();
+ TrackResult closed=b->close();if(r==TRACK_OK)r=closed;
+ if(r==TRACK_OK)r=Storage_ReadTrack(temp,false,&checked);
+ if(r==TRACK_OK)r=b->rename(temp,path); /* create-new temp plus no-overwrite backend */
+ if(r!=TRACK_OK)(void)b->remove(temp);
+ response->header=h;(void)Text_Format(response->name,sizeof(response->name),"%s",req->name);return r;
+}
 static TrackResult Storage_Calibration(const StorageRequest *q, StorageResponse *r)
 {
     const StorageBackend *b = StorageBackend_Get();
@@ -399,6 +423,14 @@ bool StorageService_ProcessOne(void)
         if (r.result == TRACK_OK)
             r.result = TrackBuffer_SetHeader(TRACK_OWNER_STORAGE_LOAD, &r.header);
     }
+    else if(q->type==STORAGE_INFO_TRACK) {
+        char path[64];if(q->factory)strcpy(path,factory_paths[q->factory_index]);else Storage_CustomPath(path,q->name);
+        r.result=Storage_ReadTrack(path,false,&r.header);
+        (void)Text_Format(r.name,sizeof(r.name),"%s",q->name);
+    }
+    else if(q->type==STORAGE_IMPORT_TRACK) {
+        r.result=Storage_ImportTrack(&r,q);if(r.result==TRACK_OK)(void)Storage_Scan();
+    }
     else if (q->type == STORAGE_SAVE_TRACK)
     {
         r.result = Storage_SaveTrack(&r, q);
@@ -420,6 +452,8 @@ bool StorageService_ProcessOne(void)
                                    r.result == TRACK_OK ? TRACK_OWNER_READY : TRACK_OWNER_FREE);
     if (q->type == STORAGE_SAVE_TRACK)
         (void)TrackBuffer_Transfer(TRACK_OWNER_STORAGE_SAVE, TRACK_OWNER_FREE);
+    if(q->type==STORAGE_IMPORT_TRACK)
+        (void)TrackBuffer_Transfer(TRACK_OWNER_STORAGE_IMPORT,TRACK_OWNER_FREE);
     Platform_EnterCritical();
     slots[i].response = r;
     slots[i].state = 3;

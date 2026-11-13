@@ -4,6 +4,7 @@
 #include "velocity_cli.h"
 #include "identity_cli.h"
 #include "pid_cli.h"
+#include "track_cli.h"
 #include "usart.h"
 #include "board_config.h"
 #include "platform_lock.h"
@@ -20,6 +21,7 @@ static unsigned line_length;
 static bool discard_line;
 ArmResult DebugUart_Init(void)
 {
+    TrackCli_Init();
     return HAL_UART_Receive_IT(Uart_GetHandle(), &rx_byte, 1) == HAL_OK ? ARM_OK : ARM_BUS_ERROR;
 }
 static void Debug_Enqueue(const char *s)
@@ -42,12 +44,14 @@ void DebugUart_Poll(uint32_t now)
         Debug_Enqueue(response);
     if (CommissionCli_Poll(now,response,sizeof(response)))
         Debug_Enqueue(response);
+    if (TrackCli_Poll(now,response,sizeof(response)))
+        Debug_Enqueue(response);
     if (DebugCli_Poll(response, sizeof(response)))
         Debug_Enqueue(response);
     Platform_EnterCritical();
     if (rx_overflow)
     {
-        VelocityCli_Stop(now);IdentityCli_Cancel();PidCli_Stop(now);
+        VelocityCli_Stop(now);IdentityCli_Cancel();PidCli_Stop(now);TrackCli_Abort();
         rx_tail = rx_head;
         rx_overflow = false;
         discard_line = true;
@@ -57,9 +61,11 @@ void DebugUart_Poll(uint32_t now)
     Platform_ExitCritical();
     if (error)
     {
-        VelocityCli_Stop(now);IdentityCli_Cancel();PidCli_Stop(now);
+        VelocityCli_Stop(now);IdentityCli_Cancel();PidCli_Stop(now);TrackCli_Abort();
         (void)HAL_UART_AbortReceive(Uart_GetHandle());
-        (void)DebugUart_Init();
+        /* Recover only the UART. Preserve committed storage tickets and the
+         * monotonic upload ID so a completed write can still be reported. */
+        (void)HAL_UART_Receive_IT(Uart_GetHandle(), &rx_byte, 1);
         discard_line = true;
     }
     for (unsigned budget = 0; budget < 64; ++budget)

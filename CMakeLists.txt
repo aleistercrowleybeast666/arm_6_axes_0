@@ -25,7 +25,7 @@ set(PORTABLE_SOURCES
     RobotMotion/robot_trajectory.c Teach/teach_recorder.c Teach/teach_player.c Task/recipe.c
     Motor/robot_joint_map.c Motor/motor_manager.c Safety/robot_state_machine.c App/robot_control.c
     Drivers/CyberGear/cybergear_protocol.c Drivers/CyberGear/cybergear_motor.c)
-file(GLOB BUSINESS_SOURCES CONFIGURE_DEPENDS Track/*.c Sensors/*.c UI/*.c Debug/debug_cli.c Debug/commission_cli.c Debug/velocity_cli.c Debug/identity_cli.c Debug/pid_cli.c)
+file(GLOB BUSINESS_SOURCES CONFIGURE_DEPENDS Track/*.c Sensors/*.c UI/*.c Debug/debug_cli.c Debug/commission_cli.c Debug/velocity_cli.c Debug/identity_cli.c Debug/pid_cli.c Debug/track_cli.c)
 list(APPEND PORTABLE_SOURCES ${BUSINESS_SOURCES} Motor/Backends/cybergear_backend.c
     App/command_manager.c App/startup_manager.c App/operation_manager.c Storage/storage_service.c
     Task/factory_recipes.c Sensors/Backends/hx711_decode.c Safety/soft_stop.c BSP/text_format.c)

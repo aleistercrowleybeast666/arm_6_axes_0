@@ -3,6 +3,7 @@
 #include "force_backend.h"
 #include "local_ui.h"
 #include "debug_cli.h"
+#include "track_cli.h"
 #include "text_format.h"
 #include <assert.h>
 #include <math.h>
@@ -917,9 +918,56 @@ static void Test_CanDiagnostics(void)
  DebugCli_Execute("can hw",0,out,sizeof out);assert(strstr(out,"BTR=0x00000123")&&strstr(out,"pclk1_hz=42000000"));
  assert(strstr(out,"\r\n"));puts("CAN read-only statistics/raw frames/hardware formatting PASS");
 }
+static unsigned UploadBegin(const char*name,size_t bytes,uint32_t crc)
+{
+ char line[96],out[256];(void)snprintf(line,sizeof line,"path import begin %s %u %08lx",name,(unsigned)bytes,(unsigned long)crc);
+ assert(TrackCli_Execute(line,now_ms,out,sizeof out));if(!strstr(out,"result=0 active=1"))fprintf(stderr,"upload begin %s => %s owner=%u\n",name,out,TrackBuffer_GetOwner());assert(strstr(out,"result=0 active=1"));
+ const char*p=strstr(out," id=");unsigned id=0;assert(p&&sscanf(p," id=%u",&id)==1&&id);return id;
+}
+static void UploadBytes(unsigned id,const uint8_t*bytes,size_t count)
+{
+ char line[96],out[256];for(unsigned at=0;at<count;){unsigned n=(unsigned)count-at;if(n>16)n=16;int used=snprintf(line,sizeof line,"path import data %u %u ",id,at);
+ for(unsigned j=0;j<n;j++)used+=snprintf(line+used,sizeof line-(size_t)used,"%02x",bytes[at+j]);
+ assert(TrackCli_Execute(line,++now_ms,out,sizeof out));assert(strstr(out,"result=0 active=1"));at+=n;}
+}
+static void Test_PathCli(void)
+{
+ Test_Defaults();Test_Mount();AppSnapshot app={.robot=ROBOT_DISABLED,.operation={.state=OP_IDLE}};BusinessMock_SetApp(&app);TrackCli_Init();char line[96],out[256];size_t bytes=Test_BuildTrack(8);uint32_t crc=TrackCrc_Compute(file_bytes,bytes);
+ assert(TrackCli_Execute("path model",now_ms,out,sizeof out)&&strstr(out,"geometry_confirmed=0"));
+ assert(TrackCli_Execute("path list 0",now_ms,out,sizeof out)&&strstr(out,"n0=home")&&strstr(out,"end=1"));
+ assert(TrackCli_Execute("path import begin ../bad.bin 64 0",now_ms,out,sizeof out));assert(TrackBuffer_GetOwner()==TRACK_OWNER_FREE);
+ unsigned id=UploadBegin("from_pc.bin",bytes,crc);assert(TrackBuffer_GetOwner()==TRACK_OWNER_IMPORT);
+ snprintf(line,sizeof line,"path import data %u 1 00",id);TrackCli_Execute(line,now_ms,out,sizeof out);assert(strstr(out,"result=9")&&strstr(out,"next=0"));
+ UploadBytes(id,file_bytes,bytes);snprintf(line,sizeof line,"path import finish %u",id);TrackCli_Execute(line,now_ms,out,sizeof out);assert(strstr(out,"result=0 active=0")&&TrackBuffer_GetOwner()==TRACK_OWNER_STORAGE_IMPORT);
+ /* UART recovery aborts only uncommitted RAM; queued disk work retains its ticket. */
+ TrackCli_Abort();assert(TrackBuffer_GetOwner()==TRACK_OWNER_STORAGE_IMPORT);
+ assert(StorageService_ProcessOne());assert(TrackCli_Poll(now_ms,out,sizeof out)&&strstr(out,"PATHDONE")&&strstr(out,"result=0")&&strstr(out,"motion_validated=0"));
+ assert(BusinessMock_FileExists("/tracks/custom/from_pc.bin")&&TrackBuffer_GetOwner()==TRACK_OWNER_FREE);
+ TrackCli_Execute("path info from_pc.bin",now_ms,out,sizeof out);assert(StorageService_ProcessOne());assert(TrackCli_Poll(now_ms,out,sizeof out)&&strstr(out,"result=0")&&strstr(out,"count=8"));
+ unsigned writes_before=BusinessMock_GetWrites();id=UploadBegin("from_pc.bin",bytes,crc);UploadBytes(id,file_bytes,bytes);snprintf(line,sizeof line,"path import finish %u",id);TrackCli_Execute(line,now_ms,out,sizeof out);assert(StorageService_ProcessOne());assert(TrackCli_Poll(now_ms,out,sizeof out)&&strstr(out,"result=7"));assert(BusinessMock_GetWrites()==writes_before&&TrackBuffer_GetOwner()==TRACK_OWNER_FREE);
+ id=UploadBegin("wrong_crc.bin",bytes,crc^1);UploadBytes(id,file_bytes,bytes);snprintf(line,sizeof line,"path import finish %u",id);TrackCli_Execute(line,now_ms,out,sizeof out);assert(strstr(out,"result=3")&&TrackBuffer_GetOwner()==TRACK_OWNER_FREE&&!BusinessMock_FileExists("/tracks/custom/wrong_crc.bin"));
+ id=UploadBegin("cancelled.bin",bytes,crc);snprintf(line,sizeof line,"path import abort %u",id);TrackCli_Execute(line,now_ms,out,sizeof out);assert(TrackBuffer_GetOwner()==TRACK_OWNER_FREE);
+ (void)UploadBegin("timeout.bin",bytes,crc);now_ms+=30000;assert(!TrackCli_Poll(now_ms,out,sizeof out)&&TrackBuffer_GetOwner()==TRACK_OWNER_FREE);
+ TrackCli_Execute("path execute from_pc.bin",now_ms,out,sizeof out);assert(strstr(out,"accepted=0")&&strstr(out,"motion_sent=0"));
+ /* Metadata checks the full payload, not just the header. */
+ file_bytes[bytes-1]^=1;assert(BusinessMock_PutFile("/tracks/custom/corrupt.bin",file_bytes,bytes)==TRACK_OK);
+ TrackCli_Execute("path info corrupt.bin",now_ms,out,sizeof out);assert(StorageService_ProcessOne());assert(TrackCli_Poll(now_ms,out,sizeof out)&&strstr(out,"result=3"));
+ /* Loss of idle state cancels only uncommitted memory, and bad/incomplete input never saves. */
+ bytes=Test_BuildTrack(8);crc=TrackCrc_Compute(file_bytes,bytes);id=UploadBegin("partial.bin",bytes,crc);
+ snprintf(line,sizeof line,"path import finish %u",id);TrackCli_Execute(line,now_ms,out,sizeof out);assert(strstr(out,"result=1")&&TrackBuffer_GetOwner()==TRACK_OWNER_IMPORT);
+ app.robot=ROBOT_RUNNING;BusinessMock_SetApp(&app);assert(!TrackCli_Poll(now_ms,out,sizeof out)&&TrackBuffer_GetOwner()==TRACK_OWNER_FREE);app.robot=ROBOT_DISABLED;BusinessMock_SetApp(&app);
+ id=UploadBegin("io_failure.bin",bytes,crc);UploadBytes(id,file_bytes,bytes);snprintf(line,sizeof line,"path import finish %u",id);TrackCli_Execute(line,now_ms,out,sizeof out);BusinessMock_FailAfter(0);assert(StorageService_ProcessOne());assert(TrackCli_Poll(now_ms,out,sizeof out)&&strstr(out,"result=8"));assert(!BusinessMock_FileExists("/tracks/custom/io_failure.bin")&&TrackBuffer_GetOwner()==TRACK_OWNER_FREE);
+ /* Factory entries can neither be imported over nor deleted through storage. */
+ StorageRequest protected={.type=STORAGE_DELETE_TRACK,.factory=true,.factory_index=0};uint32_t protected_ticket=0;
+ assert(StorageService_Request(&protected,&protected_ticket)==TRACK_INVALID_NAME);
+ protected.type=STORAGE_IMPORT_TRACK;
+ assert(StorageService_Request(&protected,&protected_ticket)==TRACK_INVALID_NAME);
+ puts("PC path upload CRC/owner/named no-overwrite/info integrity/timeout/execute refusal PASS");
+}
 int main(void)
 {
     Test_Defaults();
+    Test_PathCli();
     Test_CanDiagnostics();
     Test_CrcHeader();
     Test_Interpolation();
