@@ -40,6 +40,9 @@ typedef struct
     unsigned online_motors;
     bool motors_configured, output_armed, force_online, force_calibrated, force_valid, can_ready;
     char version[16];
+    bool path_configured,path_active,path_session,path_stop_confirmed;
+    ArmResult path_result;
+    TrackResult path_load_result;
     uint32_t now_ms;
 } UiDeviceStatus;
 #define UI_NAV_DEPTH 5U

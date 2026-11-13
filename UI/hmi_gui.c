@@ -12,7 +12,7 @@ static const char*BuiltinName(unsigned i,bool en){static const char*zh[]={"回�
 static const char*DirectoryName(unsigned i,const StorageSnapshot*s,bool en){if(i<4)return BuiltinName(i,en);i-=4;return s->mounted&&s->count<=MAX_CUSTOM_TRACKS&&i<s->count&&Storage_IsSafeName(s->names[i])?s->names[i]:"";}
 static bool Busy(const AppSnapshot *a)
 {
-    return a->operation.file_state == OP_FILE_PENDING || a->startup == STARTUP_TO_HOME || a->robot == ROBOT_RUNNING || a->robot == ROBOT_STARTUP ||
+    return a->path_active || a->operation.file_state == OP_FILE_PENDING || a->startup == STARTUP_TO_HOME || a->robot == ROBOT_RUNNING || a->robot == ROBOT_STARTUP ||
            (a->operation.state != OP_IDLE && a->operation.state != OP_DONE && a->operation.state != OP_ERROR);
 }
 static bool DeveloperIdle(const HmiGui *g, const LocalUi *u, const AppSnapshot *a)
@@ -64,6 +64,11 @@ static bool CustomValid(const HmiGui *g, const StorageSnapshot *s)
 }
 static bool CanStart(const HmiGui *g, const LocalUi *u, const AppSnapshot *a, const StorageSnapshot *s)
 {
+    /* Only raw custom paths: legacy recipes also require force/home steps. */
+    if (!ARM_NO_MOTOR_BRINGUP && a->path_configured &&
+        a->startup == STARTUP_UI_ONLY && a->robot == ROBOT_DISABLED)
+        return !a->path_active && u->device.can_ready && !u->device.output_armed &&
+               g->choice == CMD_EXEC_CUSTOM && CustomValid(g, s);
     if (ARM_SINGLE_AXIS_MODE || ARM_NO_MOTOR_BRINGUP) return false;
     if (a->startup != STARTUP_READY || a->robot != ROBOT_READY || !u->device.output_armed ||
         !u->device.motors_configured || !u->device.can_ready || u->device.online_motors != AXIS_COUNT)
@@ -209,6 +214,12 @@ void HmiGui_Sync(HmiGui *g, LocalUi *u, const AppSnapshot *a, const StorageSnaps
 {
     if (!g || !u || !a || !s)
         return;
+    u->device.path_configured = a->path_configured;
+    u->device.path_active = a->path_active;
+    u->device.path_session = a->path_session;
+    u->device.path_result = a->path_result;
+    u->device.path_load_result = a->path_load_result;
+    u->device.path_stop_confirmed = a->path_stop_confirmed;
     if (g->developer.active && !DeveloperIdle(g,u,a)) {
         HmiDeveloper_Invalidate(&g->developer);
         g->page = GUI_OPERATIONS;
@@ -236,7 +247,7 @@ void HmiGui_Sync(HmiGui *g, LocalUi *u, const AppSnapshot *a, const StorageSnaps
             (a->robot == ROBOT_FAULT ? ARM_FAULT : ARM_NOT_READY);
         ++g->revision; /* Revocation is not a fabricated business command acknowledgement. */
     }
-    if (a->robot == ROBOT_FAULT) g->stop_pending = false;
+    if (a->robot == ROBOT_FAULT || (a->path_session && !a->path_active)) g->stop_pending = false;
     if (g->stop_pending && (a->operation.aborted || a->operation.state == OP_SOFT_STOPPING ||
                            a->robot == ROBOT_SOFT_STOPPED))
         g->stop_pending = false;
@@ -489,11 +500,12 @@ void HmiGui_SecureSync(HmiGui *g, HmiDgus *h, const LocalUi *u, const AppSnapsho
     if (!h->secure.enabled) { HmiDeveloper_Invalidate(&g->developer); return; }
     /* Explicit, zero-initialized immutable context, compared byte-for-byte (no hash collision).
      * Include target names themselves: a buggy catalogue producer cannot reuse a revision. */
-    struct { uint32_t fields[62]; uint32_t single[6]; uint32_t cascade[24]; char names[8][STORAGE_NAME_BYTES]; } c = {0};
+    struct { uint32_t fields[63]; uint32_t single[6]; uint32_t cascade[24]; char names[8][STORAGE_NAME_BYTES]; } c = {0};
     const uint32_t fields[] = {
         g->variant,g->local_logical,g->page,g->dialog,g->choice,g->first,g->selected,g->controls,g->waiting,g->wait_ticket,
         g->stop_pending,g->last_result,g->fault_dismissed,g->offline_startup_dismissed,
         u->page,u->selected,u->error,u->start_command,u->show_error,u->pending_command,
+        (uint32_t)a->path_configured | ((uint32_t)a->path_active<<1) | ((uint32_t)a->path_session<<2) | ((uint32_t)a->path_stop_confirmed<<3) | ((uint32_t)a->path_result<<8) | ((uint32_t)a->path_load_result<<16),
         a->startup,a->robot,a->operation.state,a->operation.aborted,a->command_revision,
         a->operation.file_kind,a->operation.file_state,a->operation.file_result,a->operation.storage_only,
         s->revision,s->count,s->mounted,s->last_error,s->factory_available[0],s->factory_available[1],s->factory_available[2],
@@ -508,6 +520,7 @@ void HmiGui_SecureSync(HmiGui *g, HmiDgus *h, const LocalUi *u, const AppSnapsho
         g->developer.ram[3].kp | ((uint32_t)g->developer.ram[3].kd_tenths<<16) | ((uint32_t)g->developer.ram[3].valid<<31),
         g->developer.ram[4].kp | ((uint32_t)g->developer.ram[4].kd_tenths<<16) | ((uint32_t)g->developer.ram[4].valid<<31),
         g->developer.ram[5].kp | ((uint32_t)g->developer.ram[5].kd_tenths<<16) | ((uint32_t)g->developer.ram[5].valid<<31)};
+    _Static_assert(ARM_FINISHED<256 && TRACK_LIST_FULL<256,"Packed path result exceeds byte");
     _Static_assert(sizeof(c)<=HMI_SECURE_CONTEXT_BYTES,"GUI immutable context buffer too small");
     memcpy(c.fields,fields,sizeof(fields));
     SingleAxis sa;HmiSingle_Get(&sa);
@@ -864,6 +877,23 @@ static void Model(HmiGui *g, const LocalUi *u, const AppSnapshot *a, const Stora
         (uint16_t)s->revision, (uint16_t)(s->revision >> 16), (uint16_t)a->command_revision,
         (uint16_t)(a->command_revision >> 16), (uint16_t)g->last_result, 0, 0, 0};
     memcpy(g->status, status, sizeof(status));
+    if (a->startup == STARTUP_UI_ONLY && (a->path_configured || a->path_session) &&
+        g->page != GUI_DEVELOPER && g->page != HMI_SINGLE_PAGE && g->page < 10U)
+    {
+        bool en = g->local_navigation && g->variant >= 2U;
+        (void)Text_Format(g->text[2],64,"%s",en?"Custom path service":"自定义轨迹服务");
+        if (a->path_active)
+            (void)Text_Format(g->text[1],64,"%s",en?"Path processing; STOP available":"轨迹处理中，可随时停止");
+        else if (a->path_session)
+        {
+            if (a->path_load_result != TRACK_OK)
+                (void)Text_Format(g->text[1],64,en?"Path load failed: %u":"轨迹加载失败：%u",(unsigned)a->path_load_result);
+            else if (a->path_result != ARM_OK)
+                (void)Text_Format(g->text[1],64,en?"Path failed: %u; stop confirmed: %u":"轨迹失败：%u；停机确认：%u",(unsigned)a->path_result,(unsigned)a->path_stop_confirmed);
+            else
+                (void)Text_Format(g->text[1],64,"%s",a->path_stop_confirmed?(en?"Ended; motors disabled, support load":"轨迹结束，电机禁用，请承托负载"):(en?"Ended; stop NOT confirmed":"轨迹结束，尚未确认停机"));
+        }
+    }
 }
 bool HmiGui_Publish(HmiGui *g, HmiDgus *h, const LocalUi *u, const AppSnapshot *a,
                     const StorageSnapshot *s, uint32_t now, HmiWrite write, void *context)

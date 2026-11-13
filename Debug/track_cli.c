@@ -3,12 +3,13 @@
 #include "motor_manager.h"
 #include "text_format.h"
 #include "track_buffer.h"
+#include "path_execution_cli.h"
 #include <string.h>
 #include <stdint.h>
 #define UPLOAD_IDLE_MS 30000U
 static struct {bool active;uint32_t id,total,offset,expected_crc,crc,payload_crc,last_ms;char name[STORAGE_NAME_BYTES];uint8_t header_bytes[40],sample_bytes[12];TrackHeader header;} upload;
 static uint32_t next_id,ticket;static StorageRequestType pending_type;static TrackResult last_result;static char completed_name[STORAGE_NAME_BYTES];
-static bool idle(void){AppSnapshot a;App_GetSnapshot(&a);return a.robot==ROBOT_DISABLED&&!MotorManager_IsArmed()&&(a.operation.state==OP_IDLE||a.operation.state==OP_DONE||a.operation.state==OP_ERROR)&&a.operation.file_state!=OP_FILE_PENDING;}
+static bool idle(void){AppSnapshot a;App_GetSnapshot(&a);return !PathExecution_Busy()&&a.robot==ROBOT_DISABLED&&!MotorManager_IsArmed()&&(a.operation.state==OP_IDLE||a.operation.state==OP_DONE||a.operation.state==OP_ERROR)&&a.operation.file_state!=OP_FILE_PENDING;}
 void TrackCli_Abort(void){if(upload.active){(void)TrackBuffer_Transfer(TRACK_OWNER_IMPORT,TRACK_OWNER_FREE);upload.active=false;last_result=TRACK_ABORTED;}}
 void TrackCli_Init(void){TrackCli_Abort();memset(&upload,0,sizeof upload);ticket=0;next_id=0;last_result=TRACK_OK;completed_name[0]=0;}
 static void expire(uint32_t now){if(upload.active&&((uint32_t)(now-upload.last_ms)>=UPLOAD_IDLE_MS||!idle()||TrackBuffer_GetOwner()!=TRACK_OWNER_IMPORT))TrackCli_Abort();}
@@ -19,8 +20,8 @@ static TrackResult submit(StorageRequest*q){if(ticket)return TRACK_BUSY;TrackRes
 bool TrackCli_Poll(uint32_t now,char*out,size_t n){expire(now);if(!ticket)return false;StorageResponse r;if(StorageService_TakeResult(ticket,&r)!=TRACK_OK)return false;uint32_t done=ticket;ticket=0;last_result=r.result;if(r.name[0])memcpy(completed_name,r.name,sizeof completed_name);
  Text_Format(out,n,"PATHDONE ticket=%lu op=%u result=%u name=%s count=%lu period_us=%lu model=%08lx payload_crc=%08lx motion_validated=0\r\n",(unsigned long)done,pending_type,r.result,r.name[0]?r.name:"-",(unsigned long)r.header.count,(unsigned long)r.header.period_us,(unsigned long)r.header.model_id,(unsigned long)r.header.payload_crc);return true;}
 bool TrackCli_Execute(const char*line,uint32_t now,char*out,size_t n){if(strncmp(line,"path ",5))return false;expire(now);size_t len=strlen(line);if(len>=96){status(out,n,TRACK_BAD_FORMAT);return true;}char buf[96];memcpy(buf,line+5,len-4);char*v[8];unsigned argc=split(buf,v,8);TrackResult r=TRACK_BAD_FORMAT;uint32_t x=0,y=0,z=0;
- if(argc==1&&!strcmp(v[0],"help")){Text_Format(out,n,"path list OFFSET; info NAME|builtin N; refresh; model; import begin NAME BYTES CRC32hex; import data ID OFFSET HEX16bytes; import finish ID; import abort ID; status; execute NAME (disabled)\r\n");return true;}
- if(argc==1&&!strcmp(v[0],"model")){Text_Format(out,n,"PATHMODEL model=%08lx max_samples=4096 periods_us=10000,20000,40000 sample_bytes=12 geometry_confirmed=0 motion_enabled=0\r\n",(unsigned long)TrackFormat_GetModelId());return true;}
+ if(argc==1&&!strcmp(v[0],"help")){Text_Format(out,n,"path list OFFSET; info NAME|builtin N; refresh; model; import begin NAME BYTES CRC32hex; import data ID OFFSET HEX16bytes; import finish ID; import abort ID; status; execute NAME|builtin N; runstatus; stop\r\n");return true;}
+ if(argc==1&&!strcmp(v[0],"model")){Text_Format(out,n,"PATHMODEL model=%08lx max_samples=4096 periods_us=10000,20000,40000 sample_bytes=12 geometry_confirmed=0 motion_requires_axis_commissioning=1\r\n",(unsigned long)TrackFormat_GetModelId());return true;}
  if(argc==1&&!strcmp(v[0],"status")){status(out,n,TRACK_OK);return true;}
  if(argc>=1&&!strcmp(v[0],"execute")){Text_Format(out,n,"PATHEXEC accepted=0 reason=six_axis_execution_unavailable motion_sent=0\r\n");return true;}
  if(argc==2&&!strcmp(v[0],"list")&&number(v[1],&x,10)){

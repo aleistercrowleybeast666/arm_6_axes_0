@@ -5,6 +5,7 @@
 #include "identity_cli.h"
 #include "pid_cli.h"
 #include "track_cli.h"
+#include "path_execution_cli.h"
 #include "usart.h"
 #include "board_config.h"
 #include "platform_lock.h"
@@ -51,7 +52,7 @@ void DebugUart_Poll(uint32_t now)
     Platform_EnterCritical();
     if (rx_overflow)
     {
-        VelocityCli_Stop(now);IdentityCli_Cancel();PidCli_Stop(now);TrackCli_Abort();
+        VelocityCli_Stop(now);IdentityCli_Cancel();PidCli_Stop(now);TrackCli_Abort();PathExecution_Stop(HAL_GetTick());
         rx_tail = rx_head;
         rx_overflow = false;
         discard_line = true;
@@ -61,7 +62,7 @@ void DebugUart_Poll(uint32_t now)
     Platform_ExitCritical();
     if (error)
     {
-        VelocityCli_Stop(now);IdentityCli_Cancel();PidCli_Stop(now);TrackCli_Abort();
+        VelocityCli_Stop(now);IdentityCli_Cancel();PidCli_Stop(now);TrackCli_Abort();PathExecution_Stop(HAL_GetTick());
         (void)HAL_UART_AbortReceive(Uart_GetHandle());
         /* Recover only the UART. Preserve committed storage tickets and the
          * monotonic upload ID so a completed write can still be reported. */

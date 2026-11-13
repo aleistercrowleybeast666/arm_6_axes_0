@@ -14,13 +14,14 @@ static uint8_t tx_storage[CAN_TX_QUEUE_DEPTH * sizeof(CanFrame)];
 static QueueHandle_t tx_queue;
 static bool armed, failed,commission_owned;
 static uint8_t commission_motor,commission_host,commission_mode;
+static bool path_owned;static uint8_t path_ids[6],path_host;
 static bool identity_owned;static uint8_t identity_old,identity_new,identity_host;
 ArmResult CanTransport_Init(void)
 {
     tx_queue = xQueueCreateStatic(CAN_TX_QUEUE_DEPTH, sizeof(CanFrame), tx_storage, &tx_control);
     armed = false;
     failed = false;
-    commission_owned=false;identity_owned=false;
+    commission_owned=false;identity_owned=false;path_owned=false;
     return tx_queue != NULL ? ARM_OK : ARM_NOT_READY;
 }
 bool CanTransport_IsArmed(void)
@@ -45,7 +46,7 @@ ArmResult CanTransport_ArmOutput(void)
     ArmResult r = ARM_OK;
     if (!ARM_ENABLE_MOTOR_OUTPUT)
         r = ARM_OUTPUT_DISABLED;
-    else if (commission_owned || identity_owned || CanTransport_HasFault() || tx_queue == NULL)
+    else if (commission_owned || identity_owned || path_owned || CanTransport_HasFault() || tx_queue == NULL)
         r = ARM_NOT_READY;
     else
         armed = true;
@@ -71,7 +72,7 @@ ArmResult CanTransport_ReadMode(const CanFrame *f) {
  if(!readonly_query(f)) return ARM_INVALID_ARGUMENT;
  taskENTER_CRITICAL();ArmResult r=ARM_OK;
  if(!ARM_ENABLE_MOTOR_OUTPUT)r=ARM_OUTPUT_DISABLED;
- else if(armed || commission_owned || identity_owned || CanTransport_HasFault() || !tx_queue)r=ARM_NOT_READY;
+ else if(armed || commission_owned || identity_owned || path_owned || CanTransport_HasFault() || !tx_queue)r=ARM_NOT_READY;
  else {CanFrame copy=*f;copy.tick=HAL_GetTick();if(xQueueSend(tx_queue,&copy,0)!=pdPASS)r=ARM_QUEUE_FULL;}
  taskEXIT_CRITICAL();return r;
 }
@@ -97,7 +98,7 @@ ArmResult CanTransport_CommissionBegin(uint8_t motor,uint8_t host){
  if(motor>127||host>127||motor==host)return ARM_INVALID_ARGUMENT;
  taskENTER_CRITICAL();ArmResult r=ARM_OK;
  if(!ARM_ENABLE_MOTOR_OUTPUT)r=ARM_OUTPUT_DISABLED;
- else if(armed||commission_owned||identity_owned||!tx_queue||CanTransport_HasFault())r=ARM_NOT_READY;
+ else if(armed||commission_owned||identity_owned||path_owned||!tx_queue||CanTransport_HasFault())r=ARM_NOT_READY;
  else {CanTransport_RevokeOutput();commission_owned=true;commission_motor=motor;commission_host=host;commission_mode=2;}
  taskEXIT_CRITICAL();return r;
 }
@@ -128,7 +129,7 @@ ArmResult CanTransport_IdentityBegin(uint8_t old,uint8_t new_id,uint8_t host){
  if(old>127||new_id>127||host>127||old==new_id||host==old||host==new_id)return ARM_INVALID_ARGUMENT;
  taskENTER_CRITICAL();ArmResult r=ARM_OK;
  if(!ARM_ENABLE_MOTOR_OUTPUT)r=ARM_OUTPUT_DISABLED;
- else if(armed||commission_owned||identity_owned||!tx_queue||CanTransport_HasFault())r=ARM_NOT_READY;
+ else if(armed||commission_owned||identity_owned||path_owned||!tx_queue||CanTransport_HasFault())r=ARM_NOT_READY;
  else{CanTransport_RevokeOutput();identity_owned=true;identity_old=old;identity_new=new_id;identity_host=host;}
  taskEXIT_CRITICAL();return r;
 }
@@ -140,6 +141,40 @@ ArmResult CanTransport_IdentitySubmit(const CanFrame*f){taskENTER_CRITICAL();Arm
  taskEXIT_CRITICAL();return r;
 }
 void CanTransport_IdentityEnd(void){taskENTER_CRITICAL();CanTransport_RevokeOutput();identity_owned=false;taskEXIT_CRITICAL();}
+/* Six-axis mode1 lane. Mapping must be explicit; never shared with single-axis or ID tools. */
+bool CanTransport_PathOwned(void){taskENTER_CRITICAL();bool x=path_owned;taskEXIT_CRITICAL();return x;}
+ArmResult CanTransport_PathBegin(const uint8_t ids[6],uint8_t host){
+ if(!ids||host>127)return ARM_INVALID_ARGUMENT;
+ for(unsigned i=0;i<6;i++){if(ids[i]>127||ids[i]==host)return ARM_INVALID_ARGUMENT;for(unsigned j=0;j<i;j++)if(ids[i]==ids[j])return ARM_INVALID_ARGUMENT;}
+ taskENTER_CRITICAL();ArmResult r=ARM_OK;
+ if(!ARM_ENABLE_MOTOR_OUTPUT)r=ARM_OUTPUT_DISABLED;
+ else if(armed||commission_owned||identity_owned||path_owned||!tx_queue||CanTransport_HasFault())r=ARM_NOT_READY;
+ else{CanTransport_RevokeOutput();memcpy(path_ids,ids,6);path_host=host;path_owned=true;}
+ taskEXIT_CRITICAL();return r;
+}
+ArmResult CanTransport_PathArm(void){taskENTER_CRITICAL();ArmResult r=ARM_NOT_READY;if(ARM_ENABLE_MOTOR_OUTPUT&&path_owned&&!CanTransport_HasFault()){armed=true;r=ARM_OK;}taskEXIT_CRITICAL();return r;}
+static bool path_frame(const CanFrame*f){
+ if(!path_owned||!f||!f->extended||f->remote||f->dlc!=8||f->ext_id>0x1fffffffU)return false;
+ bool match=false;for(unsigned i=0;i<6;i++)if((f->ext_id&0xffffffU)==((uint32_t)path_host<<8|path_ids[i]))match=true;
+ if(!match){return false;}
+ unsigned type=f->ext_id>>24;
+ if(type==CG_DISABLE||type==CG_ENABLE){for(unsigned i=0;i<8;i++)if(f->data[i])return false;return type==CG_DISABLE||armed;}
+ if(type!=CG_READ_PARAM&&type!=CG_WRITE_PARAM)return false;
+ unsigned ix=f->data[0]|((unsigned)f->data[1]<<8);if(f->data[2]||f->data[3]||(ix!=0x7005&&ix!=0x7016&&ix!=0x7017&&ix!=0x7018))return false;
+ if(type==CG_READ_PARAM){for(unsigned i=4;i<8;i++)if(f->data[i])return false;return true;}
+ if(ix==0x7005)return f->data[4]==1&&!f->data[5]&&!f->data[6]&&!f->data[7];
+ float v;memcpy(&v,f->data+4,4);if(!isfinite(v))return false;
+ return ix==0x7018?(v>0&&v<=0.5f):ix==0x7017?(v>0&&v<=0.5f):fabsf(v)<=12.566371f;
+}
+ArmResult CanTransport_PathSubmit(const CanFrame*f,size_t n){
+ if(!f||!n||n>12){return ARM_INVALID_ARGUMENT;}
+ taskENTER_CRITICAL();ArmResult r=ARM_OK;
+ if(!ARM_ENABLE_MOTOR_OUTPUT)r=ARM_OUTPUT_DISABLED;else if(!tx_queue)r=ARM_NOT_READY;else if(uxQueueSpacesAvailable(tx_queue)<n)r=ARM_QUEUE_FULL;
+ for(size_t i=0;i<n&&r==ARM_OK;i++){if(!path_frame(f+i))r=ARM_INVALID_ARGUMENT;else if(CanTransport_HasFault()&&(f[i].ext_id>>24)!=CG_DISABLE)r=ARM_BUS_ERROR;}
+ if(r==ARM_OK)for(size_t i=0;i<n;i++){CanFrame c=f[i];c.tick=HAL_GetTick();if(xQueueSend(tx_queue,&c,0)!=pdPASS){failed=true;r=ARM_QUEUE_FULL;break;}}
+ taskEXIT_CRITICAL();return r;
+}
+void CanTransport_PathEnd(void){taskENTER_CRITICAL();CanTransport_RevokeOutput();path_owned=false;taskEXIT_CRITICAL();}
 ArmResult CanTransport_Submit(const CanFrame *frames, size_t n)
 {
     if (frames == NULL || n == 0 || n > CAN_TX_QUEUE_DEPTH)
@@ -157,7 +192,7 @@ ArmResult CanTransport_Submit(const CanFrame *frames, size_t n)
         const CanFrame *f = &frames[i];
         if (f->dlc != 8 || !f->extended || f->remote || f->ext_id > 0x1FFFFFFFU)
             r = ARM_INVALID_ARGUMENT;
-        else if ((commission_owned || identity_owned || !armed || failed) && (f->ext_id >> 24) != CG_DISABLE)
+        else if ((commission_owned || identity_owned || path_owned || !armed || failed) && (f->ext_id >> 24) != CG_DISABLE)
             r = ARM_OUTPUT_DISABLED;
     }
     if (r == ARM_OK)
@@ -197,7 +232,7 @@ void CanTransport_Pump(uint32_t now)
             break;
         if(failed && (f.ext_id>>24)!=CG_DISABLE){(void)xQueueReceive(tx_queue,&f,0);continue;}
         if ((uint32_t)(now - f.tick) > CAN_TX_MAX_AGE_MS ||
-            ((!armed || failed) && (f.ext_id >> 24) != CG_DISABLE && !(readonly_query(&f) && !failed) && !(commission_frame(&f) && !failed) && !(identity_frame(&f) && !failed)))
+            ((!armed || failed) && (f.ext_id >> 24) != CG_DISABLE && !(readonly_query(&f) && !failed) && !(commission_frame(&f) && !failed) && !(identity_frame(&f) && !failed) && !(path_frame(&f) && !failed)))
         {
             failed = true;
             armed = false;

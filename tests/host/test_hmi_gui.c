@@ -289,8 +289,44 @@ static void UnifiedDirectory(void)
     PidCliSnapshot ps;PidCli_Snapshot(&ps);assert(ps.owner==PID_OWNER_NONE); /* never routes to single PID */
     puts("Native unified builtins/custom directory, page alias, preview/refusal and safe selection PASS");
 }
+static void CommissionedPath(void)
+{
+    Setup(true,false,2);Hello();
+    app.startup=STARTUP_UI_ONLY;app.robot=ROBOT_DISABLED;
+    app.path_configured=true;
+    gui.choice=CMD_EXEC_CUSTOM;gui.selected=0;
+    strcpy(gui.custom,storage.names[0]);Sync();
+    assert(!Dispatch(HMI_GUI_START));
+    app.path_configured=false;Sync();assert(!(gui.controls&(1UL<<4)));
+    assert(!Dispatch(HMI_GUI_START_YES));
+    app.path_configured=true;ui.device.can_ready=false;Sync();
+    assert(!Dispatch(HMI_GUI_START_YES));
+    ui.device.can_ready=true;Sync();
+    assert(Dispatch(HMI_GUI_START_YES)&&command.type==CMD_EXEC_CUSTOM);
+    assert(app.startup==STARTUP_UI_ONLY&&app.robot==ROBOT_DISABLED);
+    assert(!Dispatch(HMI_GUI_START_YES));
+    ++app.command_revision;app.command_result=ARM_OK;
+    app.path_session=app.path_active=true;app.operation.state=OP_EXECUTING;Sync();
+    assert(HmiGui_Mode(&gui,&ui,&app)==GUI_RUNNING);
+    assert(!Dispatch(HMI_GUI_DELETE));
+    assert(Dispatch(HMI_KEY_SOFT_STOP)&&command.type==CMD_SOFT_STOP);
+    app.path_active=false;app.path_stop_confirmed=true;app.operation.state=OP_DONE;Sync();
+    assert(!gui.stop_pending&&HmiGui_Mode(&gui,&ui,&app)==GUI_RESULT);
+    Publish();assert(strstr(gui.text[1],"电机禁用"));
+    assert(Dispatch(HMI_GUI_BACK)&&command.type==CMD_ACKNOWLEDGE);
+    app.path_session=false;app.operation.state=OP_IDLE;++app.command_revision;Sync();
+    assert(!Dispatch(HMI_GUI_HOME));assert(!Dispatch(HMI_GUI_START));
+    assert(!Dispatch(HMI_GUI_START_YES)); /* No guessed home motion. */
+    assert(!Dispatch(HMI_GUI_BACK));assert(!Dispatch(HMI_GUI_SMALL));
+    assert(!Dispatch(HMI_GUI_START));assert(!Dispatch(HMI_GUI_START_YES));
+    /* Encoder has an independent stop path even while startup stays UI_ONLY. */
+    ui.device.path_active=true;assert(LocalUi_Handle(&ui,ENCODER_PRESS,app.startup,app.robot,&app.operation,&storage,&command));
+    assert(command.type==CMD_SOFT_STOP);
+    puts("Commissioned custom path UI/start/stop/status/legacy home refusal PASS");
+}
 int main(void)
 {
+    CommissionedPath();
     UnifiedDirectory();
     CascadeSelectionAcrossPages();
     for(unsigned crc=0;crc<2;++crc)

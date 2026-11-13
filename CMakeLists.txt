@@ -18,14 +18,14 @@ if(ARM_EXPERIMENTAL_CASCADE_PID AND (NOT ARM_ENABLE_MOTOR_OUTPUT OR NOT ARM_SING
 endif()
 set(APP_DIRS RobotMath RobotMotion Teach Task Motor Safety App BSP Drivers/CyberGear Track Storage Sensors UI Debug Motor/Backends)
 set(PORTABLE_SOURCES
-    Motor/cascade_pid.c Motor/cascade_trial.c Motor/motor_discovery.c Motor/velocity_trial.c Motor/motor_identity.c Motor/current_pid_trial.c
+    Motor/cascade_pid.c Motor/cascade_trial.c Motor/motor_discovery.c Motor/velocity_trial.c Motor/motor_identity.c Motor/current_pid_trial.c Motor/six_axis_path.c
     Motor/single_axis.c
     RobotMath/robot_math_types.c RobotMath/robot_geometry.c RobotMath/robot_fk.c
     RobotMath/robot_jacobian.c RobotMath/robot_ik.c RobotMath/robot_limits.c
     RobotMotion/robot_trajectory.c Teach/teach_recorder.c Teach/teach_player.c Task/recipe.c
     Motor/robot_joint_map.c Motor/motor_manager.c Safety/robot_state_machine.c App/robot_control.c
     Drivers/CyberGear/cybergear_protocol.c Drivers/CyberGear/cybergear_motor.c)
-file(GLOB BUSINESS_SOURCES CONFIGURE_DEPENDS Track/*.c Sensors/*.c UI/*.c Debug/debug_cli.c Debug/commission_cli.c Debug/velocity_cli.c Debug/identity_cli.c Debug/pid_cli.c Debug/track_cli.c)
+file(GLOB BUSINESS_SOURCES CONFIGURE_DEPENDS Track/*.c Sensors/*.c UI/*.c Debug/debug_cli.c Debug/commission_cli.c Debug/velocity_cli.c Debug/identity_cli.c Debug/pid_cli.c Debug/track_cli.c Debug/path_execution_cli.c)
 list(APPEND PORTABLE_SOURCES ${BUSINESS_SOURCES} Motor/Backends/cybergear_backend.c
     App/command_manager.c App/startup_manager.c App/operation_manager.c Storage/storage_service.c
     Task/factory_recipes.c Sensors/Backends/hx711_decode.c Safety/soft_stop.c BSP/text_format.c)
@@ -291,4 +291,16 @@ target_link_libraries(hmi_pid_adapter_tests PRIVATE robot_core m)
 target_include_directories(hmi_pid_adapter_tests PRIVATE tests/host)
 target_compile_options(hmi_pid_adapter_tests PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME hmi_shared_pid_adapter COMMAND hmi_pid_adapter_tests)
+endif()
+
+if(NOT ARM_BUILD_FIRMWARE)
+add_executable(six_axis_path_tests tests/host/test_six_axis_path.c tests/host/platform_mock.c)
+target_link_libraries(six_axis_path_tests PRIVATE robot_core m)
+target_compile_options(six_axis_path_tests PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME six_axis_path COMMAND six_axis_path_tests)
+add_executable(path_execution_cli_tests tests/host/test_path_execution_cli.c tests/host/platform_mock.c tests/host/business_mock.c)
+target_link_libraries(path_execution_cli_tests PRIVATE robot_core m)
+target_include_directories(path_execution_cli_tests PRIVATE tests/host)
+target_compile_options(path_execution_cli_tests PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME path_execution_cli COMMAND path_execution_cli_tests)
 endif()

@@ -93,6 +93,7 @@ int main(void)
     {
         assert(CanTransport_ReadMode(&query)==ARM_OUTPUT_DISABLED);
         assert(CanTransport_IdentityBegin(1,2,0)==ARM_OUTPUT_DISABLED);
+        const uint8_t ids[6]={1,2,3,4,5,6};assert(CanTransport_PathBegin(ids,0)==ARM_OUTPUT_DISABLED);
         assert(CanTransport_IdentitySubmit(&query)==ARM_OUTPUT_DISABLED);
         assert(CanTransport_CommissionBegin(1,0)==ARM_OUTPUT_DISABLED);
         assert(CanTransport_ArmOutput() == ARM_OUTPUT_DISABLED);
@@ -177,6 +178,13 @@ int main(void)
     iq.ext_id=0x11007f03U;iq.data[0]=0x1a;memset(iq.data+4,0,4);assert(CanTransport_CommissionSubmit(&iq)==ARM_OK);
     iq.ext_id=0x12007f03U;assert(CanTransport_CommissionSubmit(&iq)==ARM_INVALID_ARGUMENT);
     CanTransport_CommissionEnd();
+    const uint8_t ids[6]={1,2,3,4,5,6};
+    assert(CanTransport_PathBegin(ids,0)==ARM_OK);assert(CanTransport_PathOwned());
+    assert(CanTransport_PidBegin(1,0)==ARM_NOT_READY);assert(CanTransport_IdentityBegin(1,7,0)==ARM_NOT_READY);assert(CanTransport_ArmOutput()==ARM_NOT_READY);
+    CanFrame pf={.extended=true,.dlc=8,.ext_id=0x12000001U,.data={5,0x70,0,0,1,0,0,0}};
+    assert(CanTransport_PathSubmit(&pf,1)==ARM_OK);pf.data[4]=3;assert(CanTransport_PathSubmit(&pf,1)==ARM_INVALID_ARGUMENT);pf.data[4]=1;
+    pf.ext_id=0x12000007U;assert(CanTransport_PathSubmit(&pf,1)==ARM_INVALID_ARGUMENT);pf.ext_id=0x03000001U;memset(pf.data,0,8);assert(CanTransport_PathSubmit(&pf,1)==ARM_INVALID_ARGUMENT);
+    assert(CanTransport_PathArm()==ARM_OK);assert(CanTransport_PathSubmit(&pf,1)==ARM_OK);CanTransport_PathEnd();assert(!CanTransport_PathOwned()&&!CanTransport_IsArmed());
     assert(nesting == 0);
     puts("Production transport armed-path PASS: batch capacity, mailbox busy, revoke, stale queue, wrap, bus "
          "error latch");

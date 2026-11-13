@@ -79,6 +79,7 @@ static void UiTask(void *argument)
             if (motors.axes[axis].online)
                 ++device.online_motors;
         (void)Text_Format(device.version, sizeof(device.version), "%s", Version_GetInfo()->version);
+        device.path_configured=a.path_configured;device.path_active=a.path_active;device.path_session=a.path_session;device.path_stop_confirmed=a.path_stop_confirmed;device.path_result=a.path_result;device.path_load_result=a.path_load_result;
         LocalUi_SetDeviceStatus(&ui, &device);
         if (a.command_revision != revision)
         {

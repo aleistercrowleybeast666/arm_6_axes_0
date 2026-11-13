@@ -35,9 +35,9 @@ static bool Ui_IsBusy(OperationState s)
 {
     return s != OP_IDLE && s != OP_DONE && s != OP_ERROR;
 }
-static bool Ui_StatusVisible(StartupState startup, RobotState robot, const OperationSnapshot *o)
+static bool Ui_StatusVisible(const LocalUi *u, StartupState startup, RobotState robot, const OperationSnapshot *o)
 {
-    return (startup == STARTUP_READY || o->storage_only) &&
+    return (u->device.path_session || startup == STARTUP_READY || o->storage_only) &&
            (Ui_IsBusy(o->state) || o->state == OP_DONE || o->state == OP_ERROR || robot == ROBOT_SOFT_STOPPED);
 }
 void LocalUi_SetCommandResult(LocalUi *u, ArmResult r)
@@ -58,6 +58,11 @@ static void Ui_Page(LocalUi *u, UiPage page, unsigned selected)
 }
 static bool Ui_RequireMotion(LocalUi *u, StartupState startup, RobotState robot)
 {
+    if (!ARM_NO_MOTOR_BRINGUP && u->device.path_configured &&
+        startup == STARTUP_UI_ONLY && robot == ROBOT_DISABLED &&
+        !u->device.path_active && u->device.can_ready && !u->device.output_armed &&
+        u->start_command == CMD_EXEC_CUSTOM)
+        return true;
     if (startup == STARTUP_READY && robot == ROBOT_READY)
         return true;
     u->show_error = true;
@@ -127,7 +132,7 @@ bool LocalUi_Handle(LocalUi *u, UiEvent e, StartupState startup, RobotState robo
     *cmd = (AppCommand){.source = CONTROL_SOURCE_LOCAL};
     bool motion_pending = u->pending_command && Ui_IsStartPage(u->page);
     /* Encoder stop precedes menu focus, errors and startup/status pages. */
-    if (e == ENCODER_PRESS && (LocalUi_MotionActive(startup, robot, o) || motion_pending))
+    if (e == ENCODER_PRESS && (u->device.path_active || LocalUi_MotionActive(startup, robot, o) || motion_pending))
     {
         cmd->type = CMD_SOFT_STOP;
         u->pending_command = false;
@@ -144,7 +149,7 @@ bool LocalUi_Handle(LocalUi *u, UiEvent e, StartupState startup, RobotState robo
             u->show_error = false;
             if (Ui_IsStartPage(u->page))
                 Ui_Back(u);
-            if (o->state == OP_ERROR && (startup == STARTUP_READY || o->storage_only))
+            if (o->state == OP_ERROR && (u->device.path_session || startup == STARTUP_READY || o->storage_only))
             {
                 cmd->type = CMD_ACKNOWLEDGE;
                 return true;
@@ -164,7 +169,7 @@ bool LocalUi_Handle(LocalUi *u, UiEvent e, StartupState startup, RobotState robo
         if (n && u->selected >= n)
             u->selected = n - 1;
     }
-    if (Ui_StatusVisible(startup, robot, o) || u->pending_command)
+    if (Ui_StatusVisible(u, startup, robot, o) || u->pending_command)
     {
         if (Ui_IsBusy(o->state))
             u->pending_command = false;
@@ -318,6 +323,14 @@ bool LocalUi_Handle(LocalUi *u, UiEvent e, StartupState startup, RobotState robo
             u->error = UI_TEXT_TRACK_UNAVAILABLE;
             return false;
         }
+        if (u->start_command == CMD_EXEC_CUSTOM)
+        {
+            bool found = false;
+            if (s->count <= MAX_CUSTOM_TRACKS && Storage_IsSafeName(u->custom_name))
+                for (unsigned i=0;i<s->count;i++)
+                    if (!strcmp(u->custom_name,s->names[i])) found=true;
+            if (!found) { u->show_error=true; u->error=UI_TEXT_TRACK_UNAVAILABLE; return false; }
+        }
         cmd->type = u->start_command;
         if (cmd->type == CMD_EXEC_CUSTOM)
             strcpy(cmd->name, u->custom_name);
@@ -369,7 +382,7 @@ void LocalUi_Render(const LocalUi *u, StartupState startup, RobotState robot, co
         Ui_Row(m, 3, UiStrings_Get(UI_TEXT_ENCODER_STOP));
         return;
     }
-    if (Ui_StatusVisible(startup, robot, o) || u->pending_command)
+    if (Ui_StatusVisible(u, startup, robot, o) || u->pending_command)
     {
         UiText text = UI_TEXT_LOADING;
         switch (o->state)
@@ -390,6 +403,15 @@ void LocalUi_Render(const LocalUi *u, StartupState startup, RobotState robot, co
         if (o->track_result == TRACK_BUFFER_FULL)
             text = UI_TEXT_TOO_LONG;
         Ui_Row(m, 0, UiStrings_Get(text));
+        if (u->device.path_session && !u->device.path_active)
+        {
+            if (u->device.path_load_result != TRACK_OK)
+                (void)Text_Format(m->rows[0],64,"轨迹加载失败：%u",(unsigned)u->device.path_load_result);
+            else if (u->device.path_result != ARM_OK)
+                (void)Text_Format(m->rows[0],64,"轨迹错误：%u",(unsigned)u->device.path_result);
+            else
+                Ui_Row(m,0,u->device.path_stop_confirmed?"轨迹结束，电机已禁用":"轨迹结束，停机未确认");
+        }
         if (o->state == OP_RECORDING)
         {
             (void)Text_Format(m->rows[1], 64, "%02lu:%02lu", (unsigned long)(o->elapsed_ms / 60000),
@@ -518,7 +540,11 @@ void LocalUi_Render(const LocalUi *u, StartupState startup, RobotState robot, co
         /* Visible disabled marker; pressing still checks readiness before any command is submitted. */
         bool motion = (u->page == UI_PAGE_ACTIONS && i == 0) ||
                       ((u->page == UI_PAGE_CUSTOM || u->page == UI_PAGE_FACTORY || u->page == UI_PAGE_RECORD || u->page == UI_PAGE_START_CONFIRM) && i == 0);
-        if (motion && (startup != STARTUP_READY || robot != ROBOT_READY))
+        bool custom_path = !ARM_NO_MOTOR_BRINGUP && u->device.path_configured &&
+            startup == STARTUP_UI_ONLY && robot == ROBOT_DISABLED && !u->device.path_active &&
+            u->device.can_ready && !u->device.output_armed &&
+            (u->page == UI_PAGE_CUSTOM || (u->page == UI_PAGE_START_CONFIRM && u->start_command == CMD_EXEC_CUSTOM));
+        if (motion && !custom_path && (startup != STARTUP_READY || robot != ROBOT_READY))
             (void)Text_Format(m->rows[row], 64, "%s [X]", UiStrings_Get(t));
     }
     if (u->page == UI_PAGE_START_CONFIRM)

@@ -4,6 +4,7 @@
 #include "identity_cli.h"
 #include "pid_cli.h"
 #include "track_cli.h"
+#include "path_execution_cli.h"
 #include "app_snapshot.h"
 #include "force_sensor.h"
 #include "storage_service.h"
@@ -59,6 +60,7 @@ void DebugCli_Execute(const char *line, uint32_t now, char *out, size_t n)
 {
     if (!line || !out || !n)
         return;
+    if (PathExecution_Execute(line,now,out,n)) return;
     if (TrackCli_Execute(line,now,out,n)) return;
     if (PidCli_Execute(line,now,out,n)) return;
     if (IdentityCli_Execute(line,now,out,n)) return;
