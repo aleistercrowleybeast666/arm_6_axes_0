@@ -85,5 +85,24 @@ init(&s);holding(&s);assert(CurrentPidTrial_Run(&s,11,6,true,.05f,10,.05f,50,tru
 /* Stale feedback and a latched fault remain fatal in persistent idle. */
 init(&s);holding(&s);for(unsigned t=45;t<=140;t+=5)CurrentPidTrial_Step(&s,t,true);assert(s.mode==CPT_STOPPING&&s.stop_reason==ARM_TIMEOUT);
 init(&s);holding(&s);feedback(&s,45,true,0,0,1);feedback(&s,46,true,0,0,0);CurrentPidTrial_Step(&s,50,true);assert(s.mode==CPT_STOPPING&&s.stop_reason==ARM_FAULT);
+/* Regression: repeated feedback preserves I state and never re-enables per tick. */
+init(&s);holding(&s);
+s.config.velocity_gains=(CascadePidGains){0,1,0};
+assert(CurrentPidTrial_Run(&s,11,6,true,.05f,1000,.05f,50,true)==ARM_OK);
+unsigned enable_calls=arms;float old_integral=0;
+for(unsigned t=55;t<=250;t+=5){
+ feedback(&s,t,true,0,0,0);CurrentPidTrial_Step(&s,t,true);
+ assert(s.mode==CPT_RUNNING&&arms==enable_calls);
+ assert(s.velocity_pid.integral>=old_integral);old_integral=s.velocity_pid.integral;
+}
+assert(s.velocity_pid.integral>0.001f&&s.command_current>0.001f);
+CurrentPidTrial_Stop(&s,ARM_OK,251);
+assert(!s.velocity_pid.initialized&&s.velocity_pid.integral==0);
+assert(!s.position_pid.initialized&&s.position_pid.integral==0);
+/* A new enable/run does not reuse the previous move's I/D state. */
+init(&s);holding(&s);s.config.velocity_gains=(CascadePidGains){.1f,0,0};
+assert(CurrentPidTrial_Run(&s,11,6,true,.05f,1000,.05f,50,true)==ARM_OK);
+for(unsigned t=55;t<=250;t+=5){feedback(&s,t,true,0,0,0);CurrentPidTrial_Step(&s,t,true);}
+assert(s.velocity_pid.integral==0&&s.command_current>0);
 persistent=false;
 puts("current_pid_trial setup/readback/ARM verify/token/bounds/ramp/fault/stop-timeout/default-off PASS");return 0;}
