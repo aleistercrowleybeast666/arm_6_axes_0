@@ -16,6 +16,7 @@ static StackType_t control_stack[APP_CONTROL_STACK_WORDS], can_stack[APP_CAN_STA
     supervisor_stack[APP_SUPERVISOR_STACK_WORDS];
 static RobotControl robot;
 static OperationManager operation;
+static ConsumerDevice consumer_device;
 static AppSnapshot app_snapshot;
 static volatile bool soft_stop_latched;
 static RobotState published_state;
@@ -94,12 +95,21 @@ static void App_RequestFault(ArmResult reason)
     MotorManager_DisableAll();
     taskEXIT_CRITICAL();
 }
+ConsumerLinkResult App_ExchangeConsumerFrame(const uint8_t *request, size_t request_size,
+                                             uint8_t *reply, size_t reply_capacity,
+                                             size_t *reply_size, uint32_t now_ms)
+{
+    return ConsumerLink_HandleFrame(&consumer_device, request, request_size, reply,
+                                    reply_capacity, reply_size, now_ms);
+}
+
 static void RobotControlTask(void *argument)
 {
     (void)argument;
     TickType_t last = xTaskGetTickCount();
     uint32_t previous = HAL_GetTick();
     bool stop_was_held = false;
+    bool consumer_owned_hardware = false;
     for (;;)
     {
         uint32_t now = HAL_GetTick();
@@ -122,12 +132,17 @@ static void RobotControlTask(void *argument)
              MotorManager_IsArmed()))
             RobotControl_Fault(&robot, ARM_TIMEOUT);
         previous = now;
+        if (soft_stop || stop_held || fault != ARM_OK)
+            ConsumerDevice_LocalStop(&consumer_device, now);
+        ConsumerDevice_Step(&consumer_device, now);
+        bool consumer_owns_hardware = ConsumerDevice_OwnsHardware(&consumer_device);
         if (soft_stop)
             OperationManager_SoftStop(&operation, &robot, now);
         AppCommand business;
-        if (stop_held)
+        if (stop_held || consumer_owns_hardware || consumer_owned_hardware)
             CommandManager_Clear();
-        if (!soft_stop && !stop_held && CommandManager_Take(&business))
+        consumer_owned_hardware = consumer_owns_hardware;
+        if (!soft_stop && !stop_held && !consumer_owns_hardware && CommandManager_Take(&business))
         {
             ArmResult result = OperationManager_Command(&operation, &robot, &business, now);
             taskENTER_CRITICAL();
@@ -135,8 +150,11 @@ static void RobotControlTask(void *argument)
             ++app_snapshot.command_revision;
             taskEXIT_CRITICAL();
         }
-        OperationManager_Step(&operation, &robot, now);
-        (void)RobotControl_Step(&robot, now);
+        if (!consumer_owns_hardware)
+        {
+            OperationManager_Step(&operation, &robot, now);
+            (void)RobotControl_Step(&robot, now);
+        }
         taskENTER_CRITICAL();
         published_state = robot.machine.state;
         app_snapshot.robot = robot.machine.state;
@@ -208,6 +226,8 @@ void App_Init(void)
         App_Fatal(APP_FATAL_RTOS_OBJECT);
     App_InitServices();
     OperationManager_Init(&operation, HAL_GetTick());
+    /* Commissioned device, board link and trusted boot adapters are pending. */
+    ConsumerDevice_Init(&consumer_device, NULL, 0U);
     published_state = ROBOT_DISABLED;
     control_heartbeat = HAL_GetTick();
 }

@@ -1,0 +1,7 @@
+/build/
+/sdkconfig
+/sdkconfig.old
+/factory_nvs.csv
+/*.pem
+/*.bin
+/sdkconfig.signed.local

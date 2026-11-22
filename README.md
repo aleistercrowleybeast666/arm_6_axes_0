@@ -1,3 +1,9 @@
+## 消费版开发
+
+当前 `main` 包含消费版无线接口 v1、板内帧和运动/更新安全门。ESP32-S3 源码位于 `Wireless/esp32s3`。现有机构、引脚记录和历史台架入口见下文。
+
+[无线、动作及 OTA 协议](docs/CONSUMER_WIRELESS_V1.md) · [STM32 与 ESP 板内接口](docs/CONSUMER_BOARD_LINK.md)
+
 # arm_0 Prototype 0 六轴机械臂控制固件
 
 `arm_6_axes_0`，版本 **0.0.2**。STM32F407VET6 / CAN1 / 6× CyberGear / STM32 HAL / 全静态 FreeRTOS；包含独立 FK、Jacobian、数值 IK、关节限位及同步五次关节轨迹。

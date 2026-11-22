@@ -14,6 +14,7 @@ set(PORTABLE_SOURCES
 file(GLOB BUSINESS_SOURCES CONFIGURE_DEPENDS Track/*.c Sensors/*.c UI/*.c Debug/debug_cli.c)
 list(APPEND PORTABLE_SOURCES ${BUSINESS_SOURCES} Motor/Backends/cybergear_backend.c
     App/command_manager.c App/startup_manager.c App/operation_manager.c Storage/storage_service.c
+    App/consumer_device.c BSP/consumer_link.c
     Task/factory_recipes.c Sensors/Backends/hx711_decode.c Safety/soft_stop.c BSP/text_format.c)
 add_library(robot_core STATIC ${PORTABLE_SOURCES})
 target_include_directories(robot_core PUBLIC ${APP_DIRS})
@@ -75,6 +76,10 @@ else()
     target_compile_options(business_tests PRIVATE -Wall -Wextra -Werror -UNDEBUG)
     add_test(NAME robot_business COMMAND business_tests)
     target_compile_definitions(business_tests PRIVATE TEST_VECTOR_DIR="${CMAKE_SOURCE_DIR}/tests/vectors")
+    add_executable(consumer_device_tests tests/host/test_consumer_device.c)
+    target_link_libraries(consumer_device_tests PRIVATE robot_core m)
+    target_compile_options(consumer_device_tests PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+    add_test(NAME consumer_device COMMAND consumer_device_tests)
     find_package(Python3 COMPONENTS Interpreter REQUIRED)
     add_test(NAME track_tool COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/host/test_track_tool.py)
     foreach(gate RANGE 0 1)

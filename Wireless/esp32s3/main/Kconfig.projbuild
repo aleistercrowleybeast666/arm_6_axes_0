@@ -1,0 +1,21 @@
+menu "Linqiao wireless board"
+config LINQIAO_PAIR_GPIO
+    int "Physical pairing key GPIO, -1 unconfigured"
+    range -1 48
+    default -1
+
+config LINQIAO_OTA_INTERLOCK_GPIO
+    int "External motion interlock feedback GPIO, -1 unconfigured"
+    range -1 48
+    default -1
+
+config LINQIAO_STM_TX_GPIO
+    int "Board UART ESP TX GPIO, -1 unconfigured"
+    range -1 48
+    default -1
+
+config LINQIAO_STM_RX_GPIO
+    int "Board UART ESP RX GPIO, -1 unconfigured"
+    range -1 48
+    default -1
+endmenu
