@@ -12,7 +12,7 @@
       "options": {
         "cwd": "${workspaceFolder}",
         "env": {
-          "PATH": "D:\\msys64\\ucrt64\\bin;D:\\Arm GNU Toolchain\\14.3 rel1\\bin;${env:PATH}"
+          "PATH": "D:\\msys64\\ucrt64\\bin;D:\\Tools\\Environment\\ArmGNU\\14.3-rel1\\bin;${env:PATH}"
         }
       },
       "problemMatcher": []
@@ -30,7 +30,7 @@
       "options": {
         "cwd": "${workspaceFolder}",
         "env": {
-          "PATH": "D:\\msys64\\ucrt64\\bin;D:\\Arm GNU Toolchain\\14.3 rel1\\bin;${env:PATH}"
+          "PATH": "D:\\msys64\\ucrt64\\bin;D:\\Tools\\Environment\\ArmGNU\\14.3-rel1\\bin;${env:PATH}"
         }
       },
       "problemMatcher": "$gcc"
@@ -38,7 +38,7 @@
     {
       "label": "FLASH CRC0 - user initiated hardware write",
       "type": "process",
-      "command": "D:/OpenOCD-20250710-0.12.0/bin/openocd.exe",
+      "command": "D:/Tools/Environment/OpenOCD/20250710-0.12.0/bin/openocd.exe",
       "args": [
         "-f",
         "${workspaceFolder}/openocd.cfg",
@@ -62,7 +62,7 @@
       "options": {
         "cwd": "${workspaceFolder}",
         "env": {
-          "PATH": "D:\\msys64\\ucrt64\\bin;D:\\Arm GNU Toolchain\\14.3 rel1\\bin;${env:PATH}"
+          "PATH": "D:\\msys64\\ucrt64\\bin;D:\\Tools\\Environment\\ArmGNU\\14.3-rel1\\bin;${env:PATH}"
         }
       },
       "problemMatcher": []
@@ -80,7 +80,7 @@
       "options": {
         "cwd": "${workspaceFolder}",
         "env": {
-          "PATH": "D:\\msys64\\ucrt64\\bin;D:\\Arm GNU Toolchain\\14.3 rel1\\bin;${env:PATH}"
+          "PATH": "D:\\msys64\\ucrt64\\bin;D:\\Tools\\Environment\\ArmGNU\\14.3-rel1\\bin;${env:PATH}"
         }
       },
       "problemMatcher": "$gcc"
@@ -88,7 +88,7 @@
     {
       "label": "FLASH CRC1 - user initiated hardware write",
       "type": "process",
-      "command": "D:/OpenOCD-20250710-0.12.0/bin/openocd.exe",
+      "command": "D:/Tools/Environment/OpenOCD/20250710-0.12.0/bin/openocd.exe",
       "args": [
         "-f",
         "${workspaceFolder}/openocd.cfg",

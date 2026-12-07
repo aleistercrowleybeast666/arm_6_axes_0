@@ -8,13 +8,13 @@
       "servertype": "openocd",
       "cwd": "${workspaceFolder}",
       "executable": "${workspaceFolder}/build/motor-crc0/arm_6_axes_0.elf",
-      "serverpath": "D:/OpenOCD-20250710-0.12.0/bin/openocd.exe",
+      "serverpath": "D:/Tools/Environment/OpenOCD/20250710-0.12.0/bin/openocd.exe",
       "configFiles": [
         "${workspaceFolder}/openocd.cfg"
       ],
       "runToEntryPoint": "main",
       "preLaunchTask": "Build CRC0",
-      "armToolchainPath": "D:/Arm GNU Toolchain/14.3 rel1/bin"
+      "armToolchainPath": "D:/Tools/Environment/ArmGNU/14.3-rel1/bin"
     },
     {
       "name": "Current motor CRC1 (flash + debug)",
@@ -23,13 +23,13 @@
       "servertype": "openocd",
       "cwd": "${workspaceFolder}",
       "executable": "${workspaceFolder}/build/motor-crc1/arm_6_axes_0.elf",
-      "serverpath": "D:/OpenOCD-20250710-0.12.0/bin/openocd.exe",
+      "serverpath": "D:/Tools/Environment/OpenOCD/20250710-0.12.0/bin/openocd.exe",
       "configFiles": [
         "${workspaceFolder}/openocd.cfg"
       ],
       "runToEntryPoint": "main",
       "preLaunchTask": "Build CRC1",
-      "armToolchainPath": "D:/Arm GNU Toolchain/14.3 rel1/bin"
+      "armToolchainPath": "D:/Tools/Environment/ArmGNU/14.3-rel1/bin"
     }
   ]
 }
