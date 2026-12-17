@@ -3,90 +3,48 @@ project(arm_6_axes_0 VERSION 0.0.2 LANGUAGES C ASM)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-option(ARM_BUILD_FIRMWARE "Build STM32F407 target" OFF)
-set(APP_DIRS RobotMath RobotMotion Teach Task Motor Safety App BSP Drivers/CyberGear Track Storage Sensors UI Debug Motor/Backends)
-set(PORTABLE_SOURCES
-    RobotMath/robot_math_types.c RobotMath/robot_geometry.c RobotMath/robot_fk.c
-    RobotMath/robot_jacobian.c RobotMath/robot_ik.c RobotMath/robot_limits.c
-    RobotMotion/robot_trajectory.c Teach/teach_recorder.c Teach/teach_player.c Task/recipe.c
-    Motor/robot_joint_map.c Motor/motor_manager.c Safety/robot_state_machine.c App/robot_control.c
-    Drivers/CyberGear/cybergear_protocol.c Drivers/CyberGear/cybergear_motor.c)
-file(GLOB BUSINESS_SOURCES CONFIGURE_DEPENDS Track/*.c Sensors/*.c UI/*.c Debug/debug_cli.c)
-list(APPEND PORTABLE_SOURCES ${BUSINESS_SOURCES} Motor/Backends/cybergear_backend.c
-    App/command_manager.c App/startup_manager.c App/operation_manager.c Storage/storage_service.c
-    App/consumer_device.c BSP/consumer_link.c
-    Task/factory_recipes.c Sensors/Backends/hx711_decode.c Safety/soft_stop.c BSP/text_format.c)
-add_library(robot_core STATIC ${PORTABLE_SOURCES})
-target_include_directories(robot_core PUBLIC ${APP_DIRS})
-target_compile_options(robot_core PRIVATE -Wall -Wextra -Werror -Wdouble-promotion -ffunction-sections -fdata-sections)
-if(ARM_BUILD_FIRMWARE)
-    find_package(Python3 COMPONENTS Interpreter REQUIRED)
-    add_custom_target(version_metadata
-        COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/version_header.py
-        BYPRODUCTS ${CMAKE_SOURCE_DIR}/build/generated/version_build.h)
-    set(HAL_DIR Drivers/STM32F4xx_HAL_Driver)
-    set(RTOS_DIR Middlewares/Third_Party/FreeRTOS/Source)
-    file(GLOB HAL_SOURCES CONFIGURE_DEPENDS ${HAL_DIR}/Src/*.c)
-    add_library(st_platform STATIC ${HAL_SOURCES}
-        ${RTOS_DIR}/tasks.c ${RTOS_DIR}/queue.c ${RTOS_DIR}/list.c
-        ${RTOS_DIR}/portable/GCC/ARM_CM4F/port.c
-        ${RTOS_DIR}/CMSIS_RTOS/cmsis_os.c
-        Middlewares/Third_Party/FatFs/src/ff.c Middlewares/Third_Party/FatFs/src/ff_gen_drv.c
-        Middlewares/Third_Party/FatFs/src/diskio.c Middlewares/Third_Party/FatFs/src/option/ccsbcs.c)
-    set(PLATFORM_INCLUDES Core/Inc ${HAL_DIR}/Inc ${HAL_DIR}/Inc/Legacy
-        Drivers/CMSIS/Include Drivers/CMSIS/Device/ST/STM32F4xx/Include
-        ${RTOS_DIR}/include ${RTOS_DIR}/portable/GCC/ARM_CM4F ${RTOS_DIR}/CMSIS_RTOS
-        FATFS/Target FATFS/App Middlewares/Third_Party/FatFs/src)
-    target_include_directories(st_platform PUBLIC ${PLATFORM_INCLUDES} ${APP_DIRS})
-    target_compile_definitions(st_platform PUBLIC USE_HAL_DRIVER STM32F407xx)
-    target_compile_options(st_platform PRIVATE -ffunction-sections -fdata-sections)
-    add_executable(arm_6_axes_0
-        Core/Src/main.c Core/Src/can.c Core/Src/gpio.c Core/Src/freertos.c
-        Core/Src/sdio.c Core/Src/dma.c Core/Src/i2c.c Core/Src/tim.c Core/Src/usart.c
-        Core/Src/stm32f4xx_it.c Core/Src/stm32f4xx_hal_msp.c Core/Src/stm32f4xx_hal_timebase_tim.c
-        Core/Src/system_stm32f4xx.c startup_stm32f407xx.s
-        App/app_tasks.c App/service_tasks.c App/version.c BSP/bsp_can.c BSP/can_transport.c BSP/syscall_stubs.c
-        Storage/fatfs_backend.c Storage/storage_disk.c Sensors/Backends/hx711.c
-        UI/Backends/ssd1306.c Debug/debug_uart.c)
-    add_dependencies(arm_6_axes_0 version_metadata)
-    target_include_directories(arm_6_axes_0 PRIVATE build/generated)
-    target_compile_options(arm_6_axes_0 PRIVATE -Wall -Wextra -Werror -ffunction-sections -fdata-sections)
-    target_link_libraries(arm_6_axes_0 PRIVATE robot_core st_platform m)
-    target_link_options(arm_6_axes_0 PRIVATE -T${CMAKE_SOURCE_DIR}/STM32F407XX_FLASH.ld
-        --specs=nano.specs --specs=nosys.specs -Wl,--gc-sections
-        -Wl,-Map=${CMAKE_BINARY_DIR}/arm_6_axes_0.map -Wl,--print-memory-usage
-        -Wl,--undefined=RobotIK_Solve -Wl,--undefined=RobotFK_Solve -Wl,--undefined=RobotJacobian_Compute -Wl,--undefined=Version_GetInfo)
-    set_target_properties(arm_6_axes_0 PROPERTIES SUFFIX .elf)
-    find_program(ARM_OBJCOPY arm-none-eabi-objcopy REQUIRED)
-    find_program(ARM_SIZE arm-none-eabi-size REQUIRED)
-    add_custom_command(TARGET arm_6_axes_0 POST_BUILD
-        COMMAND ${ARM_OBJCOPY} -O binary $<TARGET_FILE:arm_6_axes_0> ${CMAKE_BINARY_DIR}/arm_6_axes_0.bin
-        COMMAND ${ARM_OBJCOPY} -O ihex $<TARGET_FILE:arm_6_axes_0> ${CMAKE_BINARY_DIR}/arm_6_axes_0.hex
-        COMMAND ${ARM_SIZE} $<TARGET_FILE:arm_6_axes_0>)
-else()
-    enable_testing()
-    add_executable(host_tests tests/host/test_main.c tests/host/platform_mock.c)
-    target_link_libraries(host_tests PRIVATE robot_core m)
-    target_include_directories(host_tests PRIVATE tests/vectors tests/host)
-    target_compile_options(host_tests PRIVATE -Wall -Wextra -Werror -UNDEBUG)
-    add_test(NAME robot_foundation COMMAND host_tests)
-    add_executable(business_tests tests/host/test_business.c tests/host/business_mock.c tests/host/platform_mock.c)
-    target_link_libraries(business_tests PRIVATE robot_core m)
-    target_include_directories(business_tests PRIVATE tests/host)
-    target_compile_options(business_tests PRIVATE -Wall -Wextra -Werror -UNDEBUG)
-    add_test(NAME robot_business COMMAND business_tests)
-    target_compile_definitions(business_tests PRIVATE TEST_VECTOR_DIR="${CMAKE_SOURCE_DIR}/tests/vectors")
-    add_executable(consumer_device_tests tests/host/test_consumer_device.c)
-    target_link_libraries(consumer_device_tests PRIVATE robot_core m)
-    target_compile_options(consumer_device_tests PRIVATE -Wall -Wextra -Werror -UNDEBUG)
-    add_test(NAME consumer_device COMMAND consumer_device_tests)
-    find_package(Python3 COMPONENTS Interpreter REQUIRED)
-    add_test(NAME track_tool COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/host/test_track_tool.py)
-    foreach(gate RANGE 0 1)
-        add_executable(transport_test_${gate} tests/host/test_transport.c BSP/can_transport.c)
-        target_include_directories(transport_test_${gate} PRIVATE tests/host/fakes ${APP_DIRS})
-        target_compile_definitions(transport_test_${gate} PRIVATE ARM_ENABLE_MOTOR_OUTPUT=${gate})
-        target_compile_options(transport_test_${gate} PRIVATE -Wall -Wextra -Werror -UNDEBUG)
-        add_test(NAME transport_gate_${gate} COMMAND transport_test_${gate})
-    endforeach()
+option(ARM_BUILD_CONSUMER_G474 "Build the phone-connected STM32G474RE controller" OFF)
+if(ARM_BUILD_CONSUMER_G474)
+    add_subdirectory(Consumer/board_g474)
+    return()
 endif()
+enable_testing()
+add_library(consumer_core STATIC
+    Track/track_format.c Track/track_player.c Track/track_buffer.c tests/host/consumer_platform_mock.c
+    RobotMath/robot_geometry.c RobotMath/robot_limits.c RobotMath/robot_math_types.c
+    RobotMotion/robot_trajectory.c)
+target_include_directories(consumer_core PUBLIC Track RobotMath RobotMotion PRIVATE BSP)
+target_compile_options(consumer_core PRIVATE -Wall -Wextra -Werror)
+add_executable(consumer_motion_tests tests/host/test_motion_program.c Consumer/motion_program.c)
+target_include_directories(consumer_motion_tests PRIVATE Consumer)
+target_compile_options(consumer_motion_tests PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+target_link_libraries(consumer_motion_tests PRIVATE consumer_core m)
+add_test(NAME consumer_motion COMMAND consumer_motion_tests)
+add_executable(moteus_protocol_tests tests/host/test_moteus_protocol.c Consumer/board_g474/moteus_protocol.c)
+target_include_directories(moteus_protocol_tests PRIVATE Consumer/board_g474)
+target_compile_options(moteus_protocol_tests PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME consumer_moteus_protocol COMMAND moteus_protocol_tests)
+function(consumer_add_bus_test target has_j3)
+    add_executable(${target} tests/host/test_moteus_bus.c
+        Consumer/board_g474/moteus_bus.c Consumer/board_g474/moteus_protocol.c)
+    target_link_libraries(${target} PRIVATE consumer_core)
+    target_compile_definitions(${target} PRIVATE MOTEUS_BUS_HAS_J3=${has_j3})
+    target_include_directories(${target} PRIVATE tests/host/moteus_fakes Consumer/board_g474 Consumer)
+    target_compile_options(${target} PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+endfunction()
+consumer_add_bus_test(moteus_bus_tests 1)
+consumer_add_bus_test(moteus_no_j3_tests 0)
+add_test(NAME consumer_moteus_no_j3 COMMAND moteus_no_j3_tests no-j3)
+foreach(scenario permit partial stale reboot)
+    add_test(NAME consumer_moteus_${scenario} COMMAND moteus_bus_tests ${scenario})
+endforeach()
+add_executable(consumer_link_tests tests/host/test_consumer_link.c Consumer/consumer_link.c
+    Consumer/motion_program.c tests/host/test_action_control.c
+    Wireless/esp32s3_g474/main/action_control.c)
+target_include_directories(consumer_link_tests PRIVATE Consumer Consumer/board_g474
+    tests/host/esp_fakes Wireless/esp32s3_g474/main)
+target_compile_options(consumer_link_tests PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+target_link_libraries(consumer_link_tests PRIVATE consumer_core m)
+add_test(NAME consumer_link COMMAND consumer_link_tests)
+add_test(NAME consumer_link_no_j3 COMMAND consumer_link_tests no-j3)
+add_test(NAME consumer_action_control COMMAND consumer_link_tests action-control)

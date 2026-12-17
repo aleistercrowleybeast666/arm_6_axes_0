@@ -1,9 +1,50 @@
 {
   "version": 3,
   "configurePresets": [
-    {"name":"firmware","generator":"Ninja","binaryDir":"${sourceDir}/build/firmware","toolchainFile":"${sourceDir}/cmake/arm-gcc.cmake","cacheVariables":{"ARM_BUILD_FIRMWARE":"ON","CMAKE_BUILD_TYPE":"Debug","CMAKE_C_FLAGS_DEBUG":"-Og -g3"}},
-    {"name":"host","generator":"Ninja","binaryDir":"${sourceDir}/build/host","cacheVariables":{"CMAKE_C_COMPILER":"gcc","ARM_BUILD_FIRMWARE":"OFF","CMAKE_BUILD_TYPE":"Debug"}}
+    {
+      "name": "host",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/host",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "gcc",
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "consumer-g474",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/consumer-g474",
+      "toolchainFile": "${sourceDir}/cmake/arm-gcc.cmake",
+      "cacheVariables": {
+        "ARM_BUILD_CONSUMER_G474": "ON",
+        "CMAKE_BUILD_TYPE": "MinSizeRel"
+      }
+    }
   ],
-  "buildPresets":[{"name":"firmware","configurePreset":"firmware"},{"name":"host","configurePreset":"host"}],
-  "testPresets":[{"name":"host","configurePreset":"host","output":{"outputOnFailure":true}}]
+  "buildPresets": [
+    {
+      "name": "host",
+      "configurePreset": "host"
+    },
+    {
+      "name": "consumer-g474",
+      "configurePreset": "consumer-g474"
+    },
+    {
+      "name": "consumer-g474-r8",
+      "configurePreset": "consumer-g474",
+      "targets": [
+        "consumer_g474_no_j3"
+      ]
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "host",
+      "configurePreset": "host",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
 }
