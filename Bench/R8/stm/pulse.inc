@@ -224,6 +224,9 @@ int CyberGear_SignedPulse(const uint8_t *body){
         report.timer=HAL_GetTick()-start;
         dry=false;
         tested=expired && report.timer>=1999 && report.timer<=2001 && stop_motor() && healthy();
+#ifdef R8_POSITION
+        if(tested && !position_dry()){tested=false;report.code=34;return 47;}
+#endif
         if(!tested){report.code=33;return 45;}
     }else{
         if(!tested)return 46;

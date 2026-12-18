@@ -97,6 +97,9 @@ static bool read_reg(uint8_t id,uint16_t index,void *out){
     }
     return false;
 }
+#ifdef R8_PAIR
+#include "pair.inc"
+#else
 // GPIO IDR remains readable during alternate function operation. Passively
 // sample both pins at the same instant for ~165 us. Samples are not a scope.
 static void sample_io(uint32_t bins[6]){
@@ -165,3 +168,4 @@ MotionProgramResult CyberGear_Query(uint8_t *extra,size_t *extra_len){
 #endif
     return MOTION_PROGRAM_OK;
 }
+#endif
