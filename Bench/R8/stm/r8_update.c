@@ -90,6 +90,10 @@ MotionProgramResult R8_Update(uint8_t op,const uint8_t* data,size_t len,uint8_t 
         extern MotionProgramResult CyberGear_Query(uint8_t *,size_t *);
         return CyberGear_Query(extra,extra_len);
     }
+#ifdef R8_CYCLES
+    extern bool CyberGear_Busy(void);
+    if(CyberGear_Busy())return MOTION_PROGRAM_BUSY;
+#endif
     if(op==0x35 && len==8 && ready() && MotionProgram_GetStatus().state==MOTION_PROGRAM_READY){
         uint32_t n=read32(data+4);
         if(!n||n>256)return MOTION_PROGRAM_BAD_FORMAT;

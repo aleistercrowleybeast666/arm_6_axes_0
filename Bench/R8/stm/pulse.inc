@@ -7,7 +7,9 @@
 #define CMD(t) (((uint32_t)(t)<<24) | 0xfd05u)
 #define MAX_MS 2000u
 static const uint8_t expected_uid[]={0x99,0x62,0x31,0x31,0x30,0x33,0x31,0x03};
+#ifndef R8_CYCLES
 static const uint8_t clear_iq[]={6,112,0,0,0,0,0,0};
+#endif
 static const uint8_t blank[8]={0};
 static volatile bool expired,dry;
 static bool tested;
@@ -16,7 +18,11 @@ static bool spent;
 typedef struct {
     uint32_t stamp,used,code,active_ms,disabled,samples,feedback,timer;
     float p0,pos,peak_speed,peak_iq,min_v,max_v,temp,post_speed,post_iq,post_pos;
+#ifdef R8_CYCLES
+    float trace[16];
+#else
     float trace[10];
+#endif
 } PulseReport;
 static PulseReport report;
 _Static_assert(sizeof(PulseReport)<=136,"wire limit");
@@ -33,7 +39,9 @@ void TIM6_DAC_IRQHandler(void){
     TIM6->DIER=0;
     expired=true;
     if(dry)return;
+#ifndef R8_CYCLES
     (void)tx8(CMD(18),clear_iq);
+#endif
     (void)tx8(CMD(4),blank);
 }
 static bool prepare_timer(void){
@@ -107,6 +115,9 @@ static bool stationary(void){
        !read_f(0x701a,&iq)||fabsf(iq)>.12f)return false;
     return true;
 }
+#ifdef R8_CYCLES
+#include "cycles.inc"
+#else
 static uint32_t observe(uint32_t t){
     float speed,iq,v;
     if(!read_f(0x701b,&speed)||!read_f(0x7019,&report.pos)||
@@ -178,14 +189,20 @@ off:
        !read_f(0x7019,&report.post_pos)||!read_reg(BENCH_ID,0x7005,&mode)||
        (mode&255)!=0){report.code=32;return;}
 }
+#endif
 int CyberGear_SignedPulse(const uint8_t *body){
     uint32_t params[6];
     memcpy(params,body+16,24);
     bool test=params[2]==0 && params[3]==0;
-    if(!challenge || HAL_GetTick()-challenge>9000u || memcmp(body,"IQONLY01",8) ||
+#ifdef R8_CYCLES
+    if(memcmp(body,CYCLE_TAG,8)||(!test && (params[2]!=SETPOINT || params[3]!=MAX_MS)))return 41;
+#else
+    if(memcmp(body,"IQONLY01",8)||(!test && (params[2]!=3250 || params[3]!=MAX_MS)))return 41;
+#endif
+    if(!challenge || HAL_GetTick()-challenge>9000u ||
         memcmp(body+8,expected_uid,8) || params[0]!=ConsumerBoard_GetBootId() ||
         params[1]!=challenge || params[4]!=APP_VERSION || params[5]!=BENCH_ID ||
-        (!test && (params[2]!=3250 || params[3]!=MAX_MS)) || spent)return 41;
+        spent)return 41;
     challenge=0;
     memset(&report,0,sizeof report);
     report.code=8;
@@ -213,7 +230,11 @@ int CyberGear_SignedPulse(const uint8_t *body){
         tested=false;
         spent=true;
         report.disabled=0;
+#ifdef R8_CYCLES
+        start_cycles();
+#else
         do_pulse();
+#endif
     }
     return report.code?44:0;
 }

@@ -7,7 +7,12 @@ static bool up;
 static uint32_t echo_count;
 bool MoteusBus_CanExecute(void){return false;}
 bool MoteusBus_CanTeach(void){return false;}
+#ifdef R8_CYCLES
+static void cycle_poll(void);
+void MoteusBus_Poll(void){cycle_poll();}
+#else
 void MoteusBus_Poll(void){}
+#endif
 MotionProgramIo MoteusBus_GetIo(void){return (MotionProgramIo){.get_tick_ms=HAL_GetTick};}
 
 static bool init_can(uint32_t mode){
@@ -113,6 +118,13 @@ static void sample_io(uint32_t bins[6]){
 // Query emits only type 0 and 17. No set-ID, zeroing or enabling.
 MotionProgramResult CyberGear_Query(uint8_t *extra,size_t *extra_len){
     if(!up || HAL_RCC_GetPCLK1Freq()!=60000000U)return MOTION_PROGRAM_BUS_ERROR;
+#ifdef R8_CYCLES
+    if(CyberGear_Busy()){
+        memset(extra,0,120);*extra_len=120;
+        append_report(extra,extra_len);
+        return MOTION_PROGRAM_OK;
+    }
+#endif
     uint32_t info[30]={0},ident;
     const uint8_t zeros[8]={0};
     uint8_t d[8];
