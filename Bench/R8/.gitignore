@@ -1,0 +1,10 @@
+build/
+*.lqr8
+*.key
+*.dpapi
+__pycache__/
+sta.dat
+auth.dat
+*.pem
+pairing.*
+*.der
