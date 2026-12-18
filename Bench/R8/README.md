@@ -25,14 +25,14 @@ Get-FileHash build/sample.a6tr,build/back.a6tr
 
 `tools/build_g474.py` 导出指定的 Git 基线，在 build/g474-src 内接入本目录的更新和 CAN 测试源文件。依赖 Monocypher 4.0.3（见 third_party/monocypher/LICENCE.md）。首次安装的 boot 位于 0x08000000，A 和 B 向量表分别位于 0x08008800、0x08040800，签名头占向量表之前的 96 字节。打包上限 36864 字节。首装仅对原检测镜像使用 stm/bootstrap.cfg。已安装板无需重复运行。
 
-下面的示例仅适用于 B 区运行 v2 且电机未使能时。先用 status 核实当前版本。更新必须使用对侧分区及更高的版本号。安装前不要中断电源。readback.py 仅用于台架核查，需 SWD，短时间暂停 CPU 后恢复。
+下面的示例仅适用于 A 区运行 v5 且电机未使能时。先用 status 核实当前版本。更新必须使用对侧分区及更高的版本号。安装前不要中断电源。readback.py 仅用于台架核查，需 SWD，短时间暂停 CPU 后恢复。
 
 ```powershell
-& $py tools/build_g474.py A3
-& $py tools/wifi.py negative build/A3.lqr8
-& $py tools/wifi.py verify build/A3.lqr8
-& $py tools/wifi.py install build/A3.lqr8
-& $py tools/readback.py build/A3.lqr8
+& $py tools/build_g474.py B6
+& $py tools/wifi.py negative build/B6.lqr8
+& $py tools/wifi.py verify build/B6.lqr8
+& $py tools/wifi.py install build/B6.lqr8
+& $py tools/readback.py build/B6.lqr8
 ```
 
 G474 在 RAM 中收齐数据，检查签名、设备、版本、地址、电压和向量，再写对侧分区，最后写签名。启动时在有效镜像中选择版本号最高的一份。没有实现新应用自检失败后的自动回滚。没有改写选项字节或 eFuse。升级启动器仍需 SWD。
@@ -42,3 +42,11 @@ G474 在 RAM 中收齐数据，检查签名、设备、版本、地址、电压�
 板上运行 MicroPython 测试程序。tools/serial_esp.py 用 COM5 维护脚本。板端 sta.dat 保存测试网络口令，未加密，脚本中的 SSID 固定为 ITS。不要打印文件内容。手机 BLE 配网尚未接入。仓库的 ESP-IDF 应用在 Wireless/esp32s3_g474 下，与此测试程序分开。
 
 J2 的 1 脚 CAN_L、2 脚 CAN_H。CyberGear 按[电机说明书第 4 章](https://roboticscv.com/wp-content/uploads/pdf/CyberGear%E5%BE%AE%E7%94%B5%E6%9C%BA%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6.pdf#page=21)使用经典 CAN 1 Mbit/s 和 29 位扩展帧。单机连接后运行 `& $py tools/wifi.py probe` 查询设备。版本 2 上电不发送 CAN 帧，查询只发类型 0，不使能、不改 ID、不写零点。
+
+## 2026-12-17 台架实测
+
+- 首装使用 DAPLink。修正了轮询模式下要求 EOP 必须置位的问题，保留错误位、逐页擦除读回和逐双字写入校验。通过 ITS 从 A1 更新至 B2 并重启，独立 SWD 读回 29,624 字节与签名包完全相同。之后继续无线更新至 A3、B4、A5。当前运行 A5，B4 保留在另一分区。坏签名拒绝测试在首次安装 B2 前进行。
+- B2 上完成 128 点 A6TR 传输和回读，1,576 字节，SHA-256 为 febdd50b9d3353d768469776e34f3bc4c5a01c7e4aa972a7aee5f1b46a1d81a8。故意破坏 CRC 的轨迹被拒绝。未执行轨迹。
+- A5 的 FDCAN1 上电先进行内部回环，实测 16/16。正常模式只在收到认证查询后发出类型 0 身份查询与类型 17 参数读取。按本次发送结果判断有无 ACK，避免此前断电留下的错误计数中断有效扫描。PA11 与 PA12 的采样用于辅助诊断，不能代替外部差分波形测量。
+- 重新接好供电后，两轮各 10 次查询均读到 CyberGear ID 5，同一 UID。共 140 次寄存器读取，收发错误计数均为零。两组母线读数分别约 23.435 V 与 23.422 V，位置约 −1.203 rad，Iq 读数为 0 A。未发送使能、设零、改 ID、参数写入或运动控制帧。尚未验收实际转动。
+- 本机复测命令为 `& $py tools/check_can.py --id 5 --count 10`。日志保存在本机 build/logs 下，can-id5-v4.txt、can-id5-v5.txt、probe-A5.txt 和 install-A5.txt 可核查。程序和日志不包含 ITS 密码。

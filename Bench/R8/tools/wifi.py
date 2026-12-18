@@ -74,8 +74,24 @@ def run(ip,action,path):
     if action=='probe':
         ident,uid,tries,psr,ecr=struct.unpack('<I8sIII',out[:24])
         print('CAN attempts',tries,'PSR',hex(psr),'ECR',hex(ecr),'TEC',ecr&255,'REC',(ecr>>8)&127)
-        if not ident or (ident&0xffff00ff)!=0xfe:raise RuntimeError('No valid CyberGear identity reply')
+        codes=['OK','stuff','form','missing ACK','bit1','bit0','CRC','unchanged']
+        print('Last CAN event',codes[psr&7])
+        if len(out)>=96:
+            echoes,pclk,ccipr,div,nbtp,cccr,moder,af,idr,txbto=struct.unpack('<10I',out[56:96])
+            bit_time=1+1+((nbtp>>8)&255)+1+(nbtp&127)
+            clock=pclk if (ccipr>>24)&3==2 and div==0 else 0
+            baud=clock//(1+((nbtp>>16)&511))//bit_time
+            print('loopback',echoes,'/ 16, PCLK1',pclk,'bitrate',baud,'NBTP',hex(nbtp),'CCCR',hex(cccr),
+                  'PA11,12 mode',hex((moder>>22)&15),'AF',hex((af>>12)&255),'pins',bin((idr>>11)&3),'TXBTO',hex(txbto))
+        if len(out)>=120:
+            ll,lh,hl,hh,tx,rx=struct.unpack('<6I',out[96:120])
+            print('PA12 TX transitions',tx,'PA11 RX transitions',rx,'simultaneous TX/RX 00,01,10,11',ll,lh,hl,hh)
+        if not ident or (ident&0xffff00ff)!=0xfe:raise SystemExit('No valid CyberGear identity reply')
         print('CyberGear CAN ID',ident>>8,'UID',uid.hex())
+        if len(out)>=56:
+            mask,mode,*vals=struct.unpack('<II6f',out[24:56])
+            fields=['run_mode','bus_V','position_rad','speed_rad_s','iq_A','limit_A','limit_rad_s']
+            print({k:round(v,5) if mask&(1<<i) else None for i,(k,v) in enumerate(zip(fields,[mode&255]+vals))})
 if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('action',choices=['status','verify','negative','stage','install','path','bad-path','read','probe'])
