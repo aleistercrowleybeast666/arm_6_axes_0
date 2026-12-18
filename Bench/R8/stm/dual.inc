@@ -2,7 +2,21 @@
  * Only a signed, fresh request can start each stage. No automatic retries.
  */
 #define EACH for(unsigned j=0;j<2;j++)
-#define SELECTED (r.stage&(1u<<j))
+#ifdef R8_TUNE
+#define ACTIVE 3u
+#define LAST_STAGE 6u
+#define LEGS (r.stage==LAST_STAGE?8u:2u)
+#define CRUISE (r.stage<=2u)
+#define V_LIMIT (CRUISE?12.f:30.f)
+#define OVER_LIMIT .20f
+#else
+#define ACTIVE r.stage
+#define LAST_STAGE 3u
+#define LEGS 8u
+#define V_LIMIT 30.f
+#define OVER_LIMIT .45f
+#endif
+#define SELECTED (ACTIVE&(1u<<j))
 #define BOTH_IF_SELECTED EACH if(SELECTED)
 #define HALF_TURN 3.14159265358979f
 #define BENCH_KI .0018f
@@ -10,7 +24,12 @@ static const uint8_t keys[2][8]={{0xb8,0x20,0x31,0x31,0x30,0x33,0x31,0x0a},
                                  {0x99,0x62,0x31,0x31,0x30,0x33,0x31,0x03}};
 static const uint8_t addr[2]={1,5};
 typedef struct {
+#ifdef R8_TUNE
+    float origin,peak_iq,peak_speed,overshoot;
+    uint16_t loc,spd100,onset,t90,settle,tail,avg,count;
+#else
     float origin,position,peak_iq,peak_speed,min_v,max_v,overshoot,ki;
+#endif
     int16_t end[8];
 } AxisRecord;
 typedef struct {
@@ -29,6 +48,9 @@ bool CyberGear_Busy(void){return r.phase!=QUIET;}
 static void append_pair(uint8_t *extra){
     r.ticket=HAL_GetTick();
     memcpy(extra,&r,sizeof r);
+#ifdef R8_TUNE
+    extra[7]=0x54;  // identify this report layout in the stage high byte
+#endif
 }
 static uint32_t cmd(unsigned j,unsigned type){return (type<<24)|0xfd00u|addr[j];}
 static bool sound(void){
@@ -50,6 +72,11 @@ static bool valid_start(void){
     if(inv.count!=2 || inv.ecr || !sound())return false;
     EACH{
         Device *m=&inv.d[j];
+#ifdef R8_TUNE
+        if(!(m->loc_kp>=25.f && m->loc_kp<=(j?200.f:60.f)) ||
+           !(m->spd_kp>=.85f && m->spd_kp<=1.2f) ||
+           !(fabsf(m->lim_i-(j?20.f:23.f))<.01f))return false;
+#endif
         if(m->id!=addr[j]||memcmp(m->uid,keys[j],8)||m->mask!=1023u||(m->mode&255u)||
            !verify_node(j)||!(m->voltage>20 && m->voltage<25.5f)||
            !(fabsf(m->speed)<.25f && fabsf(m->iq)<.15f)||
@@ -118,8 +145,11 @@ static bool timer_start(uint32_t mask){
     TIM6->CR1=TIM_CR1_OPM|TIM_CR1_CEN;
     return true;
 }
+#ifdef R8_TUNE
+#include "tune.inc"
+#endif
 static bool restore(void){
-    uint32_t mask=r.stage?r.stage:3u;
+    uint32_t mask=r.stage?ACTIVE:3u;
     stop_now(mask);
     HAL_Delay(2);
     bool ok=true;
@@ -130,7 +160,11 @@ static bool restore(void){
     if((r.disabled&mask)!=mask){stop_now(mask);return false;}
     TIM6->DIER=0;TIM6->CR1=0;armed=0;
     EACH if(configured&(1u<<j)){
+#ifdef R8_TUNE
+        if(!gains(j,false))ok=false;
+#else
         if(!write_f(j,0x7020,inv.d[j].spd_ki,false))ok=false;
+#endif
         if(!write_f(j,0x7017,inv.d[j].lim_spd,false))ok=false;
         if(!mode(j,0))ok=false;
         if(!off(j))ok=false;
@@ -146,9 +180,12 @@ static bool setup(unsigned j){
        !rf(j,0x701c,&v)||v<20||v>25.5f||!off(j))return false;
     configured|=1u<<j;
     if(!mode(j,1) || !write_f(j,0x7017,.5f,false) ||
-       !write_f(j,0x7016,base_angle[j],false) || !write_f(j,0x7020,BENCH_KI,false) ||
-       !match(j,0x7018,inv.d[j].lim_i,.01f))return false;
+       !write_f(j,0x7016,base_angle[j],false)||!match(j,0x7018,inv.d[j].lim_i,.01f))return false;
+#ifdef R8_TUNE
+    return gains(j,true);
+#else
     r.axis[j].ki=BENCH_KI;
-    return true;
+    return write_f(j,0x7020,BENCH_KI,false);
+#endif
 }
 #include "dual_run.inc"

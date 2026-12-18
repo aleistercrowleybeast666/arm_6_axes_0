@@ -17,7 +17,7 @@ def patch(p,old,new):
     s=p.read_text()
     if s.count(old)!=1: raise RuntimeError(f'Wrong baseline in {p}')
     p.write_text(s.replace(old,new))
-def prepare(pulse=False,speed=False,position=False,pins=False,pair=False,dual=False):
+def prepare(pulse=False,speed=False,position=False,pins=False,pair=False,dual=False,tune=False):
     SRC.mkdir(parents=True,exist_ok=True)
     run('git','-C',REPO,'archive','--format=tar','--output='+str(B/'g474.tar'),REV,
         'Consumer','Track','RobotMath','RobotMotion','BSP','Drivers/CMSIS/Include','cmake','CMakeLists.txt')
@@ -37,6 +37,7 @@ def prepare(pulse=False,speed=False,position=False,pins=False,pair=False,dual=Fa
         c.write('target_include_directories(consumer_g474_no_j3 PRIVATE '+paths(['stm']+INC)+')\n')
         c.write('target_compile_definitions(consumer_g474_no_j3 PRIVATE APP_VERSION=${APP_VERSION}u APP_BASE=${APP_BASE}u)\n')
         if pair:c.write("target_compile_definitions(consumer_g474_no_j3 PRIVATE R8_PAIR=1)\n")
+        if tune:c.write("target_compile_definitions(consumer_g474_no_j3 PRIVATE R8_TUNE=1)\n")
         if dual:c.write("target_compile_definitions(consumer_g474_no_j3 PRIVATE R8_DUAL=1)\n")
         if position:c.write("target_compile_definitions(consumer_g474_no_j3 PRIVATE R8_POSITION=1)\n")
         if speed:c.write("target_compile_definitions(consumer_g474_no_j3 PRIVATE R8_CYCLES=1)\n")
@@ -44,6 +45,9 @@ def prepare(pulse=False,speed=False,position=False,pins=False,pair=False,dual=Fa
         c.write('target_compile_options(consumer_g474_no_j3 PRIVATE -fno-strict-aliasing)\n')
     for slot,base in SLOTS.items():
         ld=(d/'stm32g474re.ld').read_text().replace('0x08000000, LENGTH = 512K',hex(base)+', LENGTH = 36768')
+        if tune:
+            ld=ld.replace('    RAM (rwx)', '    CCM (rw) : ORIGIN = 0x10000000, LENGTH = 32K\n    RAM (rwx)')
+            ld=ld.replace('    .bss (NOLOAD)', '    .ccm (NOLOAD) : { *(.ccm) } > CCM\n    .bss (NOLOAD)')
         (d/f'r8_{slot}.ld').write_text(ld)
     pub=credentials()[0].public_key().public_bytes_raw()
     (B/'trusted.h').write_text('static const unsigned char trust_key[32]={'+','.join(map(str,pub))+'};\n')
@@ -76,16 +80,17 @@ def app(slot,version):
         if len(loader)>30720:raise ValueError('boot bounds')
         (B/'first.bin').write_bytes(loader.ljust(0x8800-96,b'\xff')+pkg)
 if __name__=='__main__':
-    dual='--dual' in sys.argv
+    tune='--tune' in sys.argv
+    dual=tune or '--dual' in sys.argv
     pair=dual or '--discover' in sys.argv
     pins='--pins' in sys.argv
     position='--position' in sys.argv
     speed='--speed' in sys.argv or position or dual
-    if sum(a in ('--speed','--pulse','--position','--pins','--discover','--dual') for a in sys.argv)>1:raise SystemExit('Choose a single test profile')
+    if sum(a in ('--speed','--pulse','--position','--pins','--discover','--dual','--tune') for a in sys.argv)>1:raise SystemExit('Choose a single test profile')
     pulse='--pulse' in sys.argv or speed
-    names=[n for n in sys.argv[1:] if n not in ('--pulse','--speed','--position','--pins','--discover','--dual')]
+    names=[n for n in sys.argv[1:] if n not in ('--pulse','--speed','--position','--pins','--discover','--dual','--tune')]
     if (pulse or pins or pair) and len(names)!=1:raise SystemExit('Supply one slot/version for the test profile')
-    prepare(pulse,speed,position,pins,pair,dual)
+    prepare(pulse,speed,position,pins,pair,dual,tune)
     boot()
     for name in names or ['A1','B2','A3']:
         app(name[0],int(name[1:]))

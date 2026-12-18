@@ -2,6 +2,10 @@
 
 本地分支 `codex/r8-wireless-bench` 基于 `0e35065`。本目录独立构建。仓库原有 CMake 预设仍然生成原版程序。测试板为 STM32G474RET6 和 ESP32-S3-MINI-1-N8。设备校验绑定本板 UID 与 ESP MAC，勿用于其他板。
 
+## 离线仿真
+
+[CyberGear 单电机 Simulink 模型](model/README.md) 可独立使用，无需板卡或电机。[空载调参记录](TUNING.md) 包含两台样机对照和峰值数据。
+
 ## 在本机复测
 
 从本目录打开 PowerShell。主机连接 ITS，ESP 作为 STA 加入相同的 2.4 GHz 网络。若 DHCP 地址改变，给 wifi.py 加 `--ip 地址`。按设备证书指纹校验 TLS，使用每次会话的随机数和 HMAC 验证请求。端口 8443 使用专用测试协议，不能直接用原版手机 HTTPS 接口访问。

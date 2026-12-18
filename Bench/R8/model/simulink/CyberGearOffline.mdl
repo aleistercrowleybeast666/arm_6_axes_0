@@ -1,0 +1,1236 @@
+Model {
+  Name "CyberGearOffline"
+  Version 5.0
+  StartTime "0.0"
+  StopTime "0.4"
+  Solver "FixedStepDiscrete"
+  FixedStep "0.001"
+  System {
+    Name "CyberGearOffline"
+    Location [20, 40, 1330, 830]
+    ZoomFactor "85"
+    Block {
+      BlockType Constant
+      Name "Target_rad"
+      Position [27 28 112 52]
+      Value "pi"
+      SampleTime "0.001"
+    }
+    Block {
+      BlockType Goto
+      Name "put_cmd"
+      Position [147 30 224 50]
+      ShowName off
+      GotoTag "cmd"
+      TagVisibility "local"
+    }
+    Block {
+      BlockType Constant
+      Name "Position_Kp"
+      Position [27 89 112 113]
+      Value "47"
+      SampleTime "0.001"
+    }
+    Block {
+      BlockType Goto
+      Name "put_kp"
+      Position [147 91 224 111]
+      ShowName off
+      GotoTag "kp"
+      TagVisibility "local"
+    }
+    Block {
+      BlockType Constant
+      Name "Speed_Kp"
+      Position [27 150 112 174]
+      Value "1.15"
+      SampleTime "0.001"
+    }
+    Block {
+      BlockType Goto
+      Name "put_ks"
+      Position [147 152 224 172]
+      ShowName off
+      GotoTag "ks"
+      TagVisibility "local"
+    }
+    Block {
+      BlockType Constant
+      Name "Limit_rad_s"
+      Position [27 211 112 235]
+      Value "30"
+      SampleTime "0.001"
+    }
+    Block {
+      BlockType Goto
+      Name "put_vmax"
+      Position [147 213 224 233]
+      ShowName off
+      GotoTag "vmax"
+      TagVisibility "local"
+    }
+    Block {
+      BlockType Constant
+      Name "Tick_seconds"
+      Position [27 272 112 296]
+      Value "0.001"
+      SampleTime "0.001"
+    }
+    Block {
+      BlockType Goto
+      Name "put_dt"
+      Position [147 274 224 294]
+      ShowName off
+      GotoTag "dt"
+      TagVisibility "local"
+    }
+    Block {
+      BlockType UnitDelay
+      Name "Memory_q"
+      Position [113 349 157 375]
+      InitialCondition "0"
+      SampleTime "0.001"
+    }
+    Block {
+      BlockType From
+      Name "Memory_q_from_qNext"
+      Position [12 353 88 371]
+      ShowName off
+      GotoTag "qNext"
+    }
+    Block {
+      BlockType Goto
+      Name "put_q"
+      Position [180 352 257 372]
+      ShowName off
+      GotoTag "q"
+      TagVisibility "local"
+    }
+    Block {
+      BlockType UnitDelay
+      Name "Memory_w"
+      Position [113 411 157 437]
+      InitialCondition "0"
+      SampleTime "0.001"
+    }
+    Block {
+      BlockType From
+      Name "Memory_w_from_wNext"
+      Position [12 415 88 433]
+      ShowName off
+      GotoTag "wNext"
+    }
+    Block {
+      BlockType Goto
+      Name "put_w"
+      Position [180 414 257 434]
+      ShowName off
+      GotoTag "w"
+      TagVisibility "local"
+    }
+    Block {
+      BlockType UnitDelay
+      Name "Memory_integral"
+      Position [113 473 157 499]
+      InitialCondition "0"
+      SampleTime "0.001"
+    }
+    Block {
+      BlockType From
+      Name "Memory_integral_from_zNext"
+      Position [12 477 88 495]
+      ShowName off
+      GotoTag "zNext"
+    }
+    Block {
+      BlockType Goto
+      Name "put_integral"
+      Position [180 476 257 496]
+      ShowName off
+      GotoTag "integral"
+      TagVisibility "local"
+    }
+    Block {
+      BlockType UnitDelay
+      Name "Memory_lag"
+      Position [113 535 157 561]
+      InitialCondition "0"
+      SampleTime "0.001"
+    }
+    Block {
+      BlockType From
+      Name "Memory_lag_from_lagNext"
+      Position [12 539 88 557]
+      ShowName off
+      GotoTag "lagNext"
+    }
+    Block {
+      BlockType Goto
+      Name "put_lag"
+      Position [180 538 257 558]
+      ShowName off
+      GotoTag "lag"
+      TagVisibility "local"
+    }
+    Block {
+      BlockType UnitDelay
+      Name "Memory_h"
+      Position [113 597 157 623]
+      InitialCondition "0.0009992446441855485"
+      SampleTime "0.001"
+    }
+    Block {
+      BlockType From
+      Name "Memory_h_from_dt"
+      Position [12 601 88 619]
+      ShowName off
+      GotoTag "dt"
+    }
+    Block {
+      BlockType Goto
+      Name "put_h"
+      Position [180 600 257 620]
+      ShowName off
+      GotoTag "h"
+      TagVisibility "local"
+    }
+    Block {
+      BlockType Fcn
+      Name "Speed_reference"
+      Position [414 50 558 90]
+      Expr "(abs(((u(1)-u(2))*u(3)*1.0479261635642)+(u(4)))-abs(((u(1)-u(2))*u(3)*1.0479261635642)-(u(4))))*0.5"
+    }
+    Block {
+      BlockType Mux
+      Name "Speed_reference_mux"
+      Position [388 26 393 114]
+      ShowName off
+      Inputs "4"
+    }
+    Block {
+      BlockType From
+      Name "Speed_reference_from_cmd"
+      Position [292 28 368 46]
+      ShowName off
+      GotoTag "cmd"
+    }
+    Block {
+      BlockType From
+      Name "Speed_reference_from_q"
+      Position [292 50 368 68]
+      ShowName off
+      GotoTag "q"
+    }
+    Block {
+      BlockType From
+      Name "Speed_reference_from_kp"
+      Position [292 72 368 90]
+      ShowName off
+      GotoTag "kp"
+    }
+    Block {
+      BlockType From
+      Name "Speed_reference_from_vmax"
+      Position [292 94 368 112]
+      ShowName off
+      GotoTag "vmax"
+    }
+    Block {
+      BlockType Goto
+      Name "put_ref"
+      Position [579 60 656 80]
+      ShowName off
+      GotoTag "ref"
+      TagVisibility "local"
+    }
+    Block {
+      BlockType Fcn
+      Name "Speed_error"
+      Position [414 169 558 209]
+      Expr "u(1)-u(2)"
+    }
+    Block {
+      BlockType Mux
+      Name "Speed_error_mux"
+      Position [388 167 393 211]
+      ShowName off
+      Inputs "2"
+    }
+    Block {
+      BlockType From
+      Name "Speed_error_from_ref"
+      Position [292 169 368 187]
+      ShowName off
+      GotoTag "ref"
+    }
+    Block {
+      BlockType From
+      Name "Speed_error_from_w"
+      Position [292 191 368 209]
+      ShowName off
+      GotoTag "w"
+    }
+    Block {
+      BlockType Goto
+      Name "put_err"
+      Position [579 179 656 199]
+      ShowName off
+      GotoTag "err"
+      TagVisibility "local"
+    }
+    Block {
+      BlockType Fcn
+      Name "Anti_windup"
+      Position [414 288 558 328]
+      Expr "1-0.99801334409181*(u(1)*u(2)>0)*(abs(u(1))>20)*(abs(u(1))-20)/10"
+    }
+    Block {
+      BlockType Mux
+      Name "Anti_windup_mux"
+      Position [388 286 393 330]
+      ShowName off
+      Inputs "2"
+    }
+    Block {
+      BlockType From
+      Name "Anti_windup_from_ref"
+      Position [292 288 368 306]
+      ShowName off
+      GotoTag "ref"
+    }
+    Block {
+      BlockType From
+      Name "Anti_windup_from_err"
+      Position [292 310 368 328]
+      ShowName off
+      GotoTag "err"
+    }
+    Block {
+      BlockType Goto
+      Name "put_fade"
+      Position [579 298 656 318]
+      ShowName off
+      GotoTag "fade"
+      TagVisibility "local"
+    }
+    Block {
+      BlockType Fcn
+      Name "Integral_update"
+      Position [414 407 558 447]
+      Expr "(abs((u(1)+u(2)*(279.21219185722*u(3)*u(4)-0.37579837893303*u(1)))+(45.274225988642))-abs((u(1)+u(2)*(279.21219185722*u(3)*u(4)-0.37579837893303*u(1)))-(45.274225988642)))*0.5"
+    }
+    Block {
+      BlockType Mux
+      Name "Integral_update_mux"
+      Position [388 383 393 471]
+      ShowName off
+      Inputs "4"
+    }
+    Block {
+      BlockType From
+      Name "Integral_update_from_integral"
+      Position [292 385 368 403]
+      ShowName off
+      GotoTag "integral"
+    }
+    Block {
+      BlockType From
+      Name "Integral_update_from_h"
+      Position [292 407 368 425]
+      ShowName off
+      GotoTag "h"
+    }
+    Block {
+      BlockType From
+      Name "Integral_update_from_err"
+      Position [292 429 368 447]
+      ShowName off
+      GotoTag "err"
+    }
+    Block {
+      BlockType From
+      Name "Integral_update_from_fade"
+      Position [292 451 368 469]
+      ShowName off
+      GotoTag "fade"
+    }
+    Block {
+      BlockType Goto
+      Name "put_zNext"
+      Position [579 417 656 437]
+      ShowName off
+      GotoTag "zNext"
+      TagVisibility "local"
+    }
+    Block {
+      BlockType Fcn
+      Name "Drive_or_brake"
+      Position [414 526 558 566]
+      Expr "43.368029486506+(u(1)*u(2)<0)*(34.08961336114+161.46307127848*abs(u(2))/30-43.368029486506)"
+    }
+    Block {
+      BlockType Mux
+      Name "Drive_or_brake_mux"
+      Position [388 524 393 568]
+      ShowName off
+      Inputs "2"
+    }
+    Block {
+      BlockType From
+      Name "Drive_or_brake_from_err"
+      Position [292 526 368 544]
+      ShowName off
+      GotoTag "err"
+    }
+    Block {
+      BlockType From
+      Name "Drive_or_brake_from_w"
+      Position [292 548 368 566]
+      ShowName off
+      GotoTag "w"
+    }
+    Block {
+      BlockType Goto
+      Name "put_reg"
+      Position [579 536 656 556]
+      ShowName off
+      GotoTag "reg"
+      TagVisibility "local"
+    }
+    Block {
+      BlockType Fcn
+      Name "Speed_control"
+      Position [414 645 558 685]
+      Expr "u(1)*u(2)*u(3)+u(4)-4.0655768271227*u(5)"
+    }
+    Block {
+      BlockType Mux
+      Name "Speed_control_mux"
+      Position [388 610 393 720]
+      ShowName off
+      Inputs "5"
+    }
+    Block {
+      BlockType From
+      Name "Speed_control_from_reg"
+      Position [292 612 368 630]
+      ShowName off
+      GotoTag "reg"
+    }
+    Block {
+      BlockType From
+      Name "Speed_control_from_ks"
+      Position [292 634 368 652]
+      ShowName off
+      GotoTag "ks"
+    }
+    Block {
+      BlockType From
+      Name "Speed_control_from_err"
+      Position [292 656 368 674]
+      ShowName off
+      GotoTag "err"
+    }
+    Block {
+      BlockType From
+      Name "Speed_control_from_zNext"
+      Position [292 678 368 696]
+      ShowName off
+      GotoTag "zNext"
+    }
+    Block {
+      BlockType From
+      Name "Speed_control_from_w"
+      Position [292 700 368 718]
+      ShowName off
+      GotoTag "w"
+    }
+    Block {
+      BlockType Goto
+      Name "put_req"
+      Position [579 655 656 675]
+      ShowName off
+      GotoTag "req"
+      TagVisibility "local"
+    }
+    Block {
+      BlockType Fcn
+      Name "Accel_bound"
+      Position [806 50 950 90]
+      Expr "2300+(u(1)*u(2)>=0)*(963.43012997379+56.327393540526*(u(3)-30)-2300)"
+    }
+    Block {
+      BlockType Mux
+      Name "Accel_bound_mux"
+      Position [780 37 785 103]
+      ShowName off
+      Inputs "3"
+    }
+    Block {
+      BlockType From
+      Name "Accel_bound_from_req"
+      Position [684 39 760 57]
+      ShowName off
+      GotoTag "req"
+    }
+    Block {
+      BlockType From
+      Name "Accel_bound_from_w"
+      Position [684 61 760 79]
+      ShowName off
+      GotoTag "w"
+    }
+    Block {
+      BlockType From
+      Name "Accel_bound_from_kp"
+      Position [684 83 760 101]
+      ShowName off
+      GotoTag "kp"
+    }
+    Block {
+      BlockType Goto
+      Name "put_amax"
+      Position [971 60 1048 80]
+      ShowName off
+      GotoTag "amax"
+      TagVisibility "local"
+    }
+    Block {
+      BlockType Fcn
+      Name "Limit_accel"
+      Position [806 169 950 209]
+      Expr "(abs((u(1))+(u(2)))-abs((u(1))-(u(2))))*0.5"
+    }
+    Block {
+      BlockType Mux
+      Name "Limit_accel_mux"
+      Position [780 167 785 211]
+      ShowName off
+      Inputs "2"
+    }
+    Block {
+      BlockType From
+      Name "Limit_accel_from_req"
+      Position [684 169 760 187]
+      ShowName off
+      GotoTag "req"
+    }
+    Block {
+      BlockType From
+      Name "Limit_accel_from_amax"
+      Position [684 191 760 209]
+      ShowName off
+      GotoTag "amax"
+    }
+    Block {
+      BlockType Goto
+      Name "put_bounded"
+      Position [971 179 1048 199]
+      ShowName off
+      GotoTag "bounded"
+      TagVisibility "local"
+    }
+    Block {
+      BlockType Fcn
+      Name "Actuator_lag"
+      Position [806 288 950 328]
+      Expr "u(1)+u(2)/(6.3044191272011*0.001+u(2))*(u(3)-u(1))"
+    }
+    Block {
+      BlockType Mux
+      Name "Actuator_lag_mux"
+      Position [780 275 785 341]
+      ShowName off
+      Inputs "3"
+    }
+    Block {
+      BlockType From
+      Name "Actuator_lag_from_lag"
+      Position [684 277 760 295]
+      ShowName off
+      GotoTag "lag"
+    }
+    Block {
+      BlockType From
+      Name "Actuator_lag_from_h"
+      Position [684 299 760 317]
+      ShowName off
+      GotoTag "h"
+    }
+    Block {
+      BlockType From
+      Name "Actuator_lag_from_bounded"
+      Position [684 321 760 339]
+      ShowName off
+      GotoTag "bounded"
+    }
+    Block {
+      BlockType Goto
+      Name "put_lagNext"
+      Position [971 298 1048 318]
+      ShowName off
+      GotoTag "lagNext"
+      TagVisibility "local"
+    }
+    Block {
+      BlockType Fcn
+      Name "Speed_rolloff"
+      Position [806 407 950 447]
+      Expr "(abs((u(1)+52.746713899487*u(2))+(52.746713899487*29.5))-abs((u(1)+52.746713899487*u(2))-(52.746713899487*29.5)))*0.5-52.746713899487*u(2)"
+    }
+    Block {
+      BlockType Mux
+      Name "Speed_rolloff_mux"
+      Position [780 405 785 449]
+      ShowName off
+      Inputs "2"
+    }
+    Block {
+      BlockType From
+      Name "Speed_rolloff_from_lagNext"
+      Position [684 407 760 425]
+      ShowName off
+      GotoTag "lagNext"
+    }
+    Block {
+      BlockType From
+      Name "Speed_rolloff_from_w"
+      Position [684 429 760 447]
+      ShowName off
+      GotoTag "w"
+    }
+    Block {
+      BlockType Goto
+      Name "put_accel"
+      Position [971 417 1048 437]
+      ShowName off
+      GotoTag "accel"
+      TagVisibility "local"
+    }
+    Block {
+      BlockType Fcn
+      Name "Position_update"
+      Position [806 526 950 566]
+      Expr "u(1)+u(2)*(u(3)+0.5*u(2)*u(4))"
+    }
+    Block {
+      BlockType Mux
+      Name "Position_update_mux"
+      Position [780 502 785 590]
+      ShowName off
+      Inputs "4"
+    }
+    Block {
+      BlockType From
+      Name "Position_update_from_q"
+      Position [684 504 760 522]
+      ShowName off
+      GotoTag "q"
+    }
+    Block {
+      BlockType From
+      Name "Position_update_from_h"
+      Position [684 526 760 544]
+      ShowName off
+      GotoTag "h"
+    }
+    Block {
+      BlockType From
+      Name "Position_update_from_w"
+      Position [684 548 760 566]
+      ShowName off
+      GotoTag "w"
+    }
+    Block {
+      BlockType From
+      Name "Position_update_from_accel"
+      Position [684 570 760 588]
+      ShowName off
+      GotoTag "accel"
+    }
+    Block {
+      BlockType Goto
+      Name "put_qNext"
+      Position [971 536 1048 556]
+      ShowName off
+      GotoTag "qNext"
+      TagVisibility "local"
+    }
+    Block {
+      BlockType Fcn
+      Name "Velocity_update"
+      Position [806 645 950 685]
+      Expr "u(1)+u(2)*u(3)"
+    }
+    Block {
+      BlockType Mux
+      Name "Velocity_update_mux"
+      Position [780 632 785 698]
+      ShowName off
+      Inputs "3"
+    }
+    Block {
+      BlockType From
+      Name "Velocity_update_from_w"
+      Position [684 634 760 652]
+      ShowName off
+      GotoTag "w"
+    }
+    Block {
+      BlockType From
+      Name "Velocity_update_from_h"
+      Position [684 656 760 674]
+      ShowName off
+      GotoTag "h"
+    }
+    Block {
+      BlockType From
+      Name "Velocity_update_from_accel"
+      Position [684 678 760 696]
+      ShowName off
+      GotoTag "accel"
+    }
+    Block {
+      BlockType Goto
+      Name "put_wNext"
+      Position [971 655 1048 675]
+      ShowName off
+      GotoTag "wNext"
+      TagVisibility "local"
+    }
+    Block {
+      BlockType From
+      Name "Position_rad_from_q"
+      Position [1073 54 1149 72]
+      ShowName off
+      GotoTag "q"
+    }
+    Block {
+      BlockType Scope
+      Name "Position_rad"
+      Position [1181 45 1229 81]
+    }
+    Block {
+      BlockType From
+      Name "Speed_rad_s_from_w"
+      Position [1073 122 1149 140]
+      ShowName off
+      GotoTag "w"
+    }
+    Block {
+      BlockType Scope
+      Name "Speed_rad_s"
+      Position [1181 113 1229 149]
+    }
+    Block {
+      BlockType ToWorkspace
+      Name "Log_q_w"
+      Position [1184 204 1262 241]
+      VariableName "cg_state"
+      MaxDataPoints "inf"
+      SaveFormat "Array"
+      SampleTime "-1"
+    }
+    Block {
+      BlockType Mux
+      Name "Log_mux"
+      Position [1151 200 1156 244]
+      ShowName off
+      Inputs "2"
+    }
+    Block {
+      BlockType From
+      Name "Log_from_q"
+      Position [1055 202 1131 220]
+      ShowName off
+      GotoTag "q"
+    }
+    Block {
+      BlockType From
+      Name "Log_from_w"
+      Position [1055 224 1131 242]
+      ShowName off
+      GotoTag "w"
+    }
+    Line {
+      SrcBlock "Target_rad"
+      SrcPort 1
+      DstBlock "put_cmd"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Position_Kp"
+      SrcPort 1
+      DstBlock "put_kp"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Speed_Kp"
+      SrcPort 1
+      DstBlock "put_ks"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Limit_rad_s"
+      SrcPort 1
+      DstBlock "put_vmax"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Tick_seconds"
+      SrcPort 1
+      DstBlock "put_dt"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Memory_q_from_qNext"
+      SrcPort 1
+      DstBlock "Memory_q"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Memory_q"
+      SrcPort 1
+      DstBlock "put_q"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Memory_w_from_wNext"
+      SrcPort 1
+      DstBlock "Memory_w"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Memory_w"
+      SrcPort 1
+      DstBlock "put_w"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Memory_integral_from_zNext"
+      SrcPort 1
+      DstBlock "Memory_integral"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Memory_integral"
+      SrcPort 1
+      DstBlock "put_integral"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Memory_lag_from_lagNext"
+      SrcPort 1
+      DstBlock "Memory_lag"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Memory_lag"
+      SrcPort 1
+      DstBlock "put_lag"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Memory_h_from_dt"
+      SrcPort 1
+      DstBlock "Memory_h"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Memory_h"
+      SrcPort 1
+      DstBlock "put_h"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Speed_reference_from_cmd"
+      SrcPort 1
+      DstBlock "Speed_reference_mux"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Speed_reference_from_q"
+      SrcPort 1
+      DstBlock "Speed_reference_mux"
+      DstPort 2
+    }
+    Line {
+      SrcBlock "Speed_reference_from_kp"
+      SrcPort 1
+      DstBlock "Speed_reference_mux"
+      DstPort 3
+    }
+    Line {
+      SrcBlock "Speed_reference_from_vmax"
+      SrcPort 1
+      DstBlock "Speed_reference_mux"
+      DstPort 4
+    }
+    Line {
+      SrcBlock "Speed_reference_mux"
+      SrcPort 1
+      DstBlock "Speed_reference"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Speed_reference"
+      SrcPort 1
+      DstBlock "put_ref"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Speed_error_from_ref"
+      SrcPort 1
+      DstBlock "Speed_error_mux"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Speed_error_from_w"
+      SrcPort 1
+      DstBlock "Speed_error_mux"
+      DstPort 2
+    }
+    Line {
+      SrcBlock "Speed_error_mux"
+      SrcPort 1
+      DstBlock "Speed_error"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Speed_error"
+      SrcPort 1
+      DstBlock "put_err"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Anti_windup_from_ref"
+      SrcPort 1
+      DstBlock "Anti_windup_mux"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Anti_windup_from_err"
+      SrcPort 1
+      DstBlock "Anti_windup_mux"
+      DstPort 2
+    }
+    Line {
+      SrcBlock "Anti_windup_mux"
+      SrcPort 1
+      DstBlock "Anti_windup"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Anti_windup"
+      SrcPort 1
+      DstBlock "put_fade"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Integral_update_from_integral"
+      SrcPort 1
+      DstBlock "Integral_update_mux"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Integral_update_from_h"
+      SrcPort 1
+      DstBlock "Integral_update_mux"
+      DstPort 2
+    }
+    Line {
+      SrcBlock "Integral_update_from_err"
+      SrcPort 1
+      DstBlock "Integral_update_mux"
+      DstPort 3
+    }
+    Line {
+      SrcBlock "Integral_update_from_fade"
+      SrcPort 1
+      DstBlock "Integral_update_mux"
+      DstPort 4
+    }
+    Line {
+      SrcBlock "Integral_update_mux"
+      SrcPort 1
+      DstBlock "Integral_update"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Integral_update"
+      SrcPort 1
+      DstBlock "put_zNext"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Drive_or_brake_from_err"
+      SrcPort 1
+      DstBlock "Drive_or_brake_mux"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Drive_or_brake_from_w"
+      SrcPort 1
+      DstBlock "Drive_or_brake_mux"
+      DstPort 2
+    }
+    Line {
+      SrcBlock "Drive_or_brake_mux"
+      SrcPort 1
+      DstBlock "Drive_or_brake"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Drive_or_brake"
+      SrcPort 1
+      DstBlock "put_reg"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Speed_control_from_reg"
+      SrcPort 1
+      DstBlock "Speed_control_mux"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Speed_control_from_ks"
+      SrcPort 1
+      DstBlock "Speed_control_mux"
+      DstPort 2
+    }
+    Line {
+      SrcBlock "Speed_control_from_err"
+      SrcPort 1
+      DstBlock "Speed_control_mux"
+      DstPort 3
+    }
+    Line {
+      SrcBlock "Speed_control_from_zNext"
+      SrcPort 1
+      DstBlock "Speed_control_mux"
+      DstPort 4
+    }
+    Line {
+      SrcBlock "Speed_control_from_w"
+      SrcPort 1
+      DstBlock "Speed_control_mux"
+      DstPort 5
+    }
+    Line {
+      SrcBlock "Speed_control_mux"
+      SrcPort 1
+      DstBlock "Speed_control"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Speed_control"
+      SrcPort 1
+      DstBlock "put_req"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Accel_bound_from_req"
+      SrcPort 1
+      DstBlock "Accel_bound_mux"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Accel_bound_from_w"
+      SrcPort 1
+      DstBlock "Accel_bound_mux"
+      DstPort 2
+    }
+    Line {
+      SrcBlock "Accel_bound_from_kp"
+      SrcPort 1
+      DstBlock "Accel_bound_mux"
+      DstPort 3
+    }
+    Line {
+      SrcBlock "Accel_bound_mux"
+      SrcPort 1
+      DstBlock "Accel_bound"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Accel_bound"
+      SrcPort 1
+      DstBlock "put_amax"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Limit_accel_from_req"
+      SrcPort 1
+      DstBlock "Limit_accel_mux"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Limit_accel_from_amax"
+      SrcPort 1
+      DstBlock "Limit_accel_mux"
+      DstPort 2
+    }
+    Line {
+      SrcBlock "Limit_accel_mux"
+      SrcPort 1
+      DstBlock "Limit_accel"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Limit_accel"
+      SrcPort 1
+      DstBlock "put_bounded"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Actuator_lag_from_lag"
+      SrcPort 1
+      DstBlock "Actuator_lag_mux"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Actuator_lag_from_h"
+      SrcPort 1
+      DstBlock "Actuator_lag_mux"
+      DstPort 2
+    }
+    Line {
+      SrcBlock "Actuator_lag_from_bounded"
+      SrcPort 1
+      DstBlock "Actuator_lag_mux"
+      DstPort 3
+    }
+    Line {
+      SrcBlock "Actuator_lag_mux"
+      SrcPort 1
+      DstBlock "Actuator_lag"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Actuator_lag"
+      SrcPort 1
+      DstBlock "put_lagNext"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Speed_rolloff_from_lagNext"
+      SrcPort 1
+      DstBlock "Speed_rolloff_mux"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Speed_rolloff_from_w"
+      SrcPort 1
+      DstBlock "Speed_rolloff_mux"
+      DstPort 2
+    }
+    Line {
+      SrcBlock "Speed_rolloff_mux"
+      SrcPort 1
+      DstBlock "Speed_rolloff"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Speed_rolloff"
+      SrcPort 1
+      DstBlock "put_accel"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Position_update_from_q"
+      SrcPort 1
+      DstBlock "Position_update_mux"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Position_update_from_h"
+      SrcPort 1
+      DstBlock "Position_update_mux"
+      DstPort 2
+    }
+    Line {
+      SrcBlock "Position_update_from_w"
+      SrcPort 1
+      DstBlock "Position_update_mux"
+      DstPort 3
+    }
+    Line {
+      SrcBlock "Position_update_from_accel"
+      SrcPort 1
+      DstBlock "Position_update_mux"
+      DstPort 4
+    }
+    Line {
+      SrcBlock "Position_update_mux"
+      SrcPort 1
+      DstBlock "Position_update"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Position_update"
+      SrcPort 1
+      DstBlock "put_qNext"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Velocity_update_from_w"
+      SrcPort 1
+      DstBlock "Velocity_update_mux"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Velocity_update_from_h"
+      SrcPort 1
+      DstBlock "Velocity_update_mux"
+      DstPort 2
+    }
+    Line {
+      SrcBlock "Velocity_update_from_accel"
+      SrcPort 1
+      DstBlock "Velocity_update_mux"
+      DstPort 3
+    }
+    Line {
+      SrcBlock "Velocity_update_mux"
+      SrcPort 1
+      DstBlock "Velocity_update"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Velocity_update"
+      SrcPort 1
+      DstBlock "put_wNext"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Position_rad_from_q"
+      SrcPort 1
+      DstBlock "Position_rad"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Speed_rad_s_from_w"
+      SrcPort 1
+      DstBlock "Speed_rad_s"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Log_from_q"
+      SrcPort 1
+      DstBlock "Log_mux"
+      DstPort 1
+    }
+    Line {
+      SrcBlock "Log_from_w"
+      SrcPort 1
+      DstBlock "Log_mux"
+      DstPort 2
+    }
+    Line {
+      SrcBlock "Log_mux"
+      SrcPort 1
+      DstBlock "Log_q_w"
+      DstPort 1
+    }
+  }
+}

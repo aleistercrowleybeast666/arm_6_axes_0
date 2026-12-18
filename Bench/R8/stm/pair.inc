@@ -61,7 +61,13 @@ static void enumerate(void){
 MotionProgramResult CyberGear_Query(uint8_t *extra,size_t *len){
     if(!up||echo_count!=16||HAL_RCC_GetPCLK1Freq()!=60000000u)return MOTION_PROGRAM_BUS_ERROR;
 #ifdef R8_DUAL
+#ifdef R8_TUNE
+    if(!CyberGear_Busy() && trace_page(extra)){*len=256;return MOTION_PROGRAM_OK;}
+#endif
     if(!CyberGear_Busy())enumerate();
+#ifdef R8_TUNE
+    if(page==UINT32_MAX){page=1;finished=HAL_GetTick();}
+#endif
     append_pair(extra+128);
     *len=256;
 #else
