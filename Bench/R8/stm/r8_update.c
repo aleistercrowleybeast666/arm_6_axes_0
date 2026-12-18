@@ -113,6 +113,20 @@ MotionProgramResult R8_Update(uint8_t op,const uint8_t* data,size_t len,uint8_t 
         RCC->APB1ENR1|=RCC_APB1ENR1_PWREN;(void)RCC->APB1ENR1;
         PWR->CR2=(PWR->CR2&~PWR_CR2_PLS)|(6u<<PWR_CR2_PLS_Pos)|PWR_CR2_PVDE;
         int err=image_verify(staging,size,INACTIVE,APP_VERSION);
+#ifdef R8_SINGLE_PULSE
+        // A distinct signed command carried in the authenticated S transport.
+        // It is never a bootable app, never saved and never accepted by V.
+        if(size==160 && read32(staging+72)==(0x80000000u|APP_VERSION)){
+            extern int CyberGear_SignedPulse(const uint8_t *);
+            if(!err && (op!=0x34 || !power() || !ready() || !fk_ok() ||
+                MotionProgram_GetStatus().state!=MOTION_PROGRAM_IDLE))err=40;
+            if(!err)err=CyberGear_SignedPulse(staging+96);
+            memset(staging,0,160);
+            size=offset=0;
+            extra[0]=(uint8_t)err;*extra_len=1;
+            return MOTION_PROGRAM_OK;
+        }
+#endif
         if(!err&&!vector_ok(staging,size,INACTIVE))err=4;
         if(!err && (!ready()||!fk_ok()||!power()))err=5;
         if(!err && op==0x34){

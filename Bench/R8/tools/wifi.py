@@ -43,7 +43,7 @@ def run(ip,action,path):
     if action in ('install','verify','negative','stage'):
         credentials()[0].public_key().verify(data[:64],data[64:])
         magic,ver,base,size,uid=struct.unpack('<8sIII12s',data[64:96])
-        if magic!=b'LQR8G474' or uid!=UID or size!=len(data)-96:raise ValueError('Incorrect target')
+        if magic!=b'LQR8G474' or uid!=UID or size!=len(data)-96 or size<=64 or ver>=0x80000000:raise ValueError('Incorrect target')
         if action!='stage' and (ver<=st['version'] or base!={'A':0x08040800,'B':0x08008800}[st['slot']]):
             raise ValueError('Stale version or wrong slot')
         if action=='negative':data=bytes([data[0]^1])+data[1:]

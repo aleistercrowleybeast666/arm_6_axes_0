@@ -75,7 +75,7 @@ async def run(action,path=None):
         image=Path(path).read_bytes()
         credentials()[0].public_key().verify(image[:64],image[64:])
         magic,ver,base,size,uid=struct.unpack('<8sIII12s',image[64:96])
-        if magic!=b'LQR8G474' or uid!=UID or size!=len(image)-96:raise ValueError('Wrong target')
+        if magic!=b'LQR8G474' or uid!=UID or size!=len(image)-96 or size<=64 or ver>=0x80000000:raise ValueError('Wrong target')
         if action=='stage':
             await send(c,image,b'T')
             return

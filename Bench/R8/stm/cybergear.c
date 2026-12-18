@@ -1,4 +1,4 @@
-/* CyberGear read-only bench backend. No periodic CAN frames. */
+/* Read-only query plus an opt-in, separately signed single-motor bench test. */
 #include "moteus_bus.h"
 #include "stm32g4xx_hal.h"
 #include <string.h>
@@ -107,6 +107,9 @@ static void sample_io(uint32_t bins[6]){
         if((t>=now?t-now:period+t-now)>=19800)break;
     }
 }
+#ifdef R8_SINGLE_PULSE
+#include "pulse.inc"
+#endif
 // Query emits only type 0 and 17. No set-ID, zeroing or enabling.
 MotionProgramResult CyberGear_Query(uint8_t *extra,size_t *extra_len){
     if(!up || HAL_RCC_GetPCLK1Freq()!=60000000U)return MOTION_PROGRAM_BUS_ERROR;
@@ -145,5 +148,8 @@ MotionProgramResult CyberGear_Query(uint8_t *extra,size_t *extra_len){
     info[19]=bus.Instance->CCCR; info[20]=GPIOA->MODER; info[21]=GPIOA->AFR[1];
     info[22]=GPIOA->IDR; info[23]=bus.Instance->TXBTO;
     memcpy(extra,info,sizeof info);*extra_len=sizeof info;
+#ifdef R8_SINGLE_PULSE
+    append_report(extra,extra_len);
+#endif
     return MOTION_PROGRAM_OK;
 }

@@ -17,7 +17,7 @@ def patch(p,old,new):
     s=p.read_text()
     if s.count(old)!=1: raise RuntimeError(f'Wrong baseline in {p}')
     p.write_text(s.replace(old,new))
-def prepare():
+def prepare(pulse=False):
     SRC.mkdir(parents=True,exist_ok=True)
     run('git','-C',REPO,'archive','--format=tar','--output='+str(B/'g474.tar'),REV,
         'Consumer','Track','RobotMath','RobotMotion','BSP','Drivers/CMSIS/Include','cmake','CMakeLists.txt')
@@ -36,6 +36,7 @@ def prepare():
         c.write('\ntarget_sources(consumer_g474_no_j3 PRIVATE ../../RobotMath/robot_fk.c '+paths(['stm/r8_update.c']+SIGN_SOURCES)+')\n')
         c.write('target_include_directories(consumer_g474_no_j3 PRIVATE '+paths(['stm']+INC)+')\n')
         c.write('target_compile_definitions(consumer_g474_no_j3 PRIVATE APP_VERSION=${APP_VERSION}u APP_BASE=${APP_BASE}u)\n')
+        if pulse:c.write('target_compile_definitions(consumer_g474_no_j3 PRIVATE R8_SINGLE_PULSE=1)\n')
         c.write('target_compile_options(consumer_g474_no_j3 PRIVATE -fno-strict-aliasing)\n')
     for slot,base in SLOTS.items():
         ld=(d/'stm32g474re.ld').read_text().replace('0x08000000, LENGTH = 512K',hex(base)+', LENGTH = 36768')
@@ -71,7 +72,10 @@ def app(slot,version):
         if len(loader)>30720:raise ValueError('boot bounds')
         (B/'first.bin').write_bytes(loader.ljust(0x8800-96,b'\xff')+pkg)
 if __name__=='__main__':
-    prepare()
+    pulse='--pulse' in sys.argv
+    names=[n for n in sys.argv[1:] if n!='--pulse']
+    if pulse and len(names)!=1:raise SystemExit('Supply one slot/version for --pulse')
+    prepare(pulse)
     boot()
-    for name in sys.argv[1:] or ['A1','B2','A3']:
+    for name in names or ['A1','B2','A3']:
         app(name[0],int(name[1:]))
