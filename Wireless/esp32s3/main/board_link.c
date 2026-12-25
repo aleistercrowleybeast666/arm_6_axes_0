@@ -1,10 +1,11 @@
 #include "board_link.h"
 #include "driver/gpio.h"
 #include "driver/uart.h"
+#include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
 #include "freertos/semphr.h"
+#include "freertos/task.h"
 #include "sdkconfig.h"
 
 #define BOARD_UART UART_NUM_1
@@ -13,8 +14,13 @@
 #define BOARD_TASK_STACK 4096
 #define BOARD_INTERVAL_MS 200
 #define BOARD_TIMEOUT_MS 180
+#define BOARD_OTA_ERASE_TIMEOUT_MS 6000
+#define BOARD_OTA_WRITE_TIMEOUT_MS 500
+#define BOARD_OTA_APPLY_TIMEOUT_MS 4000
+#define BOARD_OTA_RETRIES 3U
 #define BOARD_STATUS_FRESH_US 850000
 
+static const char *const board_link_tag = "linqiao_link";
 static portMUX_TYPE board_lock = portMUX_INITIALIZER_UNLOCKED;
 static SemaphoreHandle_t board_uart_mutex;
 static BoardLinkStatus board_status;
@@ -31,8 +37,10 @@ BoardLinkStatus BoardLink_GetStatus(void)
     return status;
 }
 
-static BoardLinkResult BoardLink_Transfer(MotionWireCommand command, uint32_t boot, const uint8_t *payload,
-                                          size_t length, uint8_t *extra, size_t extra_length, BoardLinkStatus *out)
+static BoardLinkResult BoardLink_TransferWithTimeout(MotionWireCommand command, uint32_t boot,
+                                                     const uint8_t *payload, size_t length,
+                                                     uint8_t *extra, size_t extra_length,
+                                                     uint32_t timeout_ms, BoardLinkStatus *out)
 {
     uint8_t frame[MOTION_WIRE_MAX_FRAME];
     if (length) memcpy(frame + MOTION_WIRE_HEADER, payload, length);
@@ -40,9 +48,7 @@ static BoardLinkResult BoardLink_Transfer(MotionWireCommand command, uint32_t bo
     if (command == MOTION_WIRE_START || command == MOTION_WIRE_TEACH_START)
         heartbeat_owner = MotionWire_ReadU32(payload);
     uart_flush_input(BOARD_UART);
-    bool slow = command == MOTION_WIRE_START || command == MOTION_WIRE_TEACH_START ||
-                command == MOTION_WIRE_COMMIT || command == MOTION_WIRE_TEACH_FINISH || command == MOTION_WIRE_STOP;
-    TickType_t wait = pdMS_TO_TICKS(slow ? 2000 : BOARD_TIMEOUT_MS);
+    TickType_t wait = pdMS_TO_TICKS(timeout_ms);
     if (uart_write_bytes(BOARD_UART, frame, tx_size) != (int)tx_size ||
         uart_read_bytes(BOARD_UART, frame, MOTION_WIRE_HEADER, wait) != MOTION_WIRE_HEADER)
         return BOARD_LINK_ERROR;
@@ -73,6 +79,15 @@ static BoardLinkResult BoardLink_Transfer(MotionWireCommand command, uint32_t bo
     return BOARD_LINK_OK;
 }
 
+static BoardLinkResult BoardLink_Transfer(MotionWireCommand command, uint32_t boot, const uint8_t *payload,
+                                          size_t length, uint8_t *extra, size_t extra_length, BoardLinkStatus *out)
+{
+    bool slow = command == MOTION_WIRE_START || command == MOTION_WIRE_TEACH_START ||
+                command == MOTION_WIRE_COMMIT || command == MOTION_WIRE_TEACH_FINISH || command == MOTION_WIRE_STOP;
+    return BoardLink_TransferWithTimeout(command, boot, payload, length, extra, extra_length,
+                                         slow ? 2000U : BOARD_TIMEOUT_MS, out);
+}
+
 BoardLinkResult BoardLink_Exchange(MotionWireCommand command, uint32_t boot, const uint8_t *payload,
                                    size_t length, uint8_t *extra, size_t extra_length, BoardLinkStatus *out)
 {
@@ -82,6 +97,85 @@ BoardLinkResult BoardLink_Exchange(MotionWireCommand command, uint32_t boot, con
         return BOARD_LINK_ERROR;
     if (!xSemaphoreTake(board_uart_mutex, pdMS_TO_TICKS(BOARD_TIMEOUT_MS * 3))) return BOARD_LINK_ERROR;
     BoardLinkResult result = BoardLink_Transfer(command, boot, payload, length, extra, extra_length, out);
+    xSemaphoreGive(board_uart_mutex);
+    return result;
+}
+
+BoardLinkResult BoardLink_FlashStm32(const esp_partition_t *partition, uint32_t image_bytes,
+                                     uint32_t expected_crc)
+{
+    if (!board_uart_mutex || !partition || image_bytes == 0 || image_bytes > partition->size) {
+        return BOARD_LINK_ERROR;
+    }
+    if (!xSemaphoreTake(board_uart_mutex, pdMS_TO_TICKS(3000))) {
+        return BOARD_LINK_ERROR;
+    }
+
+    BoardLinkStatus stm = {0};
+    uint8_t zero[4] = {0};
+    BoardLinkResult result = BoardLink_TransferWithTimeout(
+        MOTION_WIRE_STATUS, 0, zero, sizeof(zero), NULL, 0, BOARD_TIMEOUT_MS, &stm);
+    if (result != BOARD_LINK_OK) {
+        xSemaphoreGive(board_uart_mutex);
+        return BOARD_LINK_ERROR;
+    }
+    if (!(stm.flags & MOTION_WIRE_OTA_STM) ||
+        stm.state == MOTION_PROGRAM_PLAYING || stm.state == MOTION_PROGRAM_TEACHING) {
+        xSemaphoreGive(board_uart_mutex);
+        return BOARD_LINK_REJECTED;
+    }
+
+    uint32_t boot = stm.boot;
+    uint8_t meta[8];
+    MotionWire_WriteU32(meta, image_bytes);
+    MotionWire_WriteU32(meta + 4, expected_crc);
+    ESP_LOGI(board_link_tag, "Starting STM32 OTA: %lu bytes crc=0x%08lx",
+             (unsigned long)image_bytes, (unsigned long)expected_crc);
+
+    result = BoardLink_TransferWithTimeout(
+        MOTION_WIRE_OTA_BEGIN, boot, meta, sizeof(meta), NULL, 0, BOARD_OTA_ERASE_TIMEOUT_MS, &stm);
+    if (result != BOARD_LINK_OK) {
+        xSemaphoreGive(board_uart_mutex);
+        return result;
+    }
+
+    uint8_t payload[4 + MOTION_WIRE_CHUNK];
+    for (uint32_t offset = 0; offset < image_bytes;) {
+        uint32_t count = image_bytes - offset;
+        if (count > MOTION_WIRE_CHUNK) count = MOTION_WIRE_CHUNK;
+        MotionWire_WriteU32(payload, offset);
+        if (esp_partition_read(partition, offset, payload + 4, count) != ESP_OK) {
+            result = BOARD_LINK_ERROR;
+            break;
+        }
+        result = BOARD_LINK_ERROR;
+        for (unsigned attempt = 0; attempt < BOARD_OTA_RETRIES; ++attempt) {
+            result = BoardLink_TransferWithTimeout(MOTION_WIRE_OTA_WRITE, boot, payload, 4 + count,
+                                                   NULL, 0, BOARD_OTA_WRITE_TIMEOUT_MS, &stm);
+            if (result == BOARD_LINK_OK || result == BOARD_LINK_REJECTED) {
+                break;
+            }
+        }
+        if (result != BOARD_LINK_OK) {
+            break;
+        }
+        offset += count;
+    }
+
+    if (result == BOARD_LINK_OK) {
+        result = BoardLink_TransferWithTimeout(MOTION_WIRE_OTA_APPLY, boot, meta, sizeof(meta),
+                                               NULL, 0, BOARD_OTA_APPLY_TIMEOUT_MS, &stm);
+    }
+
+    if (result == BOARD_LINK_OK) {
+        heartbeat_owner = 0;
+        portENTER_CRITICAL(&board_lock);
+        last_reply_us = 0;
+        memset(&board_status, 0, sizeof(board_status));
+        portEXIT_CRITICAL(&board_lock);
+        ESP_LOGI(board_link_tag, "STM32 OTA applied; STM32 rebooting");
+    }
+
     xSemaphoreGive(board_uart_mutex);
     return result;
 }

@@ -1,51 +1,49 @@
-# 手机直连版的使用和首次装机
+# 手机直连版的使用和首次装机（Arm-R9F）
 
-新版控制器由 STM32G474RET6 和带 8 MiB Flash 的 ESP32-S3 组成。G474 负责六个 CAN FD 关节，ESP 保存动作并给手机提供加密热点和 HTTPS 接口。安装包和固件在 [release/consumer](../release/consumer/)。原 F407 的 EIDE、DWIN 和 CyberGear 工程仍对应旧板。
+新版 **Arm-R9F** 控制器由 STM32G474RET6 和 ESP32-S3-MINI-1-N8（8 MiB Flash）组成。G474 通过 FDCAN1 控制 J1/J4/J5/J6（moteus，ID 1/4/5/6），通过 USART3 4 Mbit/s RS-485 控制 J2/J3（宇树 **GO-M8010-6**，ID 2/3，减速比 6.33:1）。ESP32-S3 上电即提供直连 Wi-Fi 热点、BLE 广播/配网以及密码保护（默认 **`its_lqa6`**）的双芯片无线烧录。
 
-## 在手机上画动作
+## 首次有线烧录
 
-1. 安装 `LinqiaoArmControl-android.apk`。首次使用按机身配对键，在 App 的设备页扫描该机二维码，或粘贴工装生成的 `pairing.json`。同意 Android 加入 `LQ-<设备编号>` 热点的请求。之后可在无路由器、无互联网时连接。
-2. 进入 Studio，选与设备匹配的模型，在工作平面绘制末端路径并预览。首次装机提供本仓 CAD 版模型。设备以模型指纹核对 Studio 导出的关节轨迹。
-3. 在 Studio 将动作送至设备页，确认动作名并下载。手机显示保存成功后，动作已经写入机械臂上的 Flash。设备动作库可保存四个动作，存满后可删除指定动作。
-4. 将机械臂摆到动作首点，各轴允许偏差 1°。在设备动作库选中动作，点启动并确认。运行时由 G474 本地插值，手机可以查询或停止。重新连接只恢复状态查询。复位后须重新启动动作。
-
-## 拖动末端录制
-
-先让机构的配重或独立支撑承住重力轴，并使实体运动许可和示教支撑反馈有效。在动作页开始示教后，手扶末端拖动机械臂。G474 以 40 ms 节拍记录六个关节实际角度。点结束并保存后，机械臂进入保持，ESP 把动作写入同一动作库。取消会舍弃本次录制。
-
-每次最多 2048 个采样点，40 ms 节拍对应首末点间最长 81.88 秒。达到上限后控制器结束采集并请求保持，仍需在手机上保存。录制时动作过快可以保存原始样本，回放前会重新检查位置、速度和加速度。重放从录制首姿开始。
-
-## 首次装机
-
-- G474 用 SWD 从 `0x08000000` 写入 `consumer_g474.bin`。8 MHz HSE；FDCAN1 的 PA12/PA11 分别接 CAN FD 收发器的 TXD/RXD。新板没有 HX711 接口或外置 ADC 启动依赖。将来增加 CAN FD 传感器需为其分配独立标识与帧格式。[G474 板级说明](../hardware/docs/CONSUMER_G474.md)
-- ESP32-S3 的 GPIO17（TX）、GPIO18（RX）分别接 G474 的 PA3（RX）、PA2（TX），3.3 V 电平并共地。ESP GPIO4 连接低有效实体配对键。G474 的 PB0、PB1 分别接运动许可、支撑许可反馈。
-- 在 ESP-IDF v5.4.3 环境下按下列步骤创建每台设备的身份文件。输出目录须为新目录。脚本会生成独立 Wi-Fi 口令、TLS 证书和私钥、令牌、配对信息与 24 KiB 身份分区。将 `pairing.json` 或 `pairing.png` 交给设备使用者，工装目录内含私钥，按设备隔离保管。需要直接生成二维码图片时先安装 `qrcode[pil]`。
+1. **STM32G474**（通过 J4 SWD，控制板由 J1 24 V 独立供电）：将 `build/consumer-g474/consumer_g474.bin` 写入 `0x08000000`。
+2. **ESP32-S3**（通过 J5 UART0：按住 `BOOT/SW4`，点按 `EN/SW5`，松开 `BOOT/SW4`）：无需烧录 `identity.bin`，直接写入固件即可启动：
 
 ```powershell
-python Wireless/esp32s3/provision.py Arm001 D:/private/Arm001
+python -m esptool --chip esp32s3 --port COM7 write_flash --flash_mode dio --flash_size 8MB --flash_freq 80m ^
+  0x0 build/wireless-g4/bootloader/bootloader.bin ^
+  0x8000 build/wireless-g4/partition_table/partition-table.bin ^
+  0x15000 build/wireless-g4/ota_data_initial.bin ^
+  0x20000 build/wireless-g4/linqiao_wireless.bin
 ```
 
-首次装机从发布目录运行以下命令，将 `COM7` 改为 ESP 下载口。以下分区偏移与 8 MiB 版本对应；已有设备的身份分区与已存动作应保留。
+完成后单按 `EN/SW5` 正常启动。
+
+## 后续无线烧录（只需密码 `its_lqa6`）
+
+1. 手机或电脑连接热点 `LQ-R9F-XXXXXX`，密码 **`its_lqa6`**（也可通过 BLE 扫描 `LQ-R9F-XXXXXX` 读取已联网后的路由器 IP）。
+2. 浏览器打开 **`http://192.168.4.1/`**（或路由器分配的局域网 IP），输入密码 **`its_lqa6`**，选择目标芯片（STM32G474 或 ESP32-S3）和 `.bin` 文件，点击“开始无线烧录”。
+3. 或使用命令行一键烧录：
 
 ```powershell
-cd release/consumer
-python -m esptool --chip esp32s3 --port COM7 write_flash --flash_mode dio --flash_size 8MB --flash_freq 80m 0x0 esp-bootloader.bin 0x8000 esp-partitions.bin 0xf000 D:/private/Arm001/identity.bin 0x15000 esp-otadata.bin 0x20000 esp-wireless.bin
+python Wireless/esp32s3/wireless_flash.py flash stm32 build/consumer-g474/consumer_g474.bin --password its_lqa6
+python Wireless/esp32s3/wireless_flash.py flash esp32 build/wireless-g4/linqiao_wireless.bin --password its_lqa6
 ```
 
 ## 构建与验证
 
 ```powershell
+# 构建 STM32G474 Arm-R9F 固件（含只读诊断目标）
 cmake --preset consumer-g474
-cmake --build --preset consumer-g474
+cmake --build --preset consumer-g474 --target consumer_g474 consumer_g474_no_j3
+
+# 运行全部主机单元测试（含 GO-M8010-6 协议、混合六轴总线与 STM32 OTA 链路测试）
 cmake --preset host
 cmake --build --preset host
 ctest --preset host --output-on-failure
+
+# 构建 ESP32-S3 无线固件
+powershell -ExecutionPolicy Bypass -File build/build-esp.ps1
 ```
 
-ESP 工程位于 `Wireless/esp32s3`，在 ESP-IDF v5.4.3 环境下运行 `idf.py set-target esp32s3` 和 `idf.py build`。Android 源码沿用本机原消费版工程 `D:/python_software/ArmControlConsumer`，构建入口为其中的 `tools/build-android.ps1`。本次 APK 使用本机开发签名，支持 Android 10 及以上。[手机端完整构建源码](../release/consumer/android-source.zip) · [发布文件 SHA-256](../release/consumer/SHA256SUMS.txt)
+上机前请确认：J2/J3 宇树 GO-M8010-6 的 RS-485 电机 ID 已设为 `2` 和 `3`，总线端点按需拨通 `SW3` 120 Ω 终端电阻，电机与主控在电源配电点共地；整机实体急停与重力轴机械支撑由独立硬件保证。
 
-软件验证通过 53 项固件主机测试和 8 项消费端测试。触控界面绘制的一条 7.72 秒轨迹生成了 194 帧 A6TR，将同一文件分块装入实际 G474 运动代码，用模拟关节反馈运行至结束，末帧六轴位置吻合。无线与 STM32 固件已分别用 ESP-IDF 和 Arm GCC 交叉编译，APK 已验证 v3 签名和对齐。
-
-板级驱动目前适配 mjbots moteus 协议，节点 1–6 对应 J1–J6。装机时需核对驱动器型号、输出轴编码器方向与零位、减速比、失联保持策略、实体急停和掉电支撑。所附 Studio 模型为仓库的 CAD 几何及软限位。本次验证覆盖软件和生成物；现场机械标定、手感、实际停止距离、整机承载能力与射频表现需随样机验收。
-
-[手机接口与持久化](CONSUMER_WIRELESS_V1.md) · [板内通信](CONSUMER_BOARD_LINK.md)
+[Arm-R9F 硬件接口与电机参数](../hardware/docs/CONSUMER_G474.md) · [无线接口与烧录说明](CONSUMER_WIRELESS_V1.md) · [板内链路 v2](CONSUMER_BOARD_LINK.md)

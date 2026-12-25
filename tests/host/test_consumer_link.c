@@ -8,7 +8,10 @@ static uint8_t serial_rx[MOTION_WIRE_MAX_FRAME], reply[MOTION_WIRE_MAX_FRAME];
 static size_t rx_length, rx_position, reply_length;
 static uint32_t clock_ms, request_id, service_calls;
 static const uint32_t boot = 0x35447543U;
-static bool execute_permit, teach_permit;
+static bool execute_permit, teach_permit, ota_enabled;
+static uint8_t ota_buf[2048];
+static uint32_t ota_total, ota_crc, ota_written;
+static unsigned ota_applied;
 static TrackSample actual;
 static unsigned writes, holds, teach_entries;
 
@@ -16,6 +19,40 @@ uint32_t ConsumerBoard_GetBootId(void) { return boot; }
 uint32_t ConsumerBoard_GetTickMs(void) { return clock_ms; }
 bool ConsumerBoard_CanExecute(void) { return execute_permit; }
 bool ConsumerBoard_CanTeach(void) { return execute_permit && teach_permit; }
+bool ConsumerBoard_CanOta(void) { return ota_enabled; }
+
+MotionProgramResult ConsumerBoard_OtaBegin(uint32_t image_bytes, uint32_t expected_crc)
+{
+    if (image_bytes < 64U || image_bytes > sizeof(ota_buf))
+        return MOTION_PROGRAM_BAD_FORMAT;
+    ota_total = image_bytes;
+    ota_crc = expected_crc;
+    ota_written = 0U;
+    return MOTION_PROGRAM_OK;
+}
+
+MotionProgramResult ConsumerBoard_OtaWrite(uint32_t offset, const uint8_t *data, uint32_t length)
+{
+    if (!ota_total || offset > ota_written || length > ota_total - offset)
+        return MOTION_PROGRAM_BAD_FORMAT;
+    if (offset < ota_written)
+        return memcmp(ota_buf + offset, data, length) == 0 ? MOTION_PROGRAM_OK : MOTION_PROGRAM_BAD_FORMAT;
+    memcpy(ota_buf + offset, data, length);
+    ota_written += length;
+    return MOTION_PROGRAM_OK;
+}
+
+MotionProgramResult ConsumerBoard_OtaValidate(uint32_t image_bytes, uint32_t expected_crc)
+{
+    if (!ota_total || ota_written != ota_total || image_bytes != ota_total || expected_crc != ota_crc)
+        return MOTION_PROGRAM_NOT_READY;
+    return TrackCrc_Compute(ota_buf, ota_total) == expected_crc ? MOTION_PROGRAM_OK : MOTION_PROGRAM_BAD_CRC;
+}
+
+void ConsumerBoard_OtaApplyAndReboot(void)
+{
+    ++ota_applied;
+}
 
 bool ConsumerBoard_ReadByte(uint8_t *byte)
 {
@@ -224,6 +261,36 @@ int main(int argc, char **argv)
     TestWire_Advance(80);
     data = Test_Word(MOTION_WIRE_TEACH_FINISH, boot, 8, MOTION_PROGRAM_OK);
     assert(data[1] == MOTION_PROGRAM_RECORDED && MotionWire_ReadU32(data + 4) == 3);
-    puts("G474 UART framing / permissions / upload / playback / teach readback / lease / replay passed");
+
+    /* Verify STM32 wireless IAP OTA wire commands and busy/CRC gates. */
+    ota_enabled = true;
+    uint8_t fw[600];
+    for (size_t i = 0; i < sizeof(fw); ++i)
+        fw[i] = (uint8_t)(i * 37U + 11U);
+    uint32_t fw_crc = TrackCrc_Compute(fw, sizeof(fw));
+    uint8_t meta[8];
+    MotionWire_WriteU32(meta, sizeof(fw));
+    MotionWire_WriteU32(meta + 4, fw_crc);
+    data = Test_Exchange(MOTION_WIRE_OTA_BEGIN, boot, meta, sizeof(meta), MOTION_PROGRAM_OK);
+    assert((data[2] & MOTION_WIRE_OTA_STM) != 0U);
+    for (uint32_t off = 0; off < sizeof(fw); off += MOTION_WIRE_CHUNK)
+    {
+        uint32_t n = sizeof(fw) - off > MOTION_WIRE_CHUNK ? MOTION_WIRE_CHUNK : (uint32_t)(sizeof(fw) - off);
+        uint8_t chunk[4 + MOTION_WIRE_CHUNK];
+        MotionWire_WriteU32(chunk, off);
+        memcpy(chunk + 4, fw + off, n);
+        Test_Exchange(MOTION_WIRE_OTA_WRITE, boot, chunk, 4 + n, MOTION_PROGRAM_OK);
+        /* Idempotent duplicate chunk retry must succeed. */
+        Test_Exchange(MOTION_WIRE_OTA_WRITE, boot, chunk, 4 + n, MOTION_PROGRAM_OK);
+    }
+    uint8_t bad_meta[8];
+    MotionWire_WriteU32(bad_meta, sizeof(fw));
+    MotionWire_WriteU32(bad_meta + 4, fw_crc ^ 1U);
+    Test_Exchange(MOTION_WIRE_OTA_APPLY, boot, bad_meta, sizeof(bad_meta), MOTION_PROGRAM_NOT_READY);
+    assert(ota_applied == 0U);
+    Test_Exchange(MOTION_WIRE_OTA_APPLY, boot, meta, sizeof(meta), MOTION_PROGRAM_OK);
+    assert(ota_applied == 1U);
+
+    puts("G474 UART framing / permissions / upload / playback / teach readback / lease / replay / OTA passed");
     return 0;
 }

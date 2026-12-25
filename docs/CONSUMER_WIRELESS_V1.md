@@ -1,58 +1,53 @@
-# 消费版无线接口 v1
+# 消费版无线接口与简化无线烧录（Arm-R9F）
 
-消费端先在机身执行一次实体配对，再扫描包装上的配对码。应用发现和记住设备，自动尝试恢复连接。消费者在设备端保存动作，随后单独确认启动。后台重连只查询设备和已有操作状态。
+新版无线固件大幅简化了蓝牙、Wi-Fi 与无线烧录流程：无需强制工装生成 `identity.bin`、证书指纹、二维码配对或外部 OTA 互锁线，烧录完固件上电即可使用默认密码 **`its_lqa6`** 连接并完成 ESP32-S3 与 STM32G474 双芯片无线烧录。
 
 ## BLE 与 Wi-Fi
 
-| 阶段 | 过程 |
-| --- | --- |
-| 首次认领 | ESP32-S3 在实体配对窗口广播 `LQ-<deviceId>`，并提供同名的每机 WPA2 热点。蓝牙广播只包含公开设备名。Android 用设备名辅助发现，系统可要求批准加入网络。 |
-| 局域网 | 工装可配置设备的 STA 凭据。客户端使用配对码中的 HTTPS 地址连接，设备端证书指纹在直连和局域网保持一致。 |
-| 会话恢复 | 已认领且未配 LAN 的设备上电后恢复直连热点。客户端按记录访问 HTTPS，核对设备 ID 和 v1 协议。Windows 可重用系统 Wi-Fi 配置，Android 可在前台发现已批准的热点后请求系统恢复连接。断线后按操作 ID 查询，不自动重发起动、点动或更新请求。 |
-| 休眠 | 深睡、BLE 鉴权唤醒及整机待机功耗仍需板级实现和测量。 |
+- **直连热点（开机常开）**：上电即开启 WPA2 热点 `LQ-<deviceId>`（无工装身份时自动由 MAC 生成 `LQ-R9F-XXXXXX`），默认 Wi-Fi 密码与无线烧录密码均为 **`its_lqa6`**，设备固定地址 **`http://192.168.4.1/`**。
+- **路由器 Wi-Fi（AP+STA 并存）**：可通过网页、`POST /wifi` 或 BLE GATT 配置路由器 SSID 与密码；联网后同时保留直连热点 `192.168.4.1`，不会因配错路由器锁死。
+- **蓝牙 BLE（常驻广播 + GATT）**：开机即以 `LQ-<deviceId>` 广播并允许连接。自定义服务 `0000a600-6c71-4172-6d36-723966000001` 提供：
+  - `...0002`（只读）：JSON 状态（`id`、AP `ssid`、`ap` IP、路由器 `ip`、`stm` 在线标志）。
+  - `...0003`（写入）：JSON `{"password":"its_lqa6","ssid":"...","pass":"..."}` 配网。
+- **实体按键 `PAIR`（SW2 / GPIO4）**：短按刷新广播与配对窗；**长按 ≥ 3 秒**清除已保存的路由器 Wi-Fi 并恢复默认密码 `its_lqa6`。
 
-配对码为 JSON 对象，包含 `v:1`、`deviceId`、`ssid`、`passphrase`、`baseUrl`、`tlsSha256`、`token`。直连通常使用 `https://192.168.4.1`。原型使用工装写入的每机证书、32 字节随机令牌及独立 Wi-Fi 口令。配对码中的指纹是服务器叶证书 DER 的 SHA-256，每次请求先校验证书再发送令牌。设备按 `Authorization: Bearer <token>` 鉴权。客户端使用系统密钥存储。凭据轮换和多客户端所有权交接是量产验收项。
+## 简化无线烧录与配置接口（HTTP 端口 80）
 
-## HTTPS 接口
+所有烧录与配网请求只需提供密码（默认 `its_lqa6`），支持以下任意一种传递方式：
+- HTTP 请求头 `X-OTA-Password: its_lqa6`
+- HTTP 请求头 `Authorization: Bearer its_lqa6`
+- URL 查询参数 `?password=its_lqa6`
 
-JSON 请求和响应使用 UTF-8。拒绝时返回 HTTP 状态码和 `{"error":{"code":"…"}}`。可用能力以设备的实际报告为准。
+| 方法与路径 | 鉴权 | 说明 |
+| --- | --- | --- |
+| `GET /`、`GET /ota` | 无 | 内置中文/英文无线烧录与 Wi-Fi 配置网页（手机或电脑浏览器直接打开）。 |
+| `GET /status` | 无 | 查询设备状态、热点/局域网 IP、STM32 在线与 OTA 能力。 |
+| `POST /ota/stm32` | 密码 | 直接上传原始 `consumer_g474.bin`；校验向量表与 CRC32 后经 USART2 写入 G474 并自动复位生效。 |
+| `POST /ota/esp32` | 密码 | 直接上传原始 `linqiao_wireless.bin`；写入 ESP32-S3 备用 A/B 槽，校验通过后切换启动槽并自动重启（启动异常由 bootloader 自动回滚）。 |
+| `POST /wifi` | 密码 | JSON `{"password":"its_lqa6","ssid":"...","pass":"..."}` 配置或清空路由器 Wi-Fi。 |
 
-| 方法与路径 | 请求与响应 |
-| --- | --- |
-| `GET /v1/device` | `protocol`、`deviceId`、`kind`、`modelId`、`ready`、`developerAllowed` 和 `capabilities`。能力键为 `upload`、`execute`、`developer`、`otaEsp`、`otaStmStage`、`otaStm`。已确认的 Studio 模型可额外报告 `editorModelSha256` 和 `periodUs`，用于按匹配的模型和节拍准备 A6TR。 |
-| `GET /v1/actions` | 已提交动作列表 `actions`，包含 `id`、`name`、`bytes`、`sha256`。列表中的动作仍需执行时的设备侧检查。 |
-| `POST /v1/uploads` | `kind` 为 `action`、`esp32` 或 `stm32`，另传 `id,name,bytes,sha256,modelId`。返回 `uploadId,nextOffset`。 |
-| `PUT /v1/uploads/{id}` | 发送 `offset,data`，其中 `data` 是最多 1024 字节的标准 Base64。返回已接收的 `nextOffset`。 |
-| `GET /v1/uploads/{id}` | 查询 `nextOffset`，用于同次上电期间的重连续传。 |
-| `POST /v1/uploads/{id}/commit` | 全件长度与摘要验证后返回 `id,state`。动作是 `stored`，通过对应检查的固件是 `staged`。 |
-| `POST /v1/operations` | 单独提交 `operationId,actionId` 请求启动。重用同一 ID 必须引用同一动作。 |
-| `GET /v1/operations/{id}` | 查询进度与 `stopConfirmed`。状态为 accepted、running、stopping、completed、stopped 或 fault。 |
-| `POST /v1/operations/{id}/stop` | 请求停止指定操作，查询设备确认结果。 |
-| `POST /v1/developer/lease` | 指定 `motorId`，通过设备侧实体许可与隔离检查后发放 `leaseId,expiresInMs`。 |
-| `POST /v1/developer/pid`、`/jog`、`/stop` | 使用独占租约。PID 参数是 `position` 和 `velocity` 两组 `kp,ki,kd`。点动要求带符号的 `speedDegS` 和 `durationMs`。设备限幅和超时独立执行。 |
-| `POST /v1/updates` | 对已暂存的镜像提交 `kind,id,confirm:true`。确认激活与镜像上传分开。 |
+### 一行命令无线烧录示例
 
-动作采用 A6TR v1。核对完整文件 SHA-256、头和负载 CRC、模型 ID、时标及长度；经 STM32 校验实机标定、限位、首点邻域和电机状态后才能启动。G474 版从设备动作库分块装入整个文件，对文件和运动限值再次校验后独立回放。回放和示教均要求六轴反馈及实体许可。
+```powershell
+# 查看状态
+python Wireless/esp32s3/wireless_flash.py status --host 192.168.4.1
 
-## G474 动作和示教扩展
+# 无线烧录 STM32G474
+python Wireless/esp32s3/wireless_flash.py flash stm32 build/consumer-g474/consumer_g474.bin --password its_lqa6
 
-`GET /v1/device` 增加 `motionTicket`、`maxSamples=2048`、`periodUs=40000`、`capabilities.teach` 和 `capabilities.deleteAction`。工装写入匹配的模型 ID 和 Studio 模型指纹后上报 `editorModelSha256`。上传成功表示动作已经持久化。执行时核对当前六轴位置与实际可用能力。
+# 无线烧录 ESP32-S3
+python Wireless/esp32s3/wireless_flash.py flash esp32 build/wireless-g4/linqiao_wireless.bin --password its_lqa6
+```
 
-| 路径 | 用法 |
-| --- | --- |
-| `POST /v1/operations` | 在 `operationId,actionId` 外附最新 `ticket`。首次请求消耗票据，重复的当前操作 ID 可查询既有结果；重连时 GET 操作状态。 |
-| `GET /v1/teach` | 返回 `id,state,samples`。recording 为正在采样，recorded 为已冻结、等待保存。 |
-| `POST /v1/teach/start` | `{id,name,ticket}`。每次生成新 ID，name 使用 .bin 结尾且不超过 96 UTF-8 字节。 |
-| `POST /v1/teach/save` | `{id}`。先让 G474 确认保持，再回读编码器采样、计算摘要并原子提交动作库。保存失败的冻结文件可重试。 |
-| `POST /v1/teach/cancel` | `{id}`。结束当前录制并舍弃。 |
-| `POST /v1/actions/{id}/delete` | 删除已选动作，设备先原子更新目录，释放的槽在后续写入时使用。 |
+也可直接用 `curl`：
 
-设备记住最近一次运动操作的种类、ID、G474 上电标识和所有者。ESP 复位时票据失效。新操作覆盖旧操作的查询记录，已保存的动作继续留在动作库中。各种停止请求的结果来自 G474 的驱动反馈。执行中手机断开 Wi-Fi 可以恢复查询；板间链路失联由 G474 独立执行停止。
+```powershell
+curl.exe -X POST -H "X-OTA-Password: its_lqa6" --data-binary "@build/consumer-g474/consumer_g474.bin" http://192.168.4.1/ota/stm32
+curl.exe -X POST -H "X-OTA-Password: its_lqa6" --data-binary "@build/wireless-g4/linqiao_wireless.bin" http://192.168.4.1/ota/esp32
+```
 
-## 板载升级
+## 兼容 `/v1/*` 控制与动作库接口
 
-- **ESP32-S3**。经认证的本地 HTTPS 上传，使用 ESP-IDF 的签名校验与 A/B 槽。只有板级独立动力互锁反馈有效才可请求切换。新槽启动开展自检，失败由 bootloader 回滚。量产前须验证公钥配置、独立互锁跨重启保持、供电跌落、签名错误、版本降级策略和回滚事件上报。
-- **STM32**。ESP 可保存待更新的镜像。STM32 应在可信 bootloader 内再次验证签名、目标和版本，保护恢复路径，并在确认运动安全后接管。G474 的首次安装与恢复使用 SWD；STM32 暂存镜像的远程安装端点返回 409。
-- 独立实体急停和重力轴保持属于硬件安全链。Wi-Fi、BLE、CAN 反馈以及应用中的停止按钮各自提供状态或命令通道。
+保留原有 `/v1/device`、`/v1/actions`、`/v1/uploads`、`/v1/operations`、`/v1/teach/*`、`/v1/updates` 接口，全部在 HTTP 80 可直接访问（`Authorization: Bearer its_lqa6` 或工装 64 位 token 均可鉴权）；如刷入了可选的工装 `identity.bin` 证书，端口 443 HTTPS 亦同时启用。`GET /v1/device` 现在同时上报 `otaEsp: true` 与 `otaStm: true`（STM32 在线时），`POST /v1/updates` 支持激活已暂存的 `esp32` 与 `stm32` 镜像。
 
-[板内帧与状态机](CONSUMER_BOARD_LINK.md) · [ESP32-S3 开发说明](../Wireless/esp32s3/README.md) · [ESP-IDF OTA](https://docs.espressif.com/projects/esp-idf/en/release-v5.5/esp32s3/api-reference/system/ota.html)
+[板内帧与状态机](CONSUMER_BOARD_LINK.md) · [ESP32-S3 开发说明](../Wireless/esp32s3/README.md) · [Arm-R9F 硬件接口](../hardware/docs/CONSUMER_G474.md)

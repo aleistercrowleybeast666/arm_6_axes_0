@@ -8,6 +8,6 @@ typedef enum {
     API_START_ERROR
 } ApiResult;
 
-ApiResult Api_Init(const DeviceConfig *config);
+ApiResult Api_Init(DeviceConfig *config);
 
 #endif

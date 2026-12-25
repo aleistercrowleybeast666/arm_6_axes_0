@@ -90,6 +90,7 @@ enum
 #define HAL_FDCAN_ConfigTxDelayCompensation(...) HAL_OK
 #define HAL_FDCAN_EnableTxDelayCompensation(bus) HAL_OK
 #define HAL_FDCAN_Start(bus) HAL_OK
+#define HAL_FDCAN_Stop(bus) HAL_OK
 #define HAL_FDCAN_AbortTxRequest(bus, buffers) HAL_OK
 #define HAL_FDCAN_GetTxFifoFreeLevel(bus) 1U
 uint32_t HAL_GetTick(void);

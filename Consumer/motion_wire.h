@@ -14,6 +14,7 @@
 #define MOTION_WIRE_RESPONSE 0x80U
 #define MOTION_WIRE_EXECUTE 1U
 #define MOTION_WIRE_TEACH 2U
+#define MOTION_WIRE_OTA_STM 4U
 
 typedef enum {
     MOTION_WIRE_STATUS = 1,
@@ -24,7 +25,10 @@ typedef enum {
     MOTION_WIRE_STOP,
     MOTION_WIRE_TEACH_START,
     MOTION_WIRE_TEACH_FINISH,
-    MOTION_WIRE_READ
+    MOTION_WIRE_READ,
+    MOTION_WIRE_OTA_BEGIN,
+    MOTION_WIRE_OTA_WRITE,
+    MOTION_WIRE_OTA_APPLY
 } MotionWireCommand;
 
 static inline uint32_t MotionWire_ReadU32(const uint8_t *data)

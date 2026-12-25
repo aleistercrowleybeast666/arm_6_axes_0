@@ -1,7 +1,10 @@
 ENTRY(Reset_Handler)
 MEMORY
 {
-    FLASH (rx) : ORIGIN = 0x08000000, LENGTH = 512K
+    /* Bootloader resides in 0x08000000..0x08007FFF (32 KiB).
+     * Application runs in 0x08008000..0x0803FFFF (224 KiB, Bank 1).
+     * Bank 2 (0x08040000..0x0807FFFF) holds OTA staging & metadata. */
+    FLASH (rx) : ORIGIN = 0x08008000, LENGTH = 224K
     RAM (rwx)  : ORIGIN = 0x20000000, LENGTH = 96K
 }
 _estack = ORIGIN(RAM) + LENGTH(RAM);

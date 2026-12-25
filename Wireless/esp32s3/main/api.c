@@ -9,29 +9,86 @@
 #include "board_link.h"
 #include "cJSON.h"
 #include "esp_app_desc.h"
+#include "esp_http_server.h"
 #include "esp_https_server.h"
 #include "esp_log.h"
+#include "esp_ota_ops.h"
+#include "esp_partition.h"
 #include "esp_system.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "mbedtls/base64.h"
-#include "mbedtls/constant_time.h"
 #include "network.h"
-#include "transfer.h"
+#include "pin_diag.h"
 #include "track_format.h"
+#include "transfer.h"
 
-#define API_URI_MAX 100
+#define API_URI_MAX 128
 #define API_JSON_MAX 1536
+#define API_HTTP_STACK_SIZE 8192
 #define API_TLS_STACK_SIZE 12288
-#define API_SOCKET_TIMEOUT_SECONDS 4
+#define API_SOCKET_TIMEOUT_SECONDS 10
 #define API_READ_DEADLINE_US (8LL * 1000 * 1000)
-#define API_RESTART_DELAY_MS 500
+#define API_OTA_STREAM_DEADLINE_US (120LL * 1000 * 1000)
+#define API_OTA_STREAM_BUF 2048U
+#define API_RESTART_DELAY_MS 500U
 #define API_STATUS_CONFLICT "409 Conflict"
 #define API_UPLOAD_PREFIX "/v1/uploads/"
 #define API_UPLOAD_COMMIT "/commit"
 
-static const DeviceConfig *api_config;
+static const char *const api_tag = "linqiao_api";
+static DeviceConfig *api_config;
+
+static const char api_ota_html[] =
+    "<!DOCTYPE html><html lang='zh-CN'><head><meta charset='utf-8'>"
+    "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+    "<title>Arm-R9F 无线烧录与配置</title><style>"
+    "body{font-family:system-ui,sans-serif;max-width:560px;margin:20px auto;padding:0 14px;background:#0f172a;color:#e2e8f0}"
+    "h1{font-size:20px;margin:0 0 12px}.card{background:#1e293b;border-radius:10px;padding:16px;margin-bottom:14px}"
+    "label{display:block;font-size:13px;color:#94a3b8;margin:8px 0 4px}"
+    "input,select,button{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#f8fafc;font-size:14px}"
+    "button{background:#0284c7;border:none;font-weight:600;margin-top:12px;cursor:pointer}button:disabled{opacity:.5}"
+    "pre{background:#020617;padding:10px;border-radius:8px;overflow:auto;font-size:12px;margin:8px 0 0}"
+    ".bar{height:8px;background:#334155;border-radius:4px;overflow:hidden;margin-top:10px}"
+    ".fill{height:100%;width:0;background:#38bdf8;transition:width .15s}"
+    "</style></head><body><h1>Arm-R9F 无线烧录 / Wi-Fi 配置</h1>"
+    "<div class='card'><strong>设备状态</strong><pre id='st'>读取中...</pre>"
+    "<button onclick='refresh()'>刷新状态</button></div>"
+    "<div class='card'><strong>无线烧录 (OTA)</strong>"
+    "<label>烧录密码</label><input id='pw' type='password' placeholder='默认密码'>"
+    "<label>目标芯片</label><select id='tgt'>"
+    "<option value='stm32'>STM32G474 主控固件 (consumer_g474.bin)</option>"
+    "<option value='esp32'>ESP32-S3 无线固件 (linqiao_wireless.bin)</option></select>"
+    "<label>固件文件 (.bin)</label><input id='bin' type='file' accept='.bin'>"
+    "<button id='fbtn' onclick='flash()'>开始无线烧录</button>"
+    "<div class='bar'><div class='fill' id='prog'></div></div>"
+    "<pre id='flog'>就绪</pre></div>"
+    "<div class='card'><strong>连接路由器 Wi-Fi (可选)</strong>"
+    "<label>路由器 SSID (留空清除)</label><input id='ssid' placeholder='Wi-Fi 名称'>"
+    "<label>路由器密码</label><input id='wpass' type='password' placeholder='Wi-Fi 密码'>"
+    "<button onclick='saveWifi()'>保存并连接</button>"
+    "<pre id='wlog'>直连热点 192.168.4.1 始终可用</pre></div>"
+    "<script>"
+    "async function refresh(){try{let r=await fetch('/status');document.getElementById('st').textContent="
+    "JSON.stringify(await r.json(),null,2);}catch(e){document.getElementById('st').textContent='错误: '+e;}}"
+    "function flash(){let f=document.getElementById('bin').files[0],pw=document.getElementById('pw').value,"
+    "tgt=document.getElementById('tgt').value,log=document.getElementById('flog'),btn=document.getElementById('fbtn');"
+    "if(!pw){log.textContent='请先输入密码';return;}if(!f){log.textContent='请选择 .bin 文件';return;}"
+    "btn.disabled=true;log.textContent='上传并烧录中...';let x=new XMLHttpRequest();"
+    "x.open('POST','/ota/'+tgt,true);x.setRequestHeader('X-OTA-Password',pw);"
+    "x.setRequestHeader('Content-Type','application/octet-stream');"
+    "x.upload.onprogress=e=>{if(e.lengthComputable)document.getElementById('prog').style.width="
+    "(e.loaded*100/e.total).toFixed(1)+'%';};"
+    "x.onload=()=>{btn.disabled=false;log.textContent='HTTP '+x.status+'\\n'+x.responseText;setTimeout(refresh,1500);};"
+    "x.onerror=()=>{btn.disabled=false;log.textContent='网络中断（设备可能正在重启）';};"
+    "x.send(f);}"
+    "async function saveWifi(){let pw=document.getElementById('pw').value,log=document.getElementById('wlog');"
+    "if(!pw){log.textContent='请在上方输入烧录密码';return;}"
+    "let r=await fetch('/wifi',{method:'POST',headers:{'Content-Type':'application/json','X-OTA-Password':pw},"
+    "body:JSON.stringify({password:pw,ssid:document.getElementById('ssid').value,pass:document.getElementById('wpass').value})});"
+    "log.textContent='HTTP '+r.status+'\\n'+await r.text();setTimeout(refresh,1500);}"
+    "refresh();</script></body></html>";
 
 static esp_err_t Api_SendJson(httpd_req_t *req, const char *status, cJSON *document)
 {
@@ -81,14 +138,44 @@ static esp_err_t Api_TransferError(httpd_req_t *req, TransferResult result)
     }
 }
 
-static bool Api_HasToken(httpd_req_t *req)
+static bool Api_ExtractCredential(httpd_req_t *req, char out[DEVICE_TOKEN_LENGTH + 1])
 {
+    size_t hdr_len = httpd_req_get_hdr_value_len(req, "X-OTA-Password");
+    if (hdr_len > 0 && hdr_len <= DEVICE_TOKEN_LENGTH &&
+        httpd_req_get_hdr_value_str(req, "X-OTA-Password", out, DEVICE_TOKEN_LENGTH + 1) == ESP_OK) {
+        return true;
+    }
     const char prefix[] = "Bearer ";
-    char authorization[sizeof(prefix) + DEVICE_TOKEN_LENGTH];
-    return httpd_req_get_hdr_value_len(req, "Authorization") == sizeof(authorization) - 1 &&
-           httpd_req_get_hdr_value_str(req, "Authorization", authorization, sizeof(authorization)) == ESP_OK &&
-           memcmp(authorization, prefix, sizeof(prefix) - 1) == 0 &&
-           mbedtls_ct_memcmp(authorization + sizeof(prefix) - 1, api_config->token, DEVICE_TOKEN_LENGTH) == 0;
+    size_t auth_len = httpd_req_get_hdr_value_len(req, "Authorization");
+    if (auth_len > sizeof(prefix) - 1 && auth_len <= (sizeof(prefix) - 1) + DEVICE_TOKEN_LENGTH) {
+        char buf[sizeof(prefix) + DEVICE_TOKEN_LENGTH];
+        if (httpd_req_get_hdr_value_str(req, "Authorization", buf, sizeof(buf)) == ESP_OK &&
+            memcmp(buf, prefix, sizeof(prefix) - 1) == 0) {
+            strcpy(out, buf + sizeof(prefix) - 1);
+            return true;
+        }
+    }
+    size_t qlen = httpd_req_get_url_query_len(req);
+    if (qlen > 0 && qlen < API_URI_MAX) {
+        char query[API_URI_MAX + 1];
+        if (httpd_req_get_url_query_str(req, query, sizeof(query)) == ESP_OK &&
+            httpd_query_key_value(query, "password", out, DEVICE_TOKEN_LENGTH + 1) == ESP_OK) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool Api_HasPassword(httpd_req_t *req)
+{
+    char cred[DEVICE_TOKEN_LENGTH + 1];
+    return Api_ExtractCredential(req, cred) && DeviceConfig_CheckPassword(api_config, cred);
+}
+
+static bool Api_HasAuth(httpd_req_t *req)
+{
+    char cred[DEVICE_TOKEN_LENGTH + 1];
+    return Api_ExtractCredential(req, cred) && DeviceConfig_CheckAuth(api_config, cred);
 }
 
 static cJSON *Api_ReadJson(httpd_req_t *req)
@@ -101,6 +188,9 @@ static cJSON *Api_ReadJson(httpd_req_t *req)
     int64_t deadline = esp_timer_get_time() + API_READ_DEADLINE_US;
     while (read < req->content_len && esp_timer_get_time() < deadline) {
         int count = httpd_req_recv(req, body + read, req->content_len - read);
+        if (count == HTTPD_SOCK_ERR_TIMEOUT) {
+            continue;
+        }
         if (count <= 0) {
             return NULL;
         }
@@ -161,6 +251,278 @@ static bool Api_ReadModel(const char *value, uint32_t *model)
     return *model != 0;
 }
 
+static esp_err_t Api_WebPage(httpd_req_t *req)
+{
+    httpd_resp_set_type(req, "text/html; charset=utf-8");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    return httpd_resp_send(req, api_ota_html, HTTPD_RESP_USE_STRLEN);
+}
+
+static esp_err_t Api_DiagEspPins(httpd_req_t *req)
+{
+    if (!Api_HasPassword(req)) {
+        return Api_Error(req, "401 Unauthorized", "invalid_password");
+    }
+    cJSON *doc = PinDiag_RunEsp32();
+    if (!doc) {
+        return Api_Error(req, "500 Internal Server Error", "diag_error");
+    }
+    return Api_SendJson(req, "200 OK", doc);
+}
+
+static esp_err_t Api_DiagStmPins(httpd_req_t *req)
+{
+    if (!Api_HasPassword(req)) {
+        return Api_Error(req, "401 Unauthorized", "invalid_password");
+    }
+    cJSON *doc = PinDiag_ReadStm32();
+    if (!doc) {
+        return Api_Error(req, "503 Service Unavailable", "stm_diag_unavailable");
+    }
+    return Api_SendJson(req, "200 OK", doc);
+}
+
+static esp_err_t Api_Status(httpd_req_t *req)
+{
+    NetworkInfo net;
+    Network_GetInfo(&net);
+    BoardLinkStatus stm = BoardLink_GetStatus();
+    cJSON *doc = cJSON_CreateObject();
+    if (!doc) {
+        return Api_Error(req, "500 Internal Server Error", "response_error");
+    }
+    const esp_partition_t *running = esp_ota_get_running_partition();
+    cJSON_AddStringToObject(doc, "board", "Arm-R9F");
+    cJSON_AddStringToObject(doc, "deviceId", api_config->device_id);
+    cJSON_AddStringToObject(doc, "espVersion", esp_app_get_description()->version);
+    cJSON_AddStringToObject(doc, "partition", running ? running->label : "unknown");
+    cJSON_AddNumberToObject(doc, "resetReason", (int)esp_reset_reason());
+    cJSON_AddStringToObject(doc, "apSsid", net.ap_ssid);
+    cJSON_AddStringToObject(doc, "apIp", net.ap_ip);
+    cJSON_AddStringToObject(doc, "staSsid", net.sta_ssid);
+    cJSON_AddStringToObject(doc, "staIp", net.sta_ip);
+    cJSON_AddBoolToObject(doc, "staConnected", net.sta_connected);
+    cJSON_AddBoolToObject(doc, "bleConnected", net.ble_connected);
+    cJSON_AddBoolToObject(doc, "stmLink", stm.fresh);
+    cJSON_AddBoolToObject(doc, "stmReady", stm.fresh && (stm.flags & MOTION_WIRE_EXECUTE));
+    cJSON_AddBoolToObject(doc, "stmOta", stm.fresh && (stm.flags & MOTION_WIRE_OTA_STM));
+    cJSON_AddNumberToObject(doc, "stmBoot", stm.fresh ? stm.boot : 0);
+    cJSON_AddNumberToObject(doc, "stmState", stm.fresh ? stm.state : 0);
+    if (stm.fresh && stm.model_id) {
+        char model[9];
+        snprintf(model, sizeof(model), "%08lx", (unsigned long)stm.model_id);
+        cJSON_AddStringToObject(doc, "modelId", model);
+    } else {
+        cJSON_AddNullToObject(doc, "modelId");
+    }
+    return Api_SendJson(req, "200 OK", doc);
+}
+
+static esp_err_t Api_WifiConfig(httpd_req_t *req)
+{
+    cJSON *json = Api_ReadJson(req);
+    if (!json) {
+        return Api_Error(req, "400 Bad Request", "invalid_json");
+    }
+    const char *body_pw = Api_GetString(json, "password");
+    bool auth_ok = Api_HasPassword(req) || DeviceConfig_CheckPassword(api_config, body_pw);
+    if (!auth_ok) {
+        cJSON_Delete(json);
+        return Api_Error(req, "401 Unauthorized", "invalid_password");
+    }
+    const char *ssid = Api_GetString(json, "ssid");
+    const char *pass = Api_GetString(json, "pass");
+    if (!ssid) {
+        cJSON_Delete(json);
+        return Api_Error(req, "400 Bad Request", "missing_ssid");
+    }
+    NetworkResult applied = Network_SetSta(ssid, pass ? pass : "");
+    cJSON_Delete(json);
+    if (applied == NETWORK_INVALID_ARGUMENT) {
+        return Api_Error(req, "400 Bad Request", "invalid_wifi_credentials");
+    }
+    if (applied != NETWORK_OK) {
+        return Api_Error(req, "503 Service Unavailable", "wifi_apply_error");
+    }
+    cJSON *doc = cJSON_CreateObject();
+    if (doc) {
+        cJSON_AddBoolToObject(doc, "ok", true);
+        cJSON_AddStringToObject(doc, "staSsid", api_config->sta_ssid);
+    }
+    return Api_SendJson(req, "200 OK", doc);
+}
+
+static esp_err_t Api_DirectOtaEsp(httpd_req_t *req)
+{
+    if (!Api_HasPassword(req)) {
+        return Api_Error(req, "401 Unauthorized", "invalid_password");
+    }
+    BoardLinkStatus stm = BoardLink_GetStatus();
+    if (ActionControl_IsReserved(NULL) ||
+        (stm.fresh && (stm.state == MOTION_PROGRAM_PLAYING || stm.state == MOTION_PROGRAM_TEACHING))) {
+        return Api_Error(req, API_STATUS_CONFLICT, "device_busy");
+    }
+    if (req->content_len == 0) {
+        return Api_Error(req, "400 Bad Request", "empty_firmware");
+    }
+
+    esp_ota_handle_t ota = 0;
+    const esp_partition_t *part = NULL;
+    TransferResult begin_res = Transfer_DirectEspBegin(req->content_len, &ota, &part);
+    if (begin_res != TRANSFER_OK) {
+        return Api_TransferError(req, begin_res);
+    }
+
+    uint8_t *buf = malloc(API_OTA_STREAM_BUF);
+    if (!buf) {
+        esp_ota_abort(ota);
+        return Api_Error(req, "500 Internal Server Error", "out_of_memory");
+    }
+
+    size_t remaining = req->content_len;
+    int64_t deadline = esp_timer_get_time() + API_OTA_STREAM_DEADLINE_US;
+    bool stream_ok = true;
+    while (remaining > 0) {
+        if (esp_timer_get_time() >= deadline) {
+            stream_ok = false;
+            break;
+        }
+        size_t want = remaining > API_OTA_STREAM_BUF ? API_OTA_STREAM_BUF : remaining;
+        int n = httpd_req_recv(req, (char *)buf, want);
+        if (n == HTTPD_SOCK_ERR_TIMEOUT) {
+            continue;
+        }
+        if (n <= 0 || esp_ota_write(ota, buf, (size_t)n) != ESP_OK) {
+            stream_ok = false;
+            break;
+        }
+        remaining -= (size_t)n;
+    }
+    free(buf);
+
+    if (!stream_ok) {
+        esp_ota_abort(ota);
+        return Api_Error(req, "400 Bad Request", "upload_interrupted");
+    }
+    TransferResult commit_res = Transfer_DirectEspCommit(ota, part);
+    if (commit_res != TRANSFER_OK) {
+        return Api_TransferError(req, commit_res);
+    }
+
+    cJSON *doc = cJSON_CreateObject();
+    if (doc) {
+        cJSON_AddBoolToObject(doc, "ok", true);
+        cJSON_AddStringToObject(doc, "target", "esp32");
+        cJSON_AddNumberToObject(doc, "bytes", req->content_len);
+        cJSON_AddStringToObject(doc, "state", "rebooting");
+    }
+    ESP_LOGI(api_tag, "ESP32 OTA complete (%u bytes), rebooting", (unsigned)req->content_len);
+    esp_err_t resp = Api_SendJson(req, "200 OK", doc);
+    vTaskDelay(pdMS_TO_TICKS(API_RESTART_DELAY_MS));
+    esp_restart();
+    return resp;
+}
+
+static esp_err_t Api_DirectOtaStm(httpd_req_t *req)
+{
+    if (!Api_HasPassword(req)) {
+        return Api_Error(req, "401 Unauthorized", "invalid_password");
+    }
+    BoardLinkStatus stm = BoardLink_GetStatus();
+    if (!stm.fresh) {
+        return Api_Error(req, "503 Service Unavailable", "stm_link_unconfirmed");
+    }
+    if (!(stm.flags & MOTION_WIRE_OTA_STM)) {
+        return Api_Error(req, API_STATUS_CONFLICT, "stm_ota_unsupported");
+    }
+    if (ActionControl_IsReserved(NULL) ||
+        stm.state == MOTION_PROGRAM_PLAYING || stm.state == MOTION_PROGRAM_TEACHING) {
+        return Api_Error(req, API_STATUS_CONFLICT, "device_busy");
+    }
+    if (req->content_len < TRANSFER_STM_MIN_BYTES || req->content_len > TRANSFER_STM_MAX_BYTES) {
+        return Api_Error(req, "400 Bad Request", "invalid_stm32_size");
+    }
+
+    const esp_partition_t *part = NULL;
+    TransferResult begin_res = Transfer_DirectStmBegin(req->content_len, &part);
+    if (begin_res != TRANSFER_OK) {
+        return Api_TransferError(req, begin_res);
+    }
+
+    uint8_t *buf = malloc(API_OTA_STREAM_BUF);
+    if (!buf) {
+        return Api_Error(req, "500 Internal Server Error", "out_of_memory");
+    }
+
+    uint8_t first8[8] = {0};
+    size_t received = 0;
+    uint32_t crc = UINT32_MAX;
+    int64_t deadline = esp_timer_get_time() + API_OTA_STREAM_DEADLINE_US;
+    bool stream_ok = true;
+    bool header_ok = true;
+
+    while (received < req->content_len) {
+        if (esp_timer_get_time() >= deadline) {
+            stream_ok = false;
+            break;
+        }
+        size_t want = req->content_len - received;
+        if (want > API_OTA_STREAM_BUF) want = API_OTA_STREAM_BUF;
+        int n = httpd_req_recv(req, (char *)buf, want);
+        if (n == HTTPD_SOCK_ERR_TIMEOUT) {
+            continue;
+        }
+        if (n <= 0) {
+            stream_ok = false;
+            break;
+        }
+        if (received < sizeof(first8)) {
+            size_t copy = sizeof(first8) - received;
+            if (copy > (size_t)n) copy = (size_t)n;
+            memcpy(first8 + received, buf, copy);
+            if (received + copy == sizeof(first8) && !Transfer_ValidStm32Header(first8)) {
+                header_ok = false;
+                break;
+            }
+        }
+        if (esp_partition_write(part, received, buf, (size_t)n) != ESP_OK) {
+            stream_ok = false;
+            break;
+        }
+        crc = TrackCrc_Update(crc, buf, (size_t)n);
+        received += (size_t)n;
+    }
+    free(buf);
+
+    if (!header_ok) {
+        return Api_Error(req, "400 Bad Request", "invalid_stm32_image");
+    }
+    if (!stream_ok || received != req->content_len) {
+        return Api_Error(req, "400 Bad Request", "upload_interrupted");
+    }
+
+    uint32_t final_crc = crc ^ UINT32_MAX;
+    BoardLinkResult flashed = BoardLink_FlashStm32(part, req->content_len, final_crc);
+    if (flashed == BOARD_LINK_REJECTED) {
+        return Api_Error(req, API_STATUS_CONFLICT, "stm_ota_rejected");
+    }
+    if (flashed != BOARD_LINK_OK) {
+        return Api_Error(req, "503 Service Unavailable", "stm_flash_failed");
+    }
+
+    char crc_hex[9];
+    snprintf(crc_hex, sizeof(crc_hex), "%08lx", (unsigned long)final_crc);
+    cJSON *doc = cJSON_CreateObject();
+    if (doc) {
+        cJSON_AddBoolToObject(doc, "ok", true);
+        cJSON_AddStringToObject(doc, "target", "stm32");
+        cJSON_AddNumberToObject(doc, "bytes", req->content_len);
+        cJSON_AddStringToObject(doc, "crc32", crc_hex);
+        cJSON_AddStringToObject(doc, "state", "flashed_rebooting");
+    }
+    return Api_SendJson(req, "200 OK", doc);
+}
+
 static esp_err_t Api_Device(httpd_req_t *req)
 {
     BoardLinkStatus stm = BoardLink_GetStatus();
@@ -187,7 +549,6 @@ static esp_err_t Api_Device(httpd_req_t *req)
         char model[9];
         snprintf(model, sizeof(model), "%08lx", (unsigned long)stm.model_id);
         cJSON_AddStringToObject(document, "modelId", model);
-
     } else {
         cJSON_AddNullToObject(document, "modelId");
         cJSON_AddNullToObject(document, "calibrationRev");
@@ -202,8 +563,8 @@ static esp_err_t Api_Device(httpd_req_t *req)
     cJSON_AddBoolToObject(capabilities, "teach", current && (stm.flags & MOTION_WIRE_TEACH));
     cJSON_AddBoolToObject(capabilities, "deleteAction", true);
     cJSON_AddBoolToObject(capabilities, "developer", false);
-    cJSON_AddBoolToObject(capabilities, "otaEsp", Transfer_SignedEspEnabled() && Network_HasOtaInterlock());
-    cJSON_AddBoolToObject(capabilities, "otaStm", false);
+    cJSON_AddBoolToObject(capabilities, "otaEsp", Transfer_SignedEspEnabled());
+    cJSON_AddBoolToObject(capabilities, "otaStm", stm.fresh && (stm.flags & MOTION_WIRE_OTA_STM));
     cJSON_AddBoolToObject(capabilities, "otaStmStage", true);
     return Api_SendJson(req, "200 OK", document);
 }
@@ -353,19 +714,33 @@ static esp_err_t Api_Update(httpd_req_t *req)
     cJSON *json = Api_ReadJson(req);
     TransferKind kind;
     const char *id = Api_GetString(json, "id");
+    const char *body_pw = Api_GetString(json, "password");
     if (!Api_ReadKind(Api_GetString(json, "kind"), &kind) || kind == TRANSFER_ACTION ||
         !id || !id[0] || strlen(id) > TRANSFER_ID_MAX ||
         !cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(json, "confirm"))) {
         cJSON_Delete(json);
         return Api_Error(req, "400 Bad Request", "update_confirmation_required");
     }
-    if (kind == TRANSFER_STM) {
+    if (!Api_HasPassword(req) && !DeviceConfig_CheckPassword(api_config, body_pw)) {
         cJSON_Delete(json);
-        return Api_Error(req, API_STATUS_CONFLICT, "stm_bootloader_unconfirmed");
+        return Api_Error(req, "401 Unauthorized", "invalid_password");
     }
     if (ActionControl_IsReserved(NULL)) {
         cJSON_Delete(json);
         return Api_Error(req, API_STATUS_CONFLICT, "device_busy");
+    }
+    if (kind == TRANSFER_STM) {
+        TransferResult result = Transfer_ActivateStm(id);
+        cJSON_Delete(json);
+        if (result != TRANSFER_OK) {
+            return Api_TransferError(req, result);
+        }
+        cJSON *document = cJSON_CreateObject();
+        if (document) {
+            cJSON_AddStringToObject(document, "id", id);
+            cJSON_AddStringToObject(document, "state", "flashed_rebooting");
+        }
+        return Api_SendJson(req, "202 Accepted", document);
     }
     TransferResult result = Transfer_ActivateEsp(id);
     if (result != TRANSFER_OK) {
@@ -378,17 +753,9 @@ static esp_err_t Api_Update(httpd_req_t *req)
         cJSON_AddStringToObject(document, "state", "rebooting");
     }
     cJSON_Delete(json);
-    vTaskDelay(pdMS_TO_TICKS(API_RESTART_DELAY_MS));
-    result = Transfer_CheckEspReboot();
-    if (result != TRANSFER_OK) {
-        cJSON_Delete(document);
-        return Api_TransferError(req, result);
-    }
     esp_err_t response = Api_SendJson(req, "202 Accepted", document);
-    if (Transfer_CheckEspReboot() == TRANSFER_OK) {
-        esp_restart();
-    }
-    ESP_LOGE("linqiao_wireless", "ESP reboot cancelled after motion interlock changed");
+    vTaskDelay(pdMS_TO_TICKS(API_RESTART_DELAY_MS));
+    esp_restart();
     return response;
 }
 
@@ -480,79 +847,110 @@ typedef struct {
     const char *uri;
     httpd_method_t method;
     ApiHandler handler;
+    bool require_v1_auth;
+    bool large_body;
 } ApiRoute;
 
-static esp_err_t Api_Authorize(httpd_req_t *req)
+static esp_err_t Api_Dispatch(httpd_req_t *req)
 {
     const ApiRoute *route = req->user_ctx;
-    if (strlen(req->uri) > API_URI_MAX || req->content_len > API_JSON_MAX) {
+    if (strlen(req->uri) > API_URI_MAX || (!route->large_body && req->content_len > API_JSON_MAX)) {
         Api_Error(req, "413 Payload Too Large", "request_limit");
         return ESP_FAIL;
     }
-    if (!Api_HasToken(req)) {
+    if (route->require_v1_auth && !Api_HasAuth(req)) {
         Api_Error(req, "401 Unauthorized", "authentication_required");
         return ESP_FAIL;
-    }
-    if (!DeviceConfig_IsClaimed()) {
-        if (route->handler != Api_Device || !Network_IsPairingOpen()) {
-            Api_Error(req, API_STATUS_CONFLICT, "physical_pairing_required");
-            return ESP_FAIL;
-        }
-        if (DeviceConfig_Claim() != DEVICE_CONFIG_OK) {
-            return Api_Error(req, "503 Service Unavailable", "claim_storage_error");
-        }
     }
     return route->handler(req);
 }
 
-ApiResult Api_Init(const DeviceConfig *config)
+static bool Api_RegisterRoutes(httpd_handle_t server, const ApiRoute *routes, size_t count)
+{
+    for (size_t index = 0; index < count; ++index) {
+        const httpd_uri_t endpoint = {
+            .uri = routes[index].uri,
+            .method = routes[index].method,
+            .handler = Api_Dispatch,
+            .user_ctx = (void *)&routes[index]
+        };
+        if (httpd_register_uri_handler(server, &endpoint) != ESP_OK) {
+            return false;
+        }
+    }
+    return true;
+}
+
+ApiResult Api_Init(DeviceConfig *config)
 {
     static const ApiRoute routes[] = {
-        {"/v1/device", HTTP_GET, Api_Device},
-        {"/v1/actions", HTTP_GET, Api_Actions},
-        {"/v1/uploads", HTTP_POST, Api_NewUpload},
-        {API_UPLOAD_PREFIX "*", HTTP_GET, Api_Upload},
-        {API_UPLOAD_PREFIX "*", HTTP_PUT, Api_Upload},
-        {API_UPLOAD_PREFIX "*", HTTP_POST, Api_Upload},
-        {"/v1/operations", HTTP_POST, Api_Control},
-        {"/v1/operations/*", HTTP_GET, Api_Control},
-        {"/v1/operations/*", HTTP_POST, Api_Control},
-        {"/v1/teach", HTTP_GET, Api_Control},
-        {"/v1/teach/start", HTTP_POST, Api_Control},
-        {"/v1/teach/save", HTTP_POST, Api_Control},
-        {"/v1/teach/cancel", HTTP_POST, Api_Control},
-        {"/v1/actions/*", HTTP_POST, Api_DeleteAction},
-        {"/v1/developer/*", HTTP_POST, Api_Locked},
-        {"/v1/updates", HTTP_POST, Api_Update}
+        {"/", HTTP_GET, Api_WebPage, false, false},
+        {"/ota", HTTP_GET, Api_WebPage, false, false},
+        {"/status", HTTP_GET, Api_Status, false, false},
+        {"/wifi", HTTP_POST, Api_WifiConfig, false, false},
+        {"/ota/esp32", HTTP_POST, Api_DirectOtaEsp, false, true},
+        {"/ota/stm32", HTTP_POST, Api_DirectOtaStm, false, true},
+        {"/diag/esp-pins", HTTP_GET, Api_DiagEspPins, false, false},
+        {"/diag/stm-pins", HTTP_GET, Api_DiagStmPins, false, false},
+        {"/v1/device", HTTP_GET, Api_Device, true, false},
+        {"/v1/actions", HTTP_GET, Api_Actions, true, false},
+        {"/v1/uploads", HTTP_POST, Api_NewUpload, true, false},
+        {API_UPLOAD_PREFIX "*", HTTP_GET, Api_Upload, true, false},
+        {API_UPLOAD_PREFIX "*", HTTP_PUT, Api_Upload, true, false},
+        {API_UPLOAD_PREFIX "*", HTTP_POST, Api_Upload, true, false},
+        {"/v1/operations", HTTP_POST, Api_Control, true, false},
+        {"/v1/operations/*", HTTP_GET, Api_Control, true, false},
+        {"/v1/operations/*", HTTP_POST, Api_Control, true, false},
+        {"/v1/teach", HTTP_GET, Api_Control, true, false},
+        {"/v1/teach/start", HTTP_POST, Api_Control, true, false},
+        {"/v1/teach/save", HTTP_POST, Api_Control, true, false},
+        {"/v1/teach/cancel", HTTP_POST, Api_Control, true, false},
+        {"/v1/actions/*", HTTP_POST, Api_DeleteAction, true, false},
+        {"/v1/developer/*", HTTP_POST, Api_Locked, true, false},
+        {"/v1/updates", HTTP_POST, Api_Update, true, false}
     };
+    const size_t route_count = sizeof(routes) / sizeof(routes[0]);
     if (!config || ActionControl_Init() != CONTROL_OK) {
         return API_START_ERROR;
     }
     api_config = config;
-    httpd_ssl_config_t server_config = HTTPD_SSL_CONFIG_DEFAULT();
-    server_config.servercert = (const unsigned char *)config->tls_cert;
-    server_config.servercert_len = config->tls_cert_len;
-    server_config.prvtkey_pem = (const unsigned char *)config->tls_key;
-    server_config.prvtkey_len = config->tls_key_len;
-    server_config.httpd.uri_match_fn = httpd_uri_match_wildcard;
-    server_config.httpd.max_uri_handlers = sizeof(routes) / sizeof(routes[0]);
-    server_config.httpd.stack_size = API_TLS_STACK_SIZE;
-    server_config.httpd.recv_wait_timeout = API_SOCKET_TIMEOUT_SECONDS;
-    server_config.httpd.send_wait_timeout = API_SOCKET_TIMEOUT_SECONDS;
-    httpd_handle_t server = NULL;
-    if (httpd_ssl_start(&server, &server_config) != ESP_OK) {
+
+    httpd_config_t http_cfg = HTTPD_DEFAULT_CONFIG();
+    http_cfg.uri_match_fn = httpd_uri_match_wildcard;
+    http_cfg.max_uri_handlers = (uint16_t)route_count;
+    http_cfg.stack_size = API_HTTP_STACK_SIZE;
+    http_cfg.recv_wait_timeout = API_SOCKET_TIMEOUT_SECONDS;
+    http_cfg.send_wait_timeout = API_SOCKET_TIMEOUT_SECONDS;
+    httpd_handle_t http_server = NULL;
+    if (httpd_start(&http_server, &http_cfg) != ESP_OK ||
+        !Api_RegisterRoutes(http_server, routes, route_count)) {
+        if (http_server) {
+            httpd_stop(http_server);
+        }
         return API_START_ERROR;
     }
-    for (size_t index = 0; index < sizeof(routes) / sizeof(routes[0]); ++index) {
-        const httpd_uri_t endpoint = {
-            .uri = routes[index].uri,
-            .method = routes[index].method,
-            .handler = Api_Authorize,
-            .user_ctx = (void *)&routes[index]
-        };
-        if (httpd_register_uri_handler(server, &endpoint) != ESP_OK) {
-            httpd_ssl_stop(server);
-            return API_START_ERROR;
+    ESP_LOGI(api_tag, "HTTP OTA/API ready on http://192.168.4.1/");
+
+    if (config->has_tls) {
+        httpd_ssl_config_t https_cfg = HTTPD_SSL_CONFIG_DEFAULT();
+        https_cfg.servercert = (const unsigned char *)config->tls_cert;
+        https_cfg.servercert_len = config->tls_cert_len;
+        https_cfg.prvtkey_pem = (const unsigned char *)config->tls_key;
+        https_cfg.prvtkey_len = config->tls_key_len;
+        https_cfg.httpd.uri_match_fn = httpd_uri_match_wildcard;
+        https_cfg.httpd.max_uri_handlers = (uint16_t)route_count;
+        https_cfg.httpd.stack_size = API_TLS_STACK_SIZE;
+        https_cfg.httpd.recv_wait_timeout = API_SOCKET_TIMEOUT_SECONDS;
+        https_cfg.httpd.send_wait_timeout = API_SOCKET_TIMEOUT_SECONDS;
+        httpd_handle_t https_server = NULL;
+        if (httpd_ssl_start(&https_server, &https_cfg) == ESP_OK &&
+            Api_RegisterRoutes(https_server, routes, route_count)) {
+            ESP_LOGI(api_tag, "Optional factory HTTPS server also started on port 443");
+        } else {
+            ESP_LOGW(api_tag, "Optional HTTPS server failed to start; HTTP port 80 remains active");
+            if (https_server) {
+                httpd_ssl_stop(https_server);
+            }
         }
     }
     return API_OK;

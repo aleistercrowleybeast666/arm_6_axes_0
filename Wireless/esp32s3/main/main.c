@@ -31,18 +31,12 @@ static void Main_RollBack(const char *reason)
 void app_main(void)
 {
     if (DeviceConfig_Load(&main_config) != DEVICE_CONFIG_OK || Transfer_Init() != TRANSFER_OK) {
-        Main_RollBack("Factory identity or storage is unavailable");
+        Main_RollBack("Device config or flash storage is unavailable");
         return;
     }
 
     if (Network_Init(&main_config) != NETWORK_OK) {
-        Main_RollBack("Radio initialization failed");
-        return;
-    }
-
-    if (Main_IsPendingVerification() &&
-        (!Transfer_SignedEspEnabled() || !Network_IsOtaInterlocked())) {
-        Main_RollBack("Verified OTA profile or motion interlock feedback is unavailable");
+        Main_RollBack("Wi-Fi or BLE initialization failed");
         return;
     }
 
@@ -51,16 +45,15 @@ void app_main(void)
     }
 
     if (Api_Init(&main_config) != API_OK) {
-        Main_RollBack("HTTPS could not start");
+        Main_RollBack("HTTP server could not start");
         return;
     }
 
     if (Main_IsPendingVerification()) {
-        if (!Network_IsOtaInterlocked() || esp_ota_mark_app_valid_cancel_rollback() != ESP_OK) {
-            Main_RollBack("OTA health check or confirmation failed");
+        if (esp_ota_mark_app_valid_cancel_rollback() != ESP_OK) {
+            Main_RollBack("OTA confirmation failed");
             return;
         }
-        ESP_LOGI(main_tag, "Running ESP app confirmed");
+        ESP_LOGI(main_tag, "Running ESP app confirmed valid");
     }
-
 }

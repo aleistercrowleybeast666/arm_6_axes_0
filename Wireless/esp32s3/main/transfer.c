@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "board_link.h"
 #include "device_config.h"
 #include "esp_app_desc.h"
 #include "esp_ota_ops.h"
@@ -9,10 +10,9 @@
 #include "esp_random.h"
 #include "esp_timer.h"
 #include "mbedtls/sha256.h"
-#include "network.h"
-#include "track_format.h"
 #include "nvs.h"
 #include "sdkconfig.h"
+#include "track_format.h"
 
 #define TRANSFER_FLASH_SECTOR 4096U
 #define TRANSFER_ACTION_SLOT_SIZE 0x40000U
@@ -22,6 +22,10 @@
 #define TRANSFER_CATALOG_KEY "action_idx"
 #define TRANSFER_ESP_KEY "esp_stage"
 #define TRANSFER_STM_KEY "stm_stage"
+#define TRANSFER_STM_SRAM_MIN 0x20000400UL
+#define TRANSFER_STM_SRAM_MAX 0x20020000UL
+#define TRANSFER_STM_RESET_MIN 0x08008100UL
+#define TRANSFER_STM_RESET_MAX 0x0803FFFFUL
 
 typedef struct {
     TransferSpec spec;
@@ -52,7 +56,6 @@ typedef struct {
     bool esp_handle_valid;
 } TransferUpload;
 
-/* All access after initialization is from the single HTTPS request task. */
 static nvs_handle_t transfer_nvs;
 static const esp_partition_t *transfer_actions;
 static const esp_partition_t *transfer_stm;
@@ -61,12 +64,26 @@ static TransferCatalog transfer_catalog;
 
 bool Transfer_SignedEspEnabled(void)
 {
-#if defined(CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE) && \
-    (defined(CONFIG_SECURE_BOOT) || defined(CONFIG_SECURE_SIGNED_ON_UPDATE_NO_SECURE_BOOT))
-    return true;
-#else
-    return false;
-#endif
+    /* Simplified password-based OTA works directly with standard A/B partitions. */
+    return esp_ota_get_next_update_partition(NULL) != NULL;
+}
+
+bool Transfer_ValidStm32Header(const uint8_t header[8])
+{
+    if (!header) {
+        return false;
+    }
+    uint32_t initial_sp = MotionWire_ReadU32(header);
+    uint32_t reset_vec = MotionWire_ReadU32(header + 4);
+    if ((initial_sp & 7UL) != 0UL || initial_sp < TRANSFER_STM_SRAM_MIN ||
+        initial_sp > TRANSFER_STM_SRAM_MAX) {
+        return false;
+    }
+    if ((reset_vec & 1UL) == 0UL) {
+        return false;
+    }
+    uint32_t reset_addr = reset_vec & ~1UL;
+    return reset_addr >= TRANSFER_STM_RESET_MIN && reset_addr <= TRANSFER_STM_RESET_MAX;
 }
 
 static const char transfer_hex[] = "0123456789abcdef";
@@ -260,6 +277,72 @@ static bool Transfer_ClearStage(const char *key)
            (result == ESP_OK && nvs_commit(transfer_nvs) == ESP_OK);
 }
 
+static bool Transfer_ValidEspProject(const esp_partition_t *partition)
+{
+    esp_app_desc_t target;
+    const esp_app_desc_t *running = esp_app_get_description();
+    return esp_ota_get_partition_description(partition, &target) == ESP_OK &&
+           strncmp(target.project_name, running->project_name, sizeof(target.project_name)) == 0;
+}
+
+TransferResult Transfer_DirectEspBegin(uint32_t size, esp_ota_handle_t *out_handle,
+                                       const esp_partition_t **out_part)
+{
+    if (!out_handle || !out_part || size == 0) {
+        return TRANSFER_BAD_ARGUMENT;
+    }
+    const esp_partition_t *partition = esp_ota_get_next_update_partition(NULL);
+    if (!partition || size > partition->size) {
+        return partition ? TRANSFER_FULL : TRANSFER_STORAGE_ERROR;
+    }
+    Transfer_ResetUpload();
+    if (!Transfer_ClearStage(TRANSFER_ESP_KEY)) {
+        return TRANSFER_STORAGE_ERROR;
+    }
+    if (esp_ota_begin(partition, size, out_handle) != ESP_OK) {
+        return TRANSFER_STORAGE_ERROR;
+    }
+    *out_part = partition;
+    return TRANSFER_OK;
+}
+
+TransferResult Transfer_DirectEspCommit(esp_ota_handle_t handle, const esp_partition_t *part)
+{
+    if (!part) {
+        return TRANSFER_BAD_ARGUMENT;
+    }
+    if (esp_ota_end(handle) != ESP_OK) {
+        return TRANSFER_INTEGRITY;
+    }
+    if (!Transfer_ValidEspProject(part)) {
+        return TRANSFER_INTEGRITY;
+    }
+    if (esp_ota_set_boot_partition(part) != ESP_OK) {
+        return TRANSFER_STORAGE_ERROR;
+    }
+    return TRANSFER_OK;
+}
+
+TransferResult Transfer_DirectStmBegin(uint32_t size, const esp_partition_t **out_part)
+{
+    if (!out_part || !transfer_stm) {
+        return TRANSFER_STORAGE_ERROR;
+    }
+    if (size < TRANSFER_STM_MIN_BYTES || size > TRANSFER_STM_MAX_BYTES || size > transfer_stm->size) {
+        return TRANSFER_FULL;
+    }
+    Transfer_ResetUpload();
+    if (!Transfer_ClearStage(TRANSFER_STM_KEY)) {
+        return TRANSFER_STORAGE_ERROR;
+    }
+    uint32_t erase_size = (size + TRANSFER_FLASH_SECTOR - 1U) & ~(TRANSFER_FLASH_SECTOR - 1U);
+    if (esp_partition_erase_range(transfer_stm, 0, erase_size) != ESP_OK) {
+        return TRANSFER_STORAGE_ERROR;
+    }
+    *out_part = transfer_stm;
+    return TRANSFER_OK;
+}
+
 TransferResult Transfer_Begin(const TransferSpec *spec, TransferOffset *offset)
 {
     if (!Transfer_ValidSpec(spec) || !offset ||
@@ -288,13 +371,13 @@ TransferResult Transfer_Begin(const TransferSpec *spec, TransferOffset *offset)
         partition = transfer_actions;
         base = Transfer_FindSpareBase();
     } else if (spec->kind == TRANSFER_STM) {
+        if (spec->size < TRANSFER_STM_MIN_BYTES || spec->size > TRANSFER_STM_MAX_BYTES) {
+            return TRANSFER_FULL;
+        }
         partition = transfer_stm;
     } else {
-        if (!Transfer_SignedEspEnabled()) {
-            return TRANSFER_LOCKED;
-        }
         partition = esp_ota_get_next_update_partition(NULL);
-        if (!partition || esp_ota_get_boot_partition() != esp_ota_get_running_partition()) {
+        if (!partition) {
             return TRANSFER_LOCKED;
         }
     }
@@ -377,7 +460,8 @@ TransferResult Transfer_Write(const char *id, uint32_t offset, const uint8_t *da
     return TRANSFER_OK;
 }
 
-static bool Transfer_Verify(const esp_partition_t *partition, size_t base, const TransferSpec *spec)
+static bool Transfer_Verify(const esp_partition_t *partition, size_t base, const TransferSpec *spec,
+                            uint32_t *out_crc32)
 {
     TrackHeader track = {0};
     if (!partition || base > partition->size || spec->size > partition->size - base) {
@@ -391,8 +475,15 @@ static bool Transfer_Verify(const esp_partition_t *partition, size_t base, const
             TRACK_HEADER_BYTES + track.count * TRACK_SAMPLE_BYTES != spec->size) {
             return false;
         }
+    } else if (spec->kind == TRANSFER_STM) {
+        uint8_t header[8];
+        if (esp_partition_read(partition, base, header, sizeof(header)) != ESP_OK ||
+            !Transfer_ValidStm32Header(header)) {
+            return false;
+        }
     }
     uint32_t crc = UINT32_MAX;
+    uint32_t full_crc = UINT32_MAX;
     mbedtls_sha256_context sha;
     uint8_t chunk[TRANSFER_CHUNK_MAX];
     uint8_t digest[TRANSFER_SHA_BYTES];
@@ -405,9 +496,12 @@ static bool Transfer_Verify(const esp_partition_t *partition, size_t base, const
         }
         valid = esp_partition_read(partition, base + offset, chunk, count) == ESP_OK &&
                 mbedtls_sha256_update(&sha, chunk, count) == 0;
-        if (valid && spec->kind == TRANSFER_ACTION) {
-            size_t skip = offset == 0 ? TRACK_HEADER_BYTES : 0;
-            crc = TrackCrc_Update(crc, chunk + skip, count - skip);
+        if (valid) {
+            full_crc = TrackCrc_Update(full_crc, chunk, count);
+            if (spec->kind == TRANSFER_ACTION) {
+                size_t skip = offset == 0 ? TRACK_HEADER_BYTES : 0;
+                crc = TrackCrc_Update(crc, chunk + skip, count - skip);
+            }
         }
         offset += count;
     }
@@ -415,6 +509,9 @@ static bool Transfer_Verify(const esp_partition_t *partition, size_t base, const
             memcmp(digest, spec->digest, sizeof(digest)) == 0;
     if (spec->kind == TRANSFER_ACTION) {
         valid = valid && (crc ^ UINT32_MAX) == track.payload_crc;
+    }
+    if (valid && out_crc32) {
+        *out_crc32 = full_crc ^ UINT32_MAX;
     }
     mbedtls_sha256_free(&sha);
     return valid;
@@ -458,14 +555,6 @@ static bool Transfer_StoreAction(void)
     return true;
 }
 
-static bool Transfer_ValidEspProject(const esp_partition_t *partition)
-{
-    esp_app_desc_t target;
-    const esp_app_desc_t *running = esp_app_get_description();
-    return esp_ota_get_partition_description(partition, &target) == ESP_OK &&
-           strncmp(target.project_name, running->project_name, sizeof(target.project_name)) == 0;
-}
-
 TransferResult Transfer_Commit(const char *id, TransferSpec *committed)
 {
     TransferOffset progress;
@@ -488,7 +577,7 @@ TransferResult Transfer_Commit(const char *id, TransferSpec *committed)
             return TRANSFER_INTEGRITY;
         }
     }
-    if (!Transfer_Verify(transfer_upload.partition, transfer_upload.base, &transfer_upload.spec)) {
+    if (!Transfer_Verify(transfer_upload.partition, transfer_upload.base, &transfer_upload.spec, NULL)) {
         Transfer_ResetUpload();
         return TRANSFER_INTEGRITY;
     }
@@ -515,8 +604,8 @@ TransferResult Transfer_Commit(const char *id, TransferSpec *committed)
 
 TransferResult Transfer_ActivateEsp(const char *image_id)
 {
-    if (!image_id || !Transfer_SignedEspEnabled() || !Network_IsOtaInterlocked()) {
-        return TRANSFER_LOCKED;
+    if (!image_id) {
+        return TRANSFER_BAD_ARGUMENT;
     }
     Transfer_Expire();
     if (transfer_upload.active && !transfer_upload.committed) {
@@ -535,12 +624,8 @@ TransferResult Transfer_ActivateEsp(const char *image_id)
     const esp_partition_t *partition = esp_partition_find_first(ESP_PARTITION_TYPE_APP,
                                                                  stage.partition_subtype, NULL);
     if (!partition || partition == esp_ota_get_running_partition() ||
-        esp_ota_get_boot_partition() != esp_ota_get_running_partition() ||
-        !Transfer_Verify(partition, 0, &stage.spec) || !Transfer_ValidEspProject(partition)) {
+        !Transfer_Verify(partition, 0, &stage.spec, NULL) || !Transfer_ValidEspProject(partition)) {
         return TRANSFER_INTEGRITY;
-    }
-    if (!Network_IsOtaInterlocked()) {
-        return TRANSFER_LOCKED;
     }
     if (esp_ota_set_boot_partition(partition) != ESP_OK) {
         return TRANSFER_INTEGRITY;
@@ -548,15 +633,35 @@ TransferResult Transfer_ActivateEsp(const char *image_id)
     return TRANSFER_OK;
 }
 
-TransferResult Transfer_CheckEspReboot(void)
+TransferResult Transfer_ActivateStm(const char *image_id)
 {
-    if (Network_IsOtaInterlocked()) {
+    if (!image_id || !transfer_stm) {
+        return TRANSFER_BAD_ARGUMENT;
+    }
+    Transfer_Expire();
+    if (transfer_upload.active && !transfer_upload.committed) {
+        return TRANSFER_BUSY;
+    }
+    TransferStage stage;
+    size_t size = sizeof(stage);
+    if (nvs_get_blob(transfer_nvs, TRANSFER_STM_KEY, &stage, &size) != ESP_OK ||
+        size != sizeof(stage) || stage.version != TRANSFER_METADATA_VERSION ||
+        !Transfer_ValidSpec(&stage.spec) || stage.spec.kind != TRANSFER_STM ||
+        strcmp(stage.spec.id, image_id) != 0) {
+        return TRANSFER_MISSING;
+    }
+    uint32_t crc32 = 0;
+    if (!Transfer_Verify(transfer_stm, 0, &stage.spec, &crc32)) {
+        return TRANSFER_INTEGRITY;
+    }
+    BoardLinkResult flashed = BoardLink_FlashStm32(transfer_stm, stage.spec.size, crc32);
+    if (flashed == BOARD_LINK_OK) {
         return TRANSFER_OK;
     }
-    const esp_partition_t *running = esp_ota_get_running_partition();
-    if (!running || esp_ota_set_boot_partition(running) != ESP_OK ||
-        esp_ota_mark_app_valid_cancel_rollback() != ESP_OK) {
-        return TRANSFER_STORAGE_ERROR;
-    }
-    return TRANSFER_LOCKED;
+    return flashed == BOARD_LINK_REJECTED ? TRANSFER_BUSY : TRANSFER_STORAGE_ERROR;
+}
+
+TransferResult Transfer_CheckEspReboot(void)
+{
+    return TRANSFER_OK;
 }

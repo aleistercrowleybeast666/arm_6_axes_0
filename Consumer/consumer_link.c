@@ -13,7 +13,8 @@ static bool lease_expired;
 static MotionProgramResult owner_start_result;
 
 static MotionProgramResult ConsumerLink_Dispatch(uint8_t command, const uint8_t *data, size_t length,
-                                                uint32_t now, uint8_t *extra, size_t *extra_len)
+                                                 uint32_t now, uint8_t *extra, size_t *extra_len,
+                                                 bool *apply_ota)
 {
     MotionProgramStatus status = MotionProgram_GetStatus();
     uint32_t arg = length >= 4 ? MotionWire_ReadU32(data) : 0;
@@ -74,6 +75,28 @@ static MotionProgramResult ConsumerLink_Dispatch(uint8_t command, const uint8_t 
             return result;
         }
         break;
+    case MOTION_WIRE_OTA_BEGIN:
+        if (length != 8) break;
+        if (!ConsumerBoard_CanOta()) return MOTION_PROGRAM_NOT_READY;
+        if (status.state == MOTION_PROGRAM_PLAYING || status.state == MOTION_PROGRAM_TEACHING)
+            return MOTION_PROGRAM_BUSY;
+        return ConsumerBoard_OtaBegin(arg, MotionWire_ReadU32(data + 4));
+    case MOTION_WIRE_OTA_WRITE:
+        if (length <= 4 || length > 4 + MOTION_WIRE_CHUNK) break;
+        if (!ConsumerBoard_CanOta()) return MOTION_PROGRAM_NOT_READY;
+        if (status.state == MOTION_PROGRAM_PLAYING || status.state == MOTION_PROGRAM_TEACHING)
+            return MOTION_PROGRAM_BUSY;
+        return ConsumerBoard_OtaWrite(arg, data + 4, (uint32_t)(length - 4));
+    case MOTION_WIRE_OTA_APPLY:
+        if (length != 8) break;
+        if (!ConsumerBoard_CanOta()) return MOTION_PROGRAM_NOT_READY;
+        if (status.state == MOTION_PROGRAM_PLAYING || status.state == MOTION_PROGRAM_TEACHING)
+            return MOTION_PROGRAM_BUSY;
+        {
+            MotionProgramResult result = ConsumerBoard_OtaValidate(arg, MotionWire_ReadU32(data + 4));
+            if (result == MOTION_PROGRAM_OK) *apply_ota = true;
+            return result;
+        }
     }
     return MOTION_PROGRAM_BAD_FORMAT;
 }
@@ -83,6 +106,7 @@ static void ConsumerLink_Reply(uint32_t now)
     uint8_t reply[MOTION_WIRE_MAX_FRAME];
     uint8_t *data = reply + MOTION_WIRE_HEADER;
     size_t extra = 0;
+    bool apply_ota = false;
     uint32_t boot = ConsumerBoard_GetBootId();
     uint8_t command = receive_frame[3];
     uint32_t requested_boot = MotionWire_ReadU32(receive_frame + 6);
@@ -90,7 +114,7 @@ static void ConsumerLink_Reply(uint32_t now)
     MotionProgramResult result = MOTION_PROGRAM_NOT_READY;
     if (boot && requested_boot == boot) {
         result = ConsumerLink_Dispatch(command, receive_frame + MOTION_WIRE_HEADER, MotionWire_GetLength(receive_frame),
-                                      now, data + MOTION_WIRE_STATUS_BYTES, &extra);
+                                       now, data + MOTION_WIRE_STATUS_BYTES, &extra, &apply_ota);
     } else if (boot && discover && MotionWire_GetLength(receive_frame) == 4) {
         /* Discovery exposes the new session without renewing an earlier boot's lease. */
         result = MOTION_PROGRAM_OK;
@@ -102,7 +126,8 @@ static void ConsumerLink_Reply(uint32_t now)
     bool previous_file = status.state == MOTION_PROGRAM_DONE || status.state == MOTION_PROGRAM_RECORDED;
     data[1] = (uint8_t)(previous_file && owner_start_result != MOTION_PROGRAM_OK ? MOTION_PROGRAM_IDLE : status.state);
     data[2] = (ConsumerBoard_CanExecute() ? MOTION_WIRE_EXECUTE : 0) |
-              (ConsumerBoard_CanTeach() ? MOTION_WIRE_TEACH : 0);
+              (ConsumerBoard_CanTeach() ? MOTION_WIRE_TEACH : 0) |
+              (ConsumerBoard_CanOta() ? MOTION_WIRE_OTA_STM : 0);
     data[3] = (uint8_t)(owner_start_result == MOTION_PROGRAM_OK ? status.result : owner_start_result);
     MotionWire_WriteU32(data + 4, status.count);
     MotionWire_WriteU32(data + 8, status.file_bytes);
@@ -111,6 +136,9 @@ static void ConsumerLink_Reply(uint32_t now)
     size_t size = MotionWire_Seal(reply, command | MOTION_WIRE_RESPONSE, boot,
                                   MotionWire_ReadU32(receive_frame + 10), MOTION_WIRE_STATUS_BYTES + extra);
     (void)ConsumerBoard_Write(reply, size);
+    if (apply_ota) {
+        ConsumerBoard_OtaApplyAndReboot();
+    }
 }
 
 void ConsumerLink_Poll(void)
