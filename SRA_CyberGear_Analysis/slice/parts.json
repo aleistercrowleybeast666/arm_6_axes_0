@@ -1,0 +1,536 @@
+{
+  "底座": {
+    "mass_g": 114.67113951730133,
+    "profile_mass_g": 99.38165424832782,
+    "com_mm": [
+      0.0027223834968026495,
+      -0.007579050331736687,
+      -44.27712450951459
+    ],
+    "I_kgm2": [
+      [
+        0.0003522095036265991,
+        1.1663859218401853e-08,
+        1.1621846719270295e-08
+      ],
+      [
+        1.1663859218401853e-08,
+        0.00035221771124527756,
+        -1.0194382081548748e-08
+      ],
+      [
+        1.1621846719270295e-08,
+        -1.0194382081548748e-08,
+        0.00045585405255873677
+      ]
+    ],
+    "filament_length_mm": 39728.93319000574,
+    "volume_cm3": 95.55928293108444,
+    "profile_header_g": 99.43,
+    "header_length_mm": 39748.94,
+    "delta_length_mm": -20.006809994265495,
+    "plate_bbox_xy_offset_mm": [
+      0.0,
+      0.0
+    ],
+    "plate_bbox_xy_dim_error_mm": [
+      -0.4560000000000173,
+      -0.4560000000000173
+    ],
+    "arc_max_radius_error_mm": 0.0013043937740562228,
+    "extrusion_by_feature_mm": {
+      "Inner wall": 13987.775509999135,
+      "Outer wall": 12975.292189999618,
+      "Bottom surface": 581.6434299999994,
+      "Internal solid infill": 2976.154250000039,
+      "Sparse infill": 657.7194500000036,
+      "Floating vertical shell": 16.573080000000044,
+      "Bridge": 831.3450399999975,
+      "Top surface": 637.5635199999883,
+      "Gap infill": 7064.866719999957
+    },
+    "profile_check": {
+      "filament_density": "1.04",
+      "filament_diameter": "1.75",
+      "use_relative_e_distances": "1",
+      "printer_model": "Bambu Lab H2S",
+      "print_settings_id": "0.20mm Standard @BBL H2S",
+      "nozzle_volume_type": "Standard",
+      "nozzle_diameter": "0.4",
+      "filament_settings_id": "Bambu PC @BBL H2S",
+      "enable_support": "0",
+      "wall_loops": "2",
+      "top_shell_layers": "5",
+      "bottom_shell_layers": "3",
+      "sparse_infill_density": "15%",
+      "sparse_infill_pattern": "grid",
+      "layer_height": "0.2",
+      "filament_flow_ratio": "0.94",
+      "filament_shrink": "100%"
+    },
+    "id": "P01",
+    "rx": 180,
+    "rz": 0,
+    "stl_sha256": "a1c1169a777ba78342be230853c47fbfaba68897f6bd7d9ba3f2db327eb95ab0",
+    "gcode_sha256": "deffda88c0d087d2268624b128dd9687abccdb41182a6dc3fe6bf276f9816f05",
+    "floating_warning": false
+  },
+  "底座转轴托": {
+    "mass_g": 6.184377265896002,
+    "profile_mass_g": 5.3597936304432015,
+    "com_mm": [
+      0.027151910446661986,
+      0.018055312126790568,
+      4.936797728585348
+    ],
+    "I_kgm2": [
+      [
+        8.520548130425582e-07,
+        -1.0168246873573648e-09,
+        1.2991278617297888e-10
+      ],
+      [
+        -1.0168246873573648e-09,
+        8.559164243410205e-07,
+        -1.609229401591602e-11
+      ],
+      [
+        1.2991278617297888e-10,
+        -1.609229401591602e-11,
+        1.5680594933937977e-06
+      ]
+    ],
+    "filament_length_mm": 2142.637739999977,
+    "volume_cm3": 5.153647721580001,
+    "profile_header_g": 5.41,
+    "header_length_mm": 2162.64,
+    "delta_length_mm": -20.002260000022943,
+    "plate_bbox_xy_offset_mm": [
+      0.0,
+      0.0
+    ],
+    "plate_bbox_xy_dim_error_mm": [
+      -0.4200000000000159,
+      -0.4202398681640602
+    ],
+    "arc_max_radius_error_mm": 0.0017528722447974765,
+    "extrusion_by_feature_mm": {
+      "Inner wall": 364.3077000000468,
+      "Outer wall": 326.1229799999815,
+      "Bottom surface": 98.24211000000003,
+      "Internal solid infill": 406.3997799999997,
+      "Sparse infill": 630.4065500000013,
+      "Floating vertical shell": 149.39538999999837,
+      "Bridge": 97.00718999999994,
+      "Top surface": 70.60336999999997,
+      "Gap infill": 0.15267000000000003
+    },
+    "profile_check": {
+      "filament_density": "1.04",
+      "filament_diameter": "1.75",
+      "use_relative_e_distances": "1",
+      "printer_model": "Bambu Lab H2S",
+      "print_settings_id": "0.20mm Standard @BBL H2S",
+      "nozzle_volume_type": "Standard",
+      "nozzle_diameter": "0.4",
+      "filament_settings_id": "Bambu PC @BBL H2S",
+      "enable_support": "0",
+      "wall_loops": "2",
+      "top_shell_layers": "5",
+      "bottom_shell_layers": "3",
+      "sparse_infill_density": "15%",
+      "sparse_infill_pattern": "grid",
+      "layer_height": "0.2",
+      "filament_flow_ratio": "0.94",
+      "filament_shrink": "100%"
+    },
+    "id": "P02",
+    "rx": 0,
+    "rz": 0,
+    "stl_sha256": "2b33716f643b9400f23e381f29b6be098836d7ff6acd1ce6173999a95faaa61a",
+    "gcode_sha256": "e76b9fdfad651721b9a53346a506b38b4987e77706bef92e35342dc59609fb45",
+    "floating_warning": false
+  },
+  "底座垂直固定件": {
+    "mass_g": 77.61252122698052,
+    "profile_mass_g": 67.26418506338312,
+    "com_mm": [
+      0.008648165634213001,
+      33.007963215029626,
+      -11.812659234780766
+    ],
+    "I_kgm2": [
+      [
+        0.0001119593737545302,
+        2.6569582493871055e-08,
+        -5.393111030321216e-09
+      ],
+      [
+        2.6569582493871055e-08,
+        0.00011204910452969966,
+        2.4458792688483726e-05
+      ],
+      [
+        -5.393111030321216e-09,
+        2.4458792688483726e-05,
+        0.00015073292434144588
+      ]
+    ],
+    "filament_length_mm": 26889.613930010564,
+    "volume_cm3": 64.67710102248377,
+    "profile_header_g": 67.31,
+    "header_length_mm": 26909.62,
+    "delta_length_mm": -20.006069989434764,
+    "plate_bbox_xy_offset_mm": [
+      0.0,
+      0.0
+    ],
+    "plate_bbox_xy_dim_error_mm": [
+      -0.4200000000000017,
+      -0.4200000000000017
+    ],
+    "arc_max_radius_error_mm": 0.0017822626803356556,
+    "extrusion_by_feature_mm": {
+      "Inner wall": 4779.206140000135,
+      "Outer wall": 4457.387829999794,
+      "Bottom surface": 581.6979899999992,
+      "Internal solid infill": 2391.0299500000456,
+      "Sparse infill": 12613.593919998288,
+      "Floating vertical shell": 845.1428700000029,
+      "Bridge": 698.4864699999973,
+      "Top surface": 518.873720000013,
+      "Gap infill": 2.9467999999999877,
+      "Overhang wall": 1.2482399999999996
+    },
+    "profile_check": {
+      "filament_density": "1.04",
+      "filament_diameter": "1.75",
+      "use_relative_e_distances": "1",
+      "printer_model": "Bambu Lab H2S",
+      "print_settings_id": "0.20mm Standard @BBL H2S",
+      "nozzle_volume_type": "Standard",
+      "nozzle_diameter": "0.4",
+      "filament_settings_id": "Bambu PC @BBL H2S",
+      "enable_support": "0",
+      "wall_loops": "2",
+      "top_shell_layers": "5",
+      "bottom_shell_layers": "3",
+      "sparse_infill_density": "15%",
+      "sparse_infill_pattern": "grid",
+      "layer_height": "0.2",
+      "filament_flow_ratio": "0.94",
+      "filament_shrink": "100%"
+    },
+    "id": "P03",
+    "rx": 90,
+    "rz": 0,
+    "stl_sha256": "fb6a573ef69988f9974463c9c5f974a257f6ec81ad68a989695130e25fe388df",
+    "gcode_sha256": "b0b691c1d2eae0eccf132c429aae184114a617e3ade725fd3e63c8de1d58e871",
+    "floating_warning": false
+  },
+  "大臂底部连接件": {
+    "mass_g": 229.396460539034,
+    "profile_mass_g": 198.81026580049613,
+    "com_mm": [
+      160.00667476501974,
+      20.15257406953709,
+      0.003338887378839813
+    ],
+    "I_kgm2": [
+      [
+        0.0001712637791469695,
+        5.837013941033781e-08,
+        1.3370683136919175e-06
+      ],
+      [
+        5.837013941033781e-08,
+        0.0033759551415655695,
+        2.6985623358466494e-08
+      ],
+      [
+        1.33706831369207e-06,
+        2.6985623358466497e-08,
+        0.003404893051450369
+      ]
+    ],
+    "filament_length_mm": 79476.63808995302,
+    "volume_cm3": 191.16371711586166,
+    "profile_header_g": 198.86,
+    "header_length_mm": 79496.64,
+    "delta_length_mm": -20.0019100469799,
+    "plate_bbox_xy_offset_mm": [
+      0.0,
+      0.0
+    ],
+    "plate_bbox_xy_dim_error_mm": [
+      -0.42092382812495543,
+      -0.42102514648433953
+    ],
+    "arc_max_radius_error_mm": 0.0016471175602577048,
+    "extrusion_by_feature_mm": {
+      "Inner wall": 12964.21243999447,
+      "Outer wall": 11814.736299997683,
+      "Gap infill": 2134.940519999996,
+      "Overhang wall": 254.7221200000001,
+      "Bridge": 2711.6176799999803,
+      "Internal solid infill": 3913.1904200000395,
+      "Sparse infill": 39318.00320999291,
+      "Floating vertical shell": 5544.975589999899,
+      "Top surface": 820.2398099998933
+    },
+    "profile_check": {
+      "filament_density": "1.04",
+      "filament_diameter": "1.75",
+      "use_relative_e_distances": "1",
+      "printer_model": "Bambu Lab H2S",
+      "print_settings_id": "0.20mm Standard @BBL H2S",
+      "nozzle_volume_type": "Standard",
+      "nozzle_diameter": "0.4",
+      "filament_settings_id": "Bambu PC @BBL H2S",
+      "enable_support": "0",
+      "wall_loops": "2",
+      "top_shell_layers": "5",
+      "bottom_shell_layers": "3",
+      "sparse_infill_density": "15%",
+      "sparse_infill_pattern": "grid",
+      "layer_height": "0.2",
+      "filament_flow_ratio": "0.94",
+      "filament_shrink": "100%"
+    },
+    "id": "P04",
+    "rx": 90,
+    "rz": 42.5,
+    "stl_sha256": "cc04230cc7a8a05c39230f16e7a0f792d24ad5bb5009ed11ec90801dbb1f3d73",
+    "gcode_sha256": "286731c240b9e02b617f5babbb5dbf783b0b5044437933f422a41adbed587f75",
+    "floating_warning": true
+  },
+  "大臂顶部连接件": {
+    "mass_g": 58.87624185782775,
+    "profile_mass_g": 51.02607627678405,
+    "com_mm": [
+      -0.0005425849842026764,
+      2.7374144203272692,
+      -4.345397708327226
+    ],
+    "I_kgm2": [
+      [
+        6.789499771862427e-05,
+        -2.7179706532553963e-09,
+        -1.1173543325751667e-08
+      ],
+      [
+        -2.7179706532553963e-09,
+        8.843360002225909e-05,
+        -9.891670530529766e-07
+      ],
+      [
+        -1.1173543325751667e-08,
+        -9.891670530529766e-07,
+        5.5054072402736914e-05
+      ]
+    ],
+    "filament_length_mm": 20398.247450007602,
+    "volume_cm3": 49.063534881523125,
+    "profile_header_g": 51.08,
+    "header_length_mm": 20418.25,
+    "delta_length_mm": -20.00254999239769,
+    "plate_bbox_xy_offset_mm": [
+      0.0,
+      0.0
+    ],
+    "plate_bbox_xy_dim_error_mm": [
+      -0.4200000000000017,
+      -0.4200000000000017
+    ],
+    "arc_max_radius_error_mm": 0.0018497577438454371,
+    "extrusion_by_feature_mm": {
+      "Inner wall": 4117.503059999925,
+      "Outer wall": 3857.244869999944,
+      "Bottom surface": 443.13093999999955,
+      "Overhang wall": 10.565490000000006,
+      "Internal solid infill": 2279.143230000022,
+      "Sparse infill": 8063.675919998926,
+      "Floating vertical shell": 433.46800000001446,
+      "Bridge": 745.5053699999964,
+      "Top surface": 438.1651199999998,
+      "Gap infill": 9.845449999999996
+    },
+    "profile_check": {
+      "filament_density": "1.04",
+      "filament_diameter": "1.75",
+      "use_relative_e_distances": "1",
+      "printer_model": "Bambu Lab H2S",
+      "print_settings_id": "0.20mm Standard @BBL H2S",
+      "nozzle_volume_type": "Standard",
+      "nozzle_diameter": "0.4",
+      "filament_settings_id": "Bambu PC @BBL H2S",
+      "enable_support": "0",
+      "wall_loops": "2",
+      "top_shell_layers": "5",
+      "bottom_shell_layers": "3",
+      "sparse_infill_density": "15%",
+      "sparse_infill_pattern": "grid",
+      "layer_height": "0.2",
+      "filament_flow_ratio": "0.94",
+      "filament_shrink": "100%"
+    },
+    "id": "P05",
+    "rx": 0,
+    "rz": 0,
+    "stl_sha256": "5f3f5a539915fe9b0b297a6b23994bb4c362c6b104b5d1e95521b608f08b1cf5",
+    "gcode_sha256": "9baf4903af35ae6c5ee2add1babf1f1e55b3ae595d24760306cb3c8a29f17cdd",
+    "floating_warning": false
+  },
+  "中臂底部连接件": {
+    "mass_g": 124.56003627445044,
+    "profile_mass_g": 107.95203143785706,
+    "com_mm": [
+      63.07069968444506,
+      20.660106330631834,
+      -0.0008862713718814203
+    ],
+    "I_kgm2": [
+      [
+        0.00012775930565144886,
+        -7.588327174433788e-05,
+        1.1781229975656596e-08
+      ],
+      [
+        -7.588327174433788e-05,
+        0.0005217788360125912,
+        6.6382888796014175e-09
+      ],
+      [
+        1.1781229975656596e-08,
+        6.6382888796014175e-09,
+        0.0005460542916700013
+      ]
+    ],
+    "filament_length_mm": 43155.03779000725,
+    "volume_cm3": 103.8000302287087,
+    "profile_header_g": 108.0,
+    "header_length_mm": 43175.04,
+    "delta_length_mm": -20.002209992751887,
+    "plate_bbox_xy_offset_mm": [
+      0.0005000000000165983,
+      0.0
+    ],
+    "plate_bbox_xy_dim_error_mm": [
+      -0.42099999999999227,
+      -0.4200000000000017
+    ],
+    "arc_max_radius_error_mm": 0.0016949820950280525,
+    "extrusion_by_feature_mm": {
+      "Inner wall": 9735.937119999166,
+      "Outer wall": 8846.256990000029,
+      "Gap infill": 1417.7323099999978,
+      "Overhang wall": 277.46216000000004,
+      "Bridge": 1300.0677000000207,
+      "Internal solid infill": 1892.0754699999984,
+      "Sparse infill": 13594.143129998954,
+      "Floating vertical shell": 5579.2313399995965,
+      "Top surface": 512.1315700000034
+    },
+    "profile_check": {
+      "filament_density": "1.04",
+      "filament_diameter": "1.75",
+      "use_relative_e_distances": "1",
+      "printer_model": "Bambu Lab H2S",
+      "print_settings_id": "0.20mm Standard @BBL H2S",
+      "nozzle_volume_type": "Standard",
+      "nozzle_diameter": "0.4",
+      "filament_settings_id": "Bambu PC @BBL H2S",
+      "enable_support": "0",
+      "wall_loops": "2",
+      "top_shell_layers": "5",
+      "bottom_shell_layers": "3",
+      "sparse_infill_density": "15%",
+      "sparse_infill_pattern": "grid",
+      "layer_height": "0.2",
+      "filament_flow_ratio": "0.94",
+      "filament_shrink": "100%"
+    },
+    "id": "P06",
+    "rx": 90,
+    "rz": 0,
+    "stl_sha256": "55cf009c3d061cc9345bdfef157b3bfc37133711e55f97a69271c00f8fde540a",
+    "gcode_sha256": "e7f91b92937db2f89e22d6602006d83a9dacc6f4c4f4818c963c7bec3dcdbf27",
+    "floating_warning": true
+  },
+  "小臂顶部": {
+    "mass_g": 40.38822752513474,
+    "profile_mass_g": 35.00313052178344,
+    "com_mm": [
+      0.014571469578129381,
+      -7.494127847885842,
+      0.006732598263653703
+    ],
+    "I_kgm2": [
+      [
+        4.228050432442297e-05,
+        1.343205514940956e-08,
+        1.9851215802084978e-08
+      ],
+      [
+        1.343205514940956e-08,
+        5.208506187934291e-05,
+        8.189316888093646e-09
+      ],
+      [
+        1.9851215802084978e-08,
+        8.189316888093646e-09,
+        6.026836927455953e-05
+      ]
+    ],
+    "filament_length_mm": 13992.894810003463,
+    "volume_cm3": 33.65685627094562,
+    "profile_header_g": 35.05,
+    "header_length_mm": 14012.9,
+    "delta_length_mm": -20.0051899965365,
+    "plate_bbox_xy_offset_mm": [
+      -0.002999999999985903,
+      0.0
+    ],
+    "plate_bbox_xy_dim_error_mm": [
+      -0.43062670898436295,
+      -0.4200000000000017
+    ],
+    "arc_max_radius_error_mm": 0.0018157007934156422,
+    "extrusion_by_feature_mm": {
+      "Outer wall": 3594.659940000222,
+      "Inner wall": 3759.370089999749,
+      "Gap infill": 1131.5836000000104,
+      "Overhang wall": 36.70583,
+      "Bridge": 948.0085799999862,
+      "Internal solid infill": 1880.1323700000032,
+      "Sparse infill": 1957.9651199999657,
+      "Floating vertical shell": 359.4823300000005,
+      "Top surface": 324.98695000000004
+    },
+    "profile_check": {
+      "filament_density": "1.04",
+      "filament_diameter": "1.75",
+      "use_relative_e_distances": "1",
+      "printer_model": "Bambu Lab H2S",
+      "print_settings_id": "0.20mm Standard @BBL H2S",
+      "nozzle_volume_type": "Standard",
+      "nozzle_diameter": "0.4",
+      "filament_settings_id": "Bambu PC @BBL H2S",
+      "enable_support": "0",
+      "wall_loops": "2",
+      "top_shell_layers": "5",
+      "bottom_shell_layers": "3",
+      "sparse_infill_density": "15%",
+      "sparse_infill_pattern": "grid",
+      "layer_height": "0.2",
+      "filament_flow_ratio": "0.94",
+      "filament_shrink": "100%"
+    },
+    "id": "P07",
+    "rx": -90,
+    "rz": 0,
+    "stl_sha256": "a3c5b134faf34e7e7c493b5aad04e78b01de9e1415372fea8a32ba4fe46e79c9",
+    "gcode_sha256": "8fbbef4e33e6cf5bb26ec12047075115757cc744bf19791e1566111929246dbe",
+    "floating_warning": true
+  }
+}

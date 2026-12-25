@@ -1,3 +1,7 @@
+> **手机直连 CAN FD 版** 采用 STM32G474RET6 + ESP32-S3，支持手机绘制、下载和启动动作，以及拖动末端录制。见[安装与使用](docs/CONSUMER_G474_QUICKSTART.md)、[板级接线](hardware/docs/CONSUMER_G474.md)和[安装包与固件](release/consumer/)。下方 F407 说明对应原型板。
+
+> **消费版 / App / Python 与开发者仿真：** [首版产品规划](docs/CONSUMER_V1_PLAN.md) · [开发者模式、仿真与 ROS 2 决策](docs/DEVELOPER_SIM_AND_ROS2.md)。原始产品规划与开发者资料。
+
 > 当前开发入口：打开仓库根目录 `arm-development.code-workspace`。单电机/VOFA/共享触屏 PID 的现行说明见 [当前开发说明](docs/CURRENT_DEVELOPMENT.md)。以下原有六轴整机说明保留作背景，不代表当前单电机固件已经完成整机校准。
 
 # arm_0 Prototype 0 六轴机械臂控制固件

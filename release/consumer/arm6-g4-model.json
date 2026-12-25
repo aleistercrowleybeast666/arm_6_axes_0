@@ -1,0 +1,133 @@
+{
+  "schema": "ArmControlModel.v1",
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "model_id": "arm_0-cad-1b1cc498",
+  "version": 1,
+  "name": "Arm 6 · CAN FD",
+  "hardware_verified": false,
+  "mechanical_revision": "1b1cc4982e09ccf0d09f9921e68e24940a76d877",
+  "joints": [
+    {
+      "name": "J1",
+      "origin_xyz_mm": [
+        0,
+        0,
+        0
+      ],
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "limits_deg": [
+        -168,
+        168
+      ],
+      "home_deg": 0,
+      "zero_deg": 0
+    },
+    {
+      "name": "J2",
+      "origin_xyz_mm": [
+        0,
+        0,
+        180
+      ],
+      "axis": [
+        0,
+        -1,
+        0
+      ],
+      "limits_deg": [
+        -13,
+        98
+      ],
+      "home_deg": 52,
+      "zero_deg": 0
+    },
+    {
+      "name": "J3",
+      "origin_xyz_mm": [
+        320,
+        0,
+        0
+      ],
+      "axis": [
+        0,
+        -1,
+        0
+      ],
+      "limits_deg": [
+        -148,
+        98
+      ],
+      "home_deg": -142,
+      "zero_deg": 0
+    },
+    {
+      "name": "J4",
+      "origin_xyz_mm": [
+        290,
+        0,
+        0
+      ],
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "limits_deg": [
+        -178,
+        178
+      ],
+      "home_deg": 0,
+      "zero_deg": 0
+    },
+    {
+      "name": "J5",
+      "origin_xyz_mm": [
+        60,
+        0,
+        0
+      ],
+      "axis": [
+        0,
+        -1,
+        0
+      ],
+      "limits_deg": [
+        -118,
+        118
+      ],
+      "home_deg": 90,
+      "zero_deg": 0
+    },
+    {
+      "name": "J6",
+      "origin_xyz_mm": [
+        86,
+        0,
+        0
+      ],
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "limits_deg": [
+        -178,
+        178
+      ],
+      "home_deg": 0,
+      "zero_deg": 0
+    }
+  ],
+  "tool_xyz_mm": [
+    90,
+    0,
+    0
+  ]
+}

@@ -26,8 +26,8 @@ static void Player_Eval(const float c[4], float u, float dt, float *q, float *v,
     *v = (c[1] + u * (2 * c[2] + 3 * u * c[3])) / dt;
     *a = (2 * c[2] + 6 * u * c[3]) / (dt * dt);
 }
-TrackResult TrackPlayer_Validate(const TrackSample *s, const TrackHeader *h, const RobotLimits *l,
-                                 const RobotMotionLimits *m)
+TrackResult TrackPlayer_ValidateWithService(const TrackSample *s, const TrackHeader *h, const RobotLimits *l,
+                                           const RobotMotionLimits *m, void (*service)(void))
 {
     if (!s || !h || !RobotLimits_IsValid(l) || !Trajectory_IsValidMotionLimits(m) || h->count < 2 ||
         h->count > TRACK_MAX_SAMPLES ||
@@ -36,12 +36,17 @@ TrackResult TrackPlayer_Validate(const TrackSample *s, const TrackHeader *h, con
     float dt = h->period_us * 0.000001f;
     for (unsigned i = 0; i < h->count; ++i)
     {
+        if (service && i % 16U == 0)
+            service();
         JointVec6f q;
         TrackFormat_ToJoint(&s[i], &q);
         if (RobotLimits_Check(l, &q) != ARM_OK)
             return TRACK_LIMIT_ERROR;
     }
     for (unsigned i = 0; i + 1 < h->count; ++i)
+    {
+        if (service && i % 16U == 0)
+            service();
         for (unsigned j = 0; j < AXIS_COUNT; ++j)
         {
             float c[4];
@@ -70,7 +75,13 @@ TrackResult TrackPlayer_Validate(const TrackSample *s, const TrackHeader *h, con
                         return TRACK_LIMIT_ERROR;
                 }
         }
+    }
     return TRACK_OK;
+}
+TrackResult TrackPlayer_Validate(const TrackSample *s, const TrackHeader *h, const RobotLimits *l,
+                                const RobotMotionLimits *m)
+{
+    return TrackPlayer_ValidateWithService(s, h, l, m, NULL);
 }
 TrackResult TrackPlayer_Sample(const TrackSample *s, const TrackHeader *h, float t, RobotTrajectorySample *o)
 {
@@ -85,6 +96,8 @@ TrackResult TrackPlayer_Sample(const TrackSample *s, const TrackHeader *h, float
         return TRACK_OK;
     }
     unsigned i = (unsigned)(t / dt);
+    if (i >= h->count - 1U)
+        i = h->count - 2U;
     float u = (t - i * dt) / dt;
     for (unsigned j = 0; j < AXIS_COUNT; ++j)
     {

@@ -1,0 +1,335 @@
+#include "moteus_bus.h"
+#include "moteus_protocol.h"
+#include "stm32g4xx_hal.h"
+#include <string.h>
+
+#define MOTOR_BUS FDCAN1
+#define MOTOR_PERMIT_PIN GPIO_PIN_0
+#define TEACH_SUPPORT_PIN GPIO_PIN_1
+#define FEEDBACK_TIMEOUT_MS 24U
+#define MODE_ENTRY_TIMEOUT_MS 100U
+#define HOLD_CONFIRM_TIMEOUT_MS 200U
+#define HOLD_TOLERANCE_CDEG 100
+#define HOLD_MAX_VELOCITY_1E5_TPS 500 /* 1.8 degrees/s */
+#define POSITION_MODE 10U
+#define FIRST_CLIENT_ID 32U
+#define LAST_CLIENT_ID 95U
+
+_Static_assert(MOTEUS_BUS_HAS_J3 == 0 || MOTEUS_BUS_HAS_J3 == 1, "Select a G474 board profile");
+
+typedef struct
+{
+    MoteusFeedback feedback;
+    uint32_t last_reply_ms;
+    uint8_t client_id;
+    bool valid;
+    bool confirmed_command;
+    bool was_enabled;
+    MoteusCommand pending_command;
+} MoteusNode;
+
+typedef enum
+{
+    BUS_IDLE,
+    BUS_PLAY,
+    BUS_TEACH,
+    BUS_HOLD
+} MoteusBusMode;
+static FDCAN_HandleTypeDef bus;
+static MoteusNode nodes[AXIS_COUNT];
+static int16_t targets[AXIS_COUNT];
+static MoteusBusMode mode;
+static uint32_t mode_since_ms;
+static uint32_t last_send_ms;
+static uint8_t next_axis;
+static bool initialized;
+static bool lost_control;
+
+static bool MoteusBus_HasPermit(void)
+{
+    return MOTEUS_BUS_HAS_J3 && HAL_GPIO_ReadPin(GPIOB, MOTOR_PERMIT_PIN) == GPIO_PIN_SET;
+}
+
+static bool MoteusBus_HasSupport(void)
+{
+    return MOTEUS_BUS_HAS_J3 && HAL_GPIO_ReadPin(GPIOB, TEACH_SUPPORT_PIN) == GPIO_PIN_SET;
+}
+
+static bool MoteusBus_HasFeedback(void)
+{
+    if (!initialized || (bus.Instance->PSR & (FDCAN_PSR_BO | FDCAN_PSR_EP)) != 0U)
+    {
+        return false;
+    }
+    uint32_t now = HAL_GetTick();
+    for (unsigned axis = 0; axis < AXIS_COUNT; axis++)
+    {
+        uint8_t drive_mode = nodes[axis].feedback.mode;
+        if (!nodes[axis].valid || now - nodes[axis].last_reply_ms > FEEDBACK_TIMEOUT_MS)
+        {
+            return false;
+        }
+        if (mode == BUS_IDLE)
+        {
+            if (drive_mode != 0U)
+                return false;
+        }
+        else if (drive_mode != POSITION_MODE)
+        {
+            /* During drive startup the reported mode may pass through 2..4. */
+            if (nodes[axis].was_enabled || (drive_mode != 0U && (drive_mode < 2U || drive_mode > 4U)) ||
+                now - mode_since_ms > MODE_ENTRY_TIMEOUT_MS)
+                return false;
+        }
+    }
+    return true;
+}
+
+bool MoteusBus_CanExecute(void)
+{
+    return !lost_control && MoteusBus_HasPermit() && MoteusBus_HasFeedback() &&
+           (mode != BUS_TEACH || MoteusBus_HasSupport());
+}
+
+bool MoteusBus_CanTeach(void)
+{
+    return MoteusBus_CanExecute() && MoteusBus_HasSupport();
+}
+
+static void MoteusBus_ResetMode(MoteusBusMode new_mode)
+{
+    (void)HAL_FDCAN_AbortTxRequest(&bus, FDCAN_TX_BUFFER0 | FDCAN_TX_BUFFER1 | FDCAN_TX_BUFFER2);
+    for (unsigned axis = 0; axis < AXIS_COUNT; axis++)
+    {
+        nodes[axis].confirmed_command = false;
+        nodes[axis].was_enabled = new_mode != BUS_IDLE && nodes[axis].feedback.mode == POSITION_MODE;
+        /* Discard any in-flight reply from the previous mode. */
+        nodes[axis].client_id = 0U;
+    }
+    mode = new_mode;
+    mode_since_ms = HAL_GetTick();
+}
+
+static void MoteusBus_Receive(void)
+{
+    /* The hardware FIFO holds three elements. Bound work even on a busy bus. */
+    for (unsigned index = 0; index < 3U && HAL_FDCAN_GetRxFifoFillLevel(&bus, FDCAN_RX_FIFO0); index++)
+    {
+        FDCAN_RxHeaderTypeDef header;
+        uint8_t data[64];
+        if (HAL_FDCAN_GetRxMessage(&bus, FDCAN_RX_FIFO0, &header, data) != HAL_OK)
+            break;
+        unsigned node_id = header.Identifier >> 8;
+        if (node_id == 0U || node_id > AXIS_COUNT || header.RxFrameType != FDCAN_DATA_FRAME ||
+            header.FDFormat != FDCAN_FD_CAN || header.BitRateSwitch != FDCAN_BRS_ON)
+            continue;
+        MoteusNode *node = &nodes[node_id - 1U];
+        if (node->client_id == 0U || (header.Identifier & 0xffU) != node->client_id)
+            continue;
+        node->client_id = 0U;
+        node->valid = header.DataLength == FDCAN_DLC_BYTES_48 &&
+                      Moteus_DecodeReply(data, MOTEUS_REPLY_BYTES, node->pending_command, &node->feedback) ==
+                          MOTEUS_REPLY_OK;
+        node->confirmed_command = node->valid && node->feedback.mode == POSITION_MODE;
+        if (mode != BUS_IDLE && node->confirmed_command)
+            node->was_enabled = true;
+        node->last_reply_ms = HAL_GetTick();
+    }
+}
+
+static void MoteusBus_Send(unsigned axis)
+{
+    /* A changing reply address distinguishes late responses to prior samples.
+     * IDs 32..95 belong to this controller and must be free on this bus. */
+    static uint8_t client_id = FIRST_CLIENT_ID;
+    MoteusCommand command = MOTEUS_QUERY;
+    /* The core without J3 can only send register reads, regardless of mode. */
+    if (MOTEUS_BUS_HAS_J3 && mode != BUS_IDLE)
+        command = mode == BUS_TEACH ? MOTEUS_HAND_GUIDANCE : MOTEUS_POSITION;
+    uint8_t data[MOTEUS_REQUEST_BYTES];
+    /* In compliant mode track the hand even with zero gains. This keeps the
+     * drive's independent position-error monitor referenced to the current
+     * joint angle instead of the pose at which teaching was entered. */
+    int16_t position = mode == BUS_TEACH ? nodes[axis].feedback.position_cdeg : targets[axis];
+    size_t bytes = Moteus_EncodeRequest(data, command, position);
+    FDCAN_TxHeaderTypeDef header = {.Identifier = 0x8000U | ((uint32_t)client_id << 8) | (axis + 1U),
+                                    .IdType = FDCAN_EXTENDED_ID,
+                                    .TxFrameType = FDCAN_DATA_FRAME,
+                                    .DataLength =
+                                        bytes == MOTEUS_QUERY_BYTES ? FDCAN_DLC_BYTES_16 : FDCAN_DLC_BYTES_48,
+                                    .ErrorStateIndicator = FDCAN_ESI_ACTIVE,
+                                    .BitRateSwitch = FDCAN_BRS_ON,
+                                    .FDFormat = FDCAN_FD_CAN,
+                                    .TxEventFifoControl = FDCAN_NO_TX_EVENTS};
+    if (HAL_FDCAN_AddMessageToTxFifoQ(&bus, &header, data) == HAL_OK)
+    {
+        nodes[axis].client_id = client_id;
+        nodes[axis].pending_command = command;
+        client_id = client_id == LAST_CLIENT_ID ? FIRST_CLIENT_ID : (uint8_t)(client_id + 1U);
+    }
+}
+
+void MoteusBus_Poll(void)
+{
+    if (!initialized)
+        return;
+    MoteusBus_Receive();
+    if (mode != BUS_IDLE && !MoteusBus_CanExecute())
+    {
+        /* Stop refreshing setpoints after permit/feedback loss. The drives
+         * choose their configured timeout mode; mechanical load support is independent. */
+        MoteusBus_ResetMode(BUS_IDLE);
+        lost_control = true;
+    }
+    uint32_t now = HAL_GetTick();
+    if (now != last_send_ms && HAL_FDCAN_GetTxFifoFreeLevel(&bus) != 0U)
+    {
+        last_send_ms = now;
+        MoteusBus_Send(next_axis);
+        next_axis = (uint8_t)((next_axis + 1U) % AXIS_COUNT);
+    }
+}
+
+static MotionProgramResult MoteusBus_ReadJoints(int16_t q_cdeg[AXIS_COUNT])
+{
+    if (!q_cdeg || !MoteusBus_CanExecute())
+        return MOTION_PROGRAM_NOT_READY;
+    for (unsigned axis = 0; axis < AXIS_COUNT; axis++)
+        q_cdeg[axis] = nodes[axis].feedback.position_cdeg;
+    return MOTION_PROGRAM_OK;
+}
+
+static MotionProgramResult MoteusBus_ConfirmMode(MoteusBusMode expected)
+{
+    uint32_t start = HAL_GetTick();
+    while (HAL_GetTick() - start < HOLD_CONFIRM_TIMEOUT_MS)
+    {
+        MoteusBus_Poll();
+        if (mode != expected)
+            return MOTION_PROGRAM_BUS_ERROR;
+        unsigned axis;
+        for (axis = 0; axis < AXIS_COUNT; axis++)
+        {
+            if (!nodes[axis].confirmed_command)
+                break;
+            if (expected == BUS_HOLD)
+            {
+                int32_t error = (int32_t)targets[axis] - nodes[axis].feedback.position_cdeg;
+                int32_t velocity = nodes[axis].feedback.velocity_1e5_tps;
+                if (error < -HOLD_TOLERANCE_CDEG || error > HOLD_TOLERANCE_CDEG ||
+                    velocity < -HOLD_MAX_VELOCITY_1E5_TPS || velocity > HOLD_MAX_VELOCITY_1E5_TPS)
+                    break;
+            }
+        }
+        if (axis == AXIS_COUNT)
+            return MOTION_PROGRAM_OK;
+    }
+    return MOTION_PROGRAM_TIMEOUT;
+}
+
+static MotionProgramResult MoteusBus_WriteJoints(const int16_t q_cdeg[AXIS_COUNT])
+{
+    if (!q_cdeg || !MoteusBus_CanExecute() || mode == BUS_TEACH)
+        return MOTION_PROGRAM_NOT_READY;
+    memcpy(targets, q_cdeg, sizeof(targets));
+    if (mode == BUS_PLAY)
+        return MOTION_PROGRAM_OK;
+    MoteusBus_ResetMode(BUS_PLAY);
+    return MoteusBus_ConfirmMode(BUS_PLAY);
+}
+
+static MotionProgramResult MoteusBus_StartTeach(void)
+{
+    if (!MoteusBus_CanTeach() || (mode != BUS_IDLE && mode != BUS_HOLD))
+        return MOTION_PROGRAM_NOT_READY;
+    if (MoteusBus_ReadJoints(targets) != MOTION_PROGRAM_OK)
+        return MOTION_PROGRAM_BUS_ERROR;
+    MoteusBus_ResetMode(BUS_TEACH);
+    return MoteusBus_ConfirmMode(BUS_TEACH);
+}
+
+static MotionProgramResult MoteusBus_Stop(void)
+{
+    /* A dropped control mode cannot be cleared by fresh telemetry or a renewed
+     * permit. The operator must put the affected drives in stopped mode and
+     * reset the controller. Never acknowledge a hold after losing ownership. */
+    if (lost_control)
+        return MOTION_PROGRAM_BUS_ERROR;
+    if (mode == BUS_IDLE)
+        return MoteusBus_HasFeedback() ? MOTION_PROGRAM_OK : MOTION_PROGRAM_BUS_ERROR;
+    if (MoteusBus_ReadJoints(targets) != MOTION_PROGRAM_OK)
+    {
+        MoteusBus_ResetMode(BUS_IDLE);
+        lost_control = true;
+        return MOTION_PROGRAM_BUS_ERROR;
+    }
+    MoteusBus_ResetMode(BUS_HOLD);
+    return MoteusBus_ConfirmMode(BUS_HOLD);
+}
+
+MotionProgramIo MoteusBus_GetIo(void)
+{
+    if (!MOTEUS_BUS_HAS_J3)
+        return (MotionProgramIo){.service = MoteusBus_Poll, .get_tick_ms = HAL_GetTick};
+    return (MotionProgramIo){.read_joints = MoteusBus_ReadJoints,
+                             .start_teach = MoteusBus_StartTeach,
+                             .write_joints = MoteusBus_WriteJoints,
+                             .stop = MoteusBus_Stop,
+                             .service = MoteusBus_Poll,
+                             .get_tick_ms = HAL_GetTick};
+}
+
+MotionProgramResult MoteusBus_Init(void)
+{
+    __HAL_RCC_GPIOA_CLK_ENABLE();
+    if (MOTEUS_BUS_HAS_J3)
+        __HAL_RCC_GPIOB_CLK_ENABLE();
+    __HAL_RCC_FDCAN_CONFIG(RCC_FDCANCLKSOURCE_PCLK1);
+    __HAL_RCC_FDCAN_CLK_ENABLE();
+    GPIO_InitTypeDef pins = {.Pin = GPIO_PIN_11 | GPIO_PIN_12,
+                             .Mode = GPIO_MODE_AF_PP,
+                             .Speed = GPIO_SPEED_FREQ_VERY_HIGH,
+                             .Alternate = GPIO_AF9_FDCAN1};
+    HAL_GPIO_Init(GPIOA, &pins);
+    if (MOTEUS_BUS_HAS_J3)
+    {
+        pins = (GPIO_InitTypeDef){
+            .Pin = MOTOR_PERMIT_PIN | TEACH_SUPPORT_PIN, .Mode = GPIO_MODE_INPUT, .Pull = GPIO_PULLDOWN};
+        HAL_GPIO_Init(GPIOB, &pins);
+    }
+    bus.Instance = MOTOR_BUS;
+    bus.Init = (FDCAN_InitTypeDef){.ClockDivider = FDCAN_CLOCK_DIV1,
+                                   .FrameFormat = FDCAN_FRAME_FD_BRS,
+                                   .Mode = FDCAN_MODE_NORMAL,
+                                   .AutoRetransmission = DISABLE,
+                                   .ProtocolException = ENABLE,
+                                   /* 60 MHz PCLK1: nominal 1 Mbit/s, data 5 Mbit/s, both sample at 2/3. */
+                                   .NominalPrescaler = 2,
+                                   .NominalTimeSeg1 = 19,
+                                   .NominalTimeSeg2 = 10,
+                                   .NominalSyncJumpWidth = 10,
+                                   .DataPrescaler = 1,
+                                   .DataTimeSeg1 = 7,
+                                   .DataTimeSeg2 = 4,
+                                   .DataSyncJumpWidth = 4,
+                                   .StdFiltersNbr = 1,
+                                   .ExtFiltersNbr = 1,
+                                   .TxFifoQueueMode = FDCAN_TX_FIFO_OPERATION};
+    /* moteus replies may use either base or extended IDs. */
+    FDCAN_FilterTypeDef filter = {.IdType = FDCAN_STANDARD_ID,
+                                  .FilterType = FDCAN_FILTER_RANGE,
+                                  .FilterConfig = FDCAN_FILTER_TO_RXFIFO0,
+                                  .FilterID1 = 0x100,
+                                  .FilterID2 = (AXIS_COUNT << 8) | LAST_CLIENT_ID};
+    if (HAL_FDCAN_Init(&bus) != HAL_OK || HAL_FDCAN_ConfigFilter(&bus, &filter) != HAL_OK)
+        return MOTION_PROGRAM_BUS_ERROR;
+    filter.IdType = FDCAN_EXTENDED_ID;
+    if (HAL_FDCAN_ConfigFilter(&bus, &filter) != HAL_OK ||
+        HAL_FDCAN_ConfigGlobalFilter(&bus, FDCAN_REJECT, FDCAN_REJECT, FDCAN_REJECT_REMOTE,
+                                     FDCAN_REJECT_REMOTE) != HAL_OK ||
+        HAL_FDCAN_ConfigTxDelayCompensation(&bus, 8U, 0U) != HAL_OK ||
+        HAL_FDCAN_EnableTxDelayCompensation(&bus) != HAL_OK || HAL_FDCAN_Start(&bus) != HAL_OK)
+        return MOTION_PROGRAM_BUS_ERROR;
+    initialized = true;
+    return MOTION_PROGRAM_OK;
+}

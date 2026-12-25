@@ -10,6 +10,9 @@ typedef struct
 } TrackPlayer;
 TrackResult TrackPlayer_Validate(const TrackSample *samples, const TrackHeader *header,
                                  const RobotLimits *limits, const RobotMotionLimits *motion);
+TrackResult TrackPlayer_ValidateWithService(const TrackSample *samples, const TrackHeader *header,
+                                          const RobotLimits *limits, const RobotMotionLimits *motion,
+                                          void (*service)(void));
 TrackResult TrackPlayer_Sample(const TrackSample *samples, const TrackHeader *header, float time_s,
                                RobotTrajectorySample *out);
 TrackResult TrackPlayer_Start(TrackPlayer *player, const JointVec6f *actual, float tolerance_rad);

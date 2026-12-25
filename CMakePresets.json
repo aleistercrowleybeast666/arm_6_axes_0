@@ -2,6 +2,16 @@
   "version": 3,
   "configurePresets": [
     {
+      "name": "consumer-g474",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/consumer-g474",
+      "toolchainFile": "${sourceDir}/cmake/arm-gcc.cmake",
+      "cacheVariables": {
+        "ARM_BUILD_CONSUMER_G474": "ON",
+        "CMAKE_BUILD_TYPE": "MinSizeRel"
+      }
+    },
+    {
       "name": "firmware",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/firmware",
@@ -50,6 +60,10 @@
     }
   ],
   "buildPresets": [
+    {
+      "name": "consumer-g474",
+      "configurePreset": "consumer-g474"
+    },
     {
       "name": "host",
       "configurePreset": "host"

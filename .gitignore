@@ -40,4 +40,12 @@ MXTmpFiles/
 
 # Reproducible local builds and superseded offline candidates
 /deliverables/
-/release/
+!/release/
+/release/*
+!/release/consumer/
+/release/consumer/*
+!/release/consumer/*.apk
+!/release/consumer/*.bin
+!/release/consumer/arm6-g4-model.json
+!/release/consumer/android-source.zip
+!/release/consumer/SHA256SUMS.txt
