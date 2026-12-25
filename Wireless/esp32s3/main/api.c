@@ -282,6 +282,137 @@ static esp_err_t Api_DiagStmPins(httpd_req_t *req)
     return Api_SendJson(req, "200 OK", doc);
 }
 
+static bool Api_ParseQueryU32(const char *query, const char *key, uint32_t *out)
+{
+    char val[24];
+    if (httpd_query_key_value(query, key, val, sizeof(val)) != ESP_OK) {
+        return false;
+    }
+    char *end = NULL;
+    unsigned long parsed = strtoul(val, &end, 0);
+    if (!end || *end != '\0') {
+        return false;
+    }
+    *out = (uint32_t)parsed;
+    return true;
+}
+
+static int Api_HexNibble(char ch)
+{
+    if (ch >= '0' && ch <= '9') return ch - '0';
+    if (ch >= 'a' && ch <= 'f') return ch - 'a' + 10;
+    if (ch >= 'A' && ch <= 'F') return ch - 'A' + 10;
+    return -1;
+}
+
+static esp_err_t Api_BenchRead(httpd_req_t *req)
+{
+    if (!Api_HasPassword(req)) {
+        return Api_Error(req, "401 Unauthorized", "invalid_password");
+    }
+    uint32_t offset = 0;
+    uint32_t count = MOTION_WIRE_CHUNK;
+    char query[96] = {0};
+    if (httpd_req_get_url_query_str(req, query, sizeof(query)) == ESP_OK) {
+        (void)Api_ParseQueryU32(query, "offset", &offset);
+        (void)Api_ParseQueryU32(query, "len", &count);
+    }
+    if (count == 0 || count > MOTION_WIRE_CHUNK) {
+        return Api_Error(req, "400 Bad Request", "invalid_length");
+    }
+    BoardLinkStatus stm = BoardLink_GetStatus();
+    if (!stm.fresh || stm.boot == 0) {
+        return Api_Error(req, "503 Service Unavailable", "stm_link_unconfirmed");
+    }
+    uint8_t payload[8];
+    MotionWire_WriteU32(payload, offset);
+    MotionWire_WriteU32(payload + 4, count);
+    uint8_t raw[MOTION_WIRE_CHUNK];
+    BoardLinkStatus reply = {0};
+    BoardLinkResult res = BoardLink_Exchange(MOTION_WIRE_READ, stm.boot, payload, sizeof(payload),
+                                             raw, count, &reply);
+    if (res == BOARD_LINK_REJECTED) {
+        return Api_Error(req, API_STATUS_CONFLICT, "bench_read_rejected");
+    }
+    if (res != BOARD_LINK_OK) {
+        return Api_Error(req, "503 Service Unavailable", "stm_read_failed");
+    }
+    char hex[MOTION_WIRE_CHUNK * 2 + 1];
+    static const char digits[] = "0123456789abcdef";
+    for (uint32_t i = 0; i < count; ++i) {
+        hex[i * 2] = digits[(raw[i] >> 4) & 0x0FU];
+        hex[i * 2 + 1] = digits[raw[i] & 0x0FU];
+    }
+    hex[count * 2] = '\0';
+    cJSON *doc = cJSON_CreateObject();
+    if (!doc) {
+        return Api_Error(req, "500 Internal Server Error", "response_error");
+    }
+    cJSON_AddBoolToObject(doc, "ok", true);
+    cJSON_AddNumberToObject(doc, "stmBoot", reply.boot);
+    cJSON_AddNumberToObject(doc, "stmState", reply.state);
+    cJSON_AddNumberToObject(doc, "flags", reply.flags);
+    cJSON_AddNumberToObject(doc, "offset", offset);
+    cJSON_AddNumberToObject(doc, "len", count);
+    cJSON_AddStringToObject(doc, "hex", hex);
+    return Api_SendJson(req, "200 OK", doc);
+}
+
+static esp_err_t Api_BenchWrite(httpd_req_t *req)
+{
+    if (!Api_HasPassword(req)) {
+        return Api_Error(req, "401 Unauthorized", "invalid_password");
+    }
+    cJSON *json = Api_ReadJson(req);
+    uint32_t offset = 0;
+    const char *hex = Api_GetString(json, "hex");
+    if (!json || !Api_GetU32(json, "offset", &offset) || !hex) {
+        cJSON_Delete(json);
+        return Api_Error(req, "400 Bad Request", "invalid_bench_write");
+    }
+    size_t hex_len = strlen(hex);
+    if (hex_len == 0 || (hex_len & 1U) != 0U || hex_len > MOTION_WIRE_CHUNK * 2U) {
+        cJSON_Delete(json);
+        return Api_Error(req, "400 Bad Request", "invalid_hex_length");
+    }
+    uint8_t payload[4 + MOTION_WIRE_CHUNK];
+    MotionWire_WriteU32(payload, offset);
+    size_t data_len = hex_len / 2U;
+    for (size_t i = 0; i < data_len; ++i) {
+        int hi = Api_HexNibble(hex[i * 2U]);
+        int lo = Api_HexNibble(hex[i * 2U + 1U]);
+        if (hi < 0 || lo < 0) {
+            cJSON_Delete(json);
+            return Api_Error(req, "400 Bad Request", "invalid_hex");
+        }
+        payload[4U + i] = (uint8_t)((hi << 4) | lo);
+    }
+    cJSON_Delete(json);
+
+    BoardLinkStatus stm = BoardLink_GetStatus();
+    if (!stm.fresh || stm.boot == 0) {
+        return Api_Error(req, "503 Service Unavailable", "stm_link_unconfirmed");
+    }
+    BoardLinkStatus reply = {0};
+    BoardLinkResult res = BoardLink_Exchange(MOTION_WIRE_WRITE, stm.boot, payload, 4U + data_len,
+                                             NULL, 0, &reply);
+    if (res == BOARD_LINK_REJECTED) {
+        return Api_Error(req, API_STATUS_CONFLICT, "bench_write_rejected");
+    }
+    if (res != BOARD_LINK_OK) {
+        return Api_Error(req, "503 Service Unavailable", "stm_write_failed");
+    }
+    cJSON *doc = cJSON_CreateObject();
+    if (!doc) {
+        return Api_Error(req, "500 Internal Server Error", "response_error");
+    }
+    cJSON_AddBoolToObject(doc, "ok", true);
+    cJSON_AddNumberToObject(doc, "stmBoot", reply.boot);
+    cJSON_AddNumberToObject(doc, "stmState", reply.state);
+    cJSON_AddNumberToObject(doc, "result", reply.result);
+    return Api_SendJson(req, "200 OK", doc);
+}
+
 static esp_err_t Api_Status(httpd_req_t *req)
 {
     NetworkInfo net;
@@ -892,6 +1023,8 @@ ApiResult Api_Init(DeviceConfig *config)
         {"/ota/stm32", HTTP_POST, Api_DirectOtaStm, false, true},
         {"/diag/esp-pins", HTTP_GET, Api_DiagEspPins, false, false},
         {"/diag/stm-pins", HTTP_GET, Api_DiagStmPins, false, false},
+        {"/bench/read", HTTP_GET, Api_BenchRead, false, false},
+        {"/bench/write", HTTP_POST, Api_BenchWrite, false, false},
         {"/v1/device", HTTP_GET, Api_Device, true, false},
         {"/v1/actions", HTTP_GET, Api_Actions, true, false},
         {"/v1/uploads", HTTP_POST, Api_NewUpload, true, false},

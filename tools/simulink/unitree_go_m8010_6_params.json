@@ -1,0 +1,153 @@
+{
+  "schema_version": "1.0",
+  "motor_identity": {
+    "manufacturer": "Unitree Robotics",
+    "model": "GO-M8010-6",
+    "bus_protocol": "RS-485 half-duplex 4.000 Mbit/s 8N1 (17B cmd / 16B fbk, CRC-16/CCITT poly 0x8408)",
+    "tested_motor_id": 0,
+    "arm_r9f_target_axes": ["J2 (ID 2)", "J3 (ID 3)"],
+    "test_date": "2026-12-26",
+    "test_rig": "Arm-R9F STM32G474RET6 + THVD2450 + 24 V bench PSU, isolated unloaded free-spinning shaft",
+    "ambient_temp_c": 20,
+    "peak_temp_c_observed": 23
+  },
+  "units_convention": {
+    "angle": "rad (rotor_rad = N * out_rad; deg shown for convenience)",
+    "angular_velocity": "rad/s (rotor_rads = N * out_rads)",
+    "torque": "N*m (out_Nm = N * rotor_Nm, ignoring gearbox efficiency separately; friction lumped into rotor plant)",
+    "inertia": "kg*m^2 (J_out = N^2 * J_rotor)",
+    "viscous_damping": "N*m*s/rad (B_out = N^2 * B_rotor)",
+    "stiffness_kp": "N*m/rad (Kp_out = N^2 * Kp_rotor)",
+    "damping_kd": "N*m*s/rad (Kd_out = N^2 * Kd_rotor)"
+  },
+  "datasheet_and_electrical": {
+    "source": "Unitree GO-M8010-6 official datasheet (not directly measured unless marked verified)",
+    "nominal_voltage_v": 24.0,
+    "voltage_range_v": [12.0, 30.0],
+    "gear_ratio_N": 6.33,
+    "max_output_torque_Nm": 23.7,
+    "max_rotor_torque_Nm": 3.744,
+    "max_output_speed_rads_24v": 30.0,
+    "max_rotor_speed_rads_24v": 189.9,
+    "half_max_output_speed_rads": 15.0,
+    "torque_constant_out_Nm_per_A": 0.63895,
+    "torque_constant_rotor_Nm_per_A": 0.10094,
+    "max_phase_current_A": 40.0,
+    "internal_foc_rate_hz": 6000,
+    "mass_kg": 0.530,
+    "encoder_bits_rotor": 15,
+    "encoder_counts_per_rev_rotor": 32768,
+    "encoder_resolution_out_deg": 0.0017356
+  },
+  "bench_identified_parameters": {
+    "source": "Global nonlinear ODE identification & cross-validation across 21 1 kHz trials (Stages 1-4)",
+    "J_rotor_kgm2": 1.5832e-4,
+    "J_out_kgm2": 6.3437e-3,
+    "B_rotor_Nms_per_rad": 6.6070e-4,
+    "B_out_Nms_per_rad": 26.4733e-3,
+    "tau_c_rotor_Nm": 0.0322,
+    "tau_c_out_Nm": 0.2039,
+    "tau_s_rotor_Nm": 0.0585,
+    "tau_s_out_Nm": 0.3703,
+    "w_stribeck_rotor_rads": 0.50,
+    "torque_loop_dc_gain_em": 1.00,
+    "torque_loop_tau_i_s": 0.00031,
+    "torque_loop_bw_hz": 511.5,
+    "host_control_period_s": 0.001,
+    "rs485_rtt_avg_us": 99.0,
+    "rs485_rtt_max_us": 102.0,
+    "effective_transport_delay_s": 0.001,
+    "telemetry_fbk_tau_lpf_tau_s": 0.00085,
+    "telemetry_fbk_tau_dynamic_ratio": 0.61,
+    "telemetry_fbk_tau_steady_ratio": 0.96,
+    "sensor_noise": {
+      "static_pos_std_out_deg": 0.00107,
+      "static_pos_span_counts": 2,
+      "static_vel_std_out_rads": 0.0346,
+      "static_vel_std_rotor_rads": 0.219,
+      "static_tau_std_rotor_Nm": 0.00252
+    },
+    "native_mit_pd_law": {
+      "formula_rotor": "tau_rotor = tau_ff + Kp_rotor * (q_des - q) + Kd_rotor * (w_des - w)",
+      "wire_scaling": {
+        "tau_lsb_Nm": 0.00390625,
+        "spd_lsb_rotor_rads": 0.02454369,
+        "pos_lsb_rotor_rad": 0.0001917476,
+        "kp_lsb_rotor_Nm_per_rad": 0.00078125,
+        "kd_lsb_rotor_Nms_per_rad": 0.00078125
+      },
+      "verified_kp_scale_factor": 1.029,
+      "verified_kd_scale_factor": 1.060,
+      "nominal_model_scale_factor": 1.00
+    }
+  },
+  "coarse_tuned_controllers": {
+    "stm32_1khz_velocity_pi_rotor_side": {
+      "Kp_rotor_Nms_per_rad": 0.018,
+      "Ki_rotor_Nm_per_rad": 0.25,
+      "Kp_out_Nms_per_rad": 0.721,
+      "Ki_out_Nm_per_rad": 10.02,
+      "torque_limit_rotor_Nm": 1.20,
+      "anti_windup": "conditional_clamping",
+      "verified_performance_15rads_4cycles": {
+        "target_out_rads": 15.0,
+        "rise_time_10_90_ms": 13.0,
+        "overshoot_pct": 7.6,
+        "steady_state_error_rads": 0.02,
+        "crc_errors": 0,
+        "cycles": "4x (fwd 1s -> rev 1s -> stop 2s)"
+      }
+    },
+    "stm32_1khz_position_velocity_cascade": {
+      "pos_Kp_inv_s": 28.0,
+      "max_out_speed_rads": 15.0,
+      "vel_Kp_rotor_Nms_per_rad": 0.018,
+      "vel_Ki_rotor_Nm_per_rad": 0.25,
+      "torque_limit_rotor_Nm": 1.20,
+      "verified_performance_180deg_4cycles": {
+        "target_out_deg": 180.0,
+        "rise_time_10_90_ms": 172.0,
+        "settling_time_2pct_ms": 260.0,
+        "overshoot_deg": 0.12,
+        "steady_state_error_deg": 0.07,
+        "repeatability_deg": 0.01,
+        "crc_errors": 0,
+        "cycles": "4x (fwd +180deg 1s -> rev -180deg 1s -> stop 2s, vmax=15 rad/s)"
+      }
+    },
+    "native_mit_pd_recommended_starting_points": {
+      "soft_compliance": {
+        "Kp_rotor": 0.20,
+        "Kd_rotor": 0.015,
+        "Kp_out": 8.01,
+        "Kd_out": 0.601,
+        "stiction_deadband_out_deg": 1.48
+      },
+      "medium_tracking": {
+        "Kp_rotor": 0.45,
+        "Kd_rotor": 0.025,
+        "Kp_out": 18.03,
+        "Kd_out": 1.002,
+        "stiction_deadband_out_deg": 0.65
+      },
+      "stiff_hold": {
+        "Kp_rotor": 1.00,
+        "Kd_rotor": 0.035,
+        "Kp_out": 40.07,
+        "Kd_out": 1.402,
+        "stiction_deadband_out_deg": 0.35
+      }
+    }
+  },
+  "cross_validation_metrics": {
+    "stage2_ramp_vel_r2": 0.9960,
+    "stage2_coast_pos_vel_r2": 0.9756,
+    "stage2_coast_neg_vel_r2": 0.9803,
+    "stage2_square_20hz_vel_r2": 0.9833,
+    "stage2_square_33hz_vel_r2": 0.9714,
+    "stage3_native_kd_vel_r2": 0.9977,
+    "stage3_mcu_pi_15rads_vel_r2_unseen": 0.9985,
+    "stage4_native_mit_pd_pos_r2_unseen": 0.9993,
+    "stage4_mcu_cascade_180deg_pos_r2_unseen": 0.9999
+  }
+}

@@ -92,3 +92,41 @@ target_link_options(consumer_g474_pindiag PRIVATE -T${pindiag_linker_script} --s
 add_custom_command(TARGET consumer_g474_pindiag POST_BUILD
     COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:consumer_g474_pindiag> ${CMAKE_BINARY_DIR}/consumer_g474_pindiag.bin
     COMMAND ${CMAKE_OBJCOPY} -O ihex $<TARGET_FILE:consumer_g474_pindiag> ${CMAKE_BINARY_DIR}/consumer_g474_pindiag.hex)
+
+# Stage-1 strictly read-only dual-bus motor scanner (CAN CyberGear + RS-485 GO-M8010-6).
+add_executable(consumer_g474_motor_scan
+    ${g4_device_SOURCE_DIR}/Source/Templates/gcc/startup_stm32g474xx.s
+    motor_scan_main.c unitree_protocol.c flash_ota.c
+    ../../BSP/syscall_stubs.c
+    ../../Track/track_format.c
+    ../../RobotMath/robot_geometry.c ../../RobotMath/robot_math_types.c)
+target_include_directories(consumer_g474_motor_scan PRIVATE .. ../../Track ../../RobotMath ../../RobotMotion ../../App)
+target_link_libraries(consumer_g474_motor_scan PRIVATE g474_hal m)
+target_compile_options(consumer_g474_motor_scan PRIVATE -Wall -Wextra -Werror -ffunction-sections -fdata-sections)
+set(mscan_linker_script "${CMAKE_CURRENT_SOURCE_DIR}/stm32g474re.ld")
+set_target_properties(consumer_g474_motor_scan PROPERTIES SUFFIX .elf LINK_DEPENDS "${mscan_linker_script}"
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}" EXCLUDE_FROM_ALL TRUE)
+target_link_options(consumer_g474_motor_scan PRIVATE -T${mscan_linker_script} --specs=nano.specs --specs=nosys.specs
+    -Wl,--gc-sections,-Map=${CMAKE_BINARY_DIR}/consumer_g474_motor_scan.map -Wl,--print-memory-usage)
+add_custom_command(TARGET consumer_g474_motor_scan POST_BUILD
+    COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:consumer_g474_motor_scan> ${CMAKE_BINARY_DIR}/consumer_g474_motor_scan.bin
+    COMMAND ${CMAKE_OBJCOPY} -O ihex $<TARGET_FILE:consumer_g474_motor_scan> ${CMAKE_BINARY_DIR}/consumer_g474_motor_scan.hex)
+
+# 1 kHz real-time identification & PID tuning bench for Unitree GO-M8010-6.
+add_executable(consumer_g474_unitree_bench
+    ${g4_device_SOURCE_DIR}/Source/Templates/gcc/startup_stm32g474xx.s
+    unitree_bench_main.c unitree_protocol.c flash_ota.c
+    ../../BSP/syscall_stubs.c
+    ../../Track/track_format.c
+    ../../RobotMath/robot_geometry.c ../../RobotMath/robot_math_types.c)
+target_include_directories(consumer_g474_unitree_bench PRIVATE .. ../../Track ../../RobotMath ../../RobotMotion ../../App)
+target_link_libraries(consumer_g474_unitree_bench PRIVATE g474_hal m)
+target_compile_options(consumer_g474_unitree_bench PRIVATE -Wall -Wextra -Werror -ffunction-sections -fdata-sections)
+set(ubench_linker_script "${CMAKE_CURRENT_SOURCE_DIR}/stm32g474re.ld")
+set_target_properties(consumer_g474_unitree_bench PROPERTIES SUFFIX .elf LINK_DEPENDS "${ubench_linker_script}"
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}" EXCLUDE_FROM_ALL TRUE)
+target_link_options(consumer_g474_unitree_bench PRIVATE -T${ubench_linker_script} --specs=nano.specs --specs=nosys.specs
+    -Wl,--gc-sections,-Map=${CMAKE_BINARY_DIR}/consumer_g474_unitree_bench.map -Wl,--print-memory-usage)
+add_custom_command(TARGET consumer_g474_unitree_bench POST_BUILD
+    COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:consumer_g474_unitree_bench> ${CMAKE_BINARY_DIR}/consumer_g474_unitree_bench.bin
+    COMMAND ${CMAKE_OBJCOPY} -O ihex $<TARGET_FILE:consumer_g474_unitree_bench> ${CMAKE_BINARY_DIR}/consumer_g474_unitree_bench.hex)
