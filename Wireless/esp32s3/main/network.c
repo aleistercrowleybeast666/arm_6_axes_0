@@ -324,7 +324,7 @@ static int Network_GattInfoAccess(uint16_t conn_handle, uint16_t attr_handle,
     BoardLinkStatus stm = BoardLink_GetStatus();
     char payload[192];
     int n = snprintf(payload, sizeof(payload),
-                     "{\"id\":\"%s\",\"ssid\":\"%s\",\"ap\":\"%s\",\"ip\":\"%s\",\"stm\":%d,\"ota\":1,\"ble\":1}",
+                     "{\"id\":\"%s\",\"ssid\":\"%s\",\"ap\":\"%s\",\"ip\":\"%s\",\"stm\":%d,\"ota\":1,\"ble\":1,\"chain\":1}",
                      network_config ? network_config->device_id : "",
                      info.ap_ssid, info.ap_ip, info.sta_ip, stm.fresh ? 1 : 0);
     if (n < 0 || (size_t)n >= sizeof(payload)) {

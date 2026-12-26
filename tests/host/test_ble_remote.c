@@ -95,19 +95,34 @@ void Test_ExerciseBleRemote(void)
     TestWire_Advance(120);
     Test_Send(16, BLE_REMOTE_STOP, 0, 0, BLE_REMOTE_OK);
     assert(!remote.owner && MotionProgram_GetStatus().state != MOTION_PROGRAM_PLAYING);
-    Test_Send(17, 2, 0, -50, BLE_REMOTE_OK);
+    input.from[0] = input.to[0] = BLE_REMOTE_VERSION;
+    input.from[1] = BLE_REMOTE_FROM;
+    input.to[1] = BLE_REMOTE_TO;
+    memcpy(input.from + 4, snapshot + 8, AXIS_COUNT * 2U);
+    memcpy(input.to + 4, snapshot + 8, AXIS_COUNT * 2U);
+    MotionWire_WriteS16(input.to + 4, 200);
+    MotionWire_WriteS16(input.to + 14, -100);
+    for (uint16_t seq = 17; seq <= 19; ++seq) {
+        MotionWire_WriteU16(input.from + 2, seq);
+        MotionWire_WriteU16(input.to + 2, seq);
+        MotionWire_WriteS16(input.from + 4, seq == 17 ? 400 : MotionWire_ReadS16(snapshot + 8));
+        input.to[19] = seq == 18 ? 1 : 0;
+        Test_Send(seq, BLE_REMOTE_POINT, 0, 0, seq == 17 ? BLE_REMOTE_START_POSE :
+                  seq == 18 ? BLE_REMOTE_BAD_FRAME : BLE_REMOTE_OK);
+    }
+    assert(snapshot[1] & BLE_REMOTE_OWNED);
     input.live = false;
     BleRemote_Poll(&remote, &input, snapshot);
     assert(!reserved);
     assert(!remote.owner && !remote.claimed && MotionProgram_GetStatus().state != MOTION_PROGRAM_PLAYING);
     input.live = true;
-    Test_Send(18, 1, 0, 0, BLE_REMOTE_OK);
+    Test_Send(20, 1, 0, 0, BLE_REMOTE_OK);
     lose_ack = true;
-    Test_Send(19, 2, 0, -50, BLE_REMOTE_LINK);
+    Test_Send(21, 2, 0, -50, BLE_REMOTE_LINK);
     lose_ack = false;
     assert(!remote.owner && !remote.claimed && MotionProgram_GetStatus().state != MOTION_PROGRAM_PLAYING);
-    Test_Send(20, 1, 0, 0, BLE_REMOTE_OK);
-    Test_Send(21, 3, 0, 0, BLE_REMOTE_OK);
+    Test_Send(22, 1, 0, 0, BLE_REMOTE_OK);
+    Test_Send(23, 3, 0, 0, BLE_REMOTE_OK);
     ++input.generation;
     BleRemote_Poll(&remote, &input, snapshot);
     assert(!remote.owner && !remote.claimed && !remote.ack);

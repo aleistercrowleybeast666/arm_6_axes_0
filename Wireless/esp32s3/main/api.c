@@ -448,6 +448,7 @@ static esp_err_t Api_Status(httpd_req_t *req)
     cJSON_AddBoolToObject(doc, "staConnected", net.sta_connected);
     cJSON_AddBoolToObject(doc, "bleConnected", net.ble_connected);
     cJSON_AddNumberToObject(doc, "bleControl", BLE_REMOTE_VERSION);
+    cJSON_AddNumberToObject(doc, "bleChain", 1);
     cJSON_AddBoolToObject(doc, "stmLink", stm.fresh);
     cJSON_AddBoolToObject(doc, "stmReady", stm.fresh && (stm.flags & MOTION_WIRE_EXECUTE));
     cJSON_AddBoolToObject(doc, "stmOta", stm.fresh && (stm.flags & MOTION_WIRE_OTA_STM));

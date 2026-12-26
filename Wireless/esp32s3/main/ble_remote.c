@@ -18,6 +18,7 @@
 #define REMOTE_STEP_MEDIUM_CDEG 100
 #define REMOTE_STEP_LARGE_CDEG 200
 #define REMOTE_SPEED_PCT 10U
+#define REMOTE_START_TOLERANCE_CDEG 100
 
 static void BleRemote_Release(BleRemote *remote)
 {
@@ -42,8 +43,9 @@ static BleRemoteResult BleRemote_Stop(BleRemote *remote)
     return BLE_REMOTE_OK;
 }
 
-static BleRemoteResult BleRemote_Plan(const uint8_t *command, const uint8_t *joints, uint8_t *payload)
+static BleRemoteResult BleRemote_Plan(const BleRemoteInput *input, const uint8_t *joints, uint8_t *payload)
 {
+    const uint8_t *command = input->command;
     unsigned axis = command[4];
     int16_t delta = MotionWire_ReadS16(command + 6);
     if (command[1] == REMOTE_STEP) {
@@ -55,6 +57,21 @@ static BleRemoteResult BleRemote_Plan(const uint8_t *command, const uint8_t *joi
         int32_t next = (int32_t)MotionWire_ReadS16(joints + axis * 2U) + delta;
         if (next < INT16_MIN || next > INT16_MAX) return BLE_REMOTE_LIMIT;
         MotionWire_WriteS16(payload + 4U + axis * 2U, (int16_t)next);
+    } else if (command[1] == BLE_REMOTE_POINT && !axis && !delta) {
+        /* Compare the signed start to a new board sample, not the GATT cache. */
+        if (input->from[1] != BLE_REMOTE_FROM || input->to[1] != BLE_REMOTE_TO ||
+            input->from[0] != BLE_REMOTE_VERSION || input->to[0] != BLE_REMOTE_VERSION ||
+            MotionWire_ReadU16(input->from + 2) != MotionWire_ReadU16(command + 2) ||
+            MotionWire_ReadU16(input->to + 2) != MotionWire_ReadU16(command + 2) ||
+            MotionWire_ReadU32(input->from + 16) || MotionWire_ReadU32(input->to + 16))
+            return BLE_REMOTE_BAD_FRAME;
+        for (unsigned i = 0; i < AXIS_COUNT; ++i) {
+            int32_t difference = (int32_t)MotionWire_ReadS16(joints + i * 2U) -
+                                 MotionWire_ReadS16(input->from + 4 + i * 2U);
+            if (difference < -REMOTE_START_TOLERANCE_CDEG || difference > REMOTE_START_TOLERANCE_CDEG)
+                return BLE_REMOTE_START_POSE;
+        }
+        memcpy(payload + 4, input->to + 4, AXIS_COUNT * 2U);
     } else if (command[1] == REMOTE_PRONE && !axis && !delta) {
         JointVec6f prone;
         if (RobotGeometry_GetFrozenPose(ROBOT_INIT_PRONE, &prone) != ARM_OK) return BLE_REMOTE_LOCKED;
@@ -86,7 +103,7 @@ static BleRemoteResult BleRemote_Move(BleRemote *remote, const BleRemoteInput *i
     if (stm.owner == UINT32_MAX || (stm.state != MOTION_PROGRAM_IDLE &&
         stm.state != MOTION_PROGRAM_DONE && stm.state != MOTION_PROGRAM_READY)) return BLE_REMOTE_BUSY;
     if (stm.model_id != TrackFormat_GetModelId() || !(stm.flags & MOTION_WIRE_EXECUTE)) return BLE_REMOTE_LOCKED;
-    BleRemoteResult planned = BleRemote_Plan(input->command, joints, payload);
+    BleRemoteResult planned = BleRemote_Plan(input, joints, payload);
     if (planned != BLE_REMOTE_OK) return planned;
     /* The client may have disconnected or pressed Stop during the UART read. */
     if (!BleService_IsCurrent(input->generation)) return BLE_REMOTE_EXPIRED;
