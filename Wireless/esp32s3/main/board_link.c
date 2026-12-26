@@ -25,7 +25,7 @@ static portMUX_TYPE board_lock = portMUX_INITIALIZER_UNLOCKED;
 static SemaphoreHandle_t board_uart_mutex;
 static BoardLinkStatus board_status;
 static int64_t last_reply_us;
-static uint32_t request_id, heartbeat_owner;
+static uint32_t request_id, heartbeat_owner, heartbeat_boot;
 
 BoardLinkStatus BoardLink_GetStatus(void)
 {
@@ -45,8 +45,6 @@ static BoardLinkResult BoardLink_TransferWithTimeout(MotionWireCommand command, 
     uint8_t frame[MOTION_WIRE_MAX_FRAME];
     if (length) memcpy(frame + MOTION_WIRE_HEADER, payload, length);
     size_t tx_size = MotionWire_Seal(frame, command, boot, ++request_id, length);
-    if (command == MOTION_WIRE_START || command == MOTION_WIRE_TEACH_START)
-        heartbeat_owner = MotionWire_ReadU32(payload);
     uart_flush_input(BOARD_UART);
     TickType_t wait = pdMS_TO_TICKS(timeout_ms);
     if (uart_write_bytes(BOARD_UART, frame, tx_size) != (int)tx_size ||
@@ -83,6 +81,7 @@ static BoardLinkResult BoardLink_Transfer(MotionWireCommand command, uint32_t bo
                                           size_t length, uint8_t *extra, size_t extra_length, BoardLinkStatus *out)
 {
     bool slow = command == MOTION_WIRE_START || command == MOTION_WIRE_TEACH_START ||
+                command == MOTION_WIRE_RETURN_INIT || command == MOTION_WIRE_MOVE_JOINTS ||
                 command == MOTION_WIRE_COMMIT || command == MOTION_WIRE_TEACH_FINISH || command == MOTION_WIRE_STOP;
     return BoardLink_TransferWithTimeout(command, boot, payload, length, extra, extra_length,
                                          slow ? 2000U : BOARD_TIMEOUT_MS, out);
@@ -93,10 +92,30 @@ BoardLinkResult BoardLink_Exchange(MotionWireCommand command, uint32_t boot, con
 {
     if (!board_uart_mutex || !out || (length && !payload) || length > MOTION_WIRE_MAX_PAYLOAD ||
         (extra_length && !extra) || extra_length > MOTION_WIRE_CHUNK ||
-        ((command == MOTION_WIRE_START || command == MOTION_WIRE_TEACH_START) && length != 4))
+        ((command == MOTION_WIRE_START || command == MOTION_WIRE_TEACH_START ||
+          command == MOTION_WIRE_RETURN_INIT) && length != 4) ||
+        (command == MOTION_WIRE_MOVE_JOINTS && length != MOTION_WIRE_MOVE_JOINTS_BYTES))
         return BOARD_LINK_ERROR;
     if (!xSemaphoreTake(board_uart_mutex, pdMS_TO_TICKS(BOARD_TIMEOUT_MS * 3))) return BOARD_LINK_ERROR;
     BoardLinkResult result = BoardLink_Transfer(command, boot, payload, length, extra, extra_length, out);
+    if (result == BOARD_LINK_OK && (command == MOTION_WIRE_START || command == MOTION_WIRE_TEACH_START ||
+        command == MOTION_WIRE_RETURN_INIT || command == MOTION_WIRE_MOVE_JOINTS)) {
+        heartbeat_owner = out->owner;
+        heartbeat_boot = out->boot;
+    }
+    xSemaphoreGive(board_uart_mutex);
+    return result;
+}
+
+BoardLinkResult BoardLink_MoveManual(uint32_t boot, const uint8_t payload[MOTION_WIRE_MOVE_JOINTS_BYTES],
+                                    BoardLinkStatus *out)
+{
+    if (!board_uart_mutex || !boot || !payload || !out ||
+        !xSemaphoreTake(board_uart_mutex, pdMS_TO_TICKS(BOARD_TIMEOUT_MS)))
+        return BOARD_LINK_ERROR;
+    /* An unconfirmed command must not inherit the automatic board heartbeat. */
+    BoardLinkResult result = BoardLink_Transfer(MOTION_WIRE_MOVE_JOINTS, boot, payload,
+                                               MOTION_WIRE_MOVE_JOINTS_BYTES, NULL, 0, out);
     xSemaphoreGive(board_uart_mutex);
     return result;
 }
@@ -188,7 +207,7 @@ static void BoardLink_Run(void *context)
         if (xSemaphoreTake(board_uart_mutex, pdMS_TO_TICKS(BOARD_INTERVAL_MS))) {
             uint8_t tag[4];
             BoardLinkStatus status;
-            MotionWire_WriteU32(tag, heartbeat_owner);
+            MotionWire_WriteU32(tag, boot == heartbeat_boot ? heartbeat_owner : 0);
             BoardLinkResult result = BoardLink_Transfer(MOTION_WIRE_STATUS, boot, tag, sizeof(tag), NULL, 0, &status);
             boot = result == BOARD_LINK_OK ? status.boot : 0;
             xSemaphoreGive(board_uart_mutex);

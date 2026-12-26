@@ -4,7 +4,9 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "api.h"
 #include "board_link.h"
+#include "ble_service.h"
 #include "cJSON.h"
 #include "driver/gpio.h"
 #include "esp_event.h"
@@ -50,6 +52,12 @@ static const ble_uuid128_t network_info_uuid =
     BLE_UUID128_INIT(0x02, 0x00, 0x00, 0x66, 0x39, 0x72, 0x36, 0x6d, 0x72, 0x41, 0x71, 0x6c, 0x00, 0xa6, 0x00, 0x00);
 static const ble_uuid128_t network_wifi_uuid =
     BLE_UUID128_INIT(0x03, 0x00, 0x00, 0x66, 0x39, 0x72, 0x36, 0x6d, 0x72, 0x41, 0x71, 0x6c, 0x00, 0xa6, 0x00, 0x00);
+static const ble_uuid128_t network_challenge_uuid =
+    BLE_UUID128_INIT(0x04, 0x00, 0x00, 0x66, 0x39, 0x72, 0x36, 0x6d, 0x72, 0x41, 0x71, 0x6c, 0x00, 0xa6, 0x00, 0x00);
+static const ble_uuid128_t network_command_uuid =
+    BLE_UUID128_INIT(0x05, 0x00, 0x00, 0x66, 0x39, 0x72, 0x36, 0x6d, 0x72, 0x41, 0x71, 0x6c, 0x00, 0xa6, 0x00, 0x00);
+static const ble_uuid128_t network_snapshot_uuid =
+    BLE_UUID128_INIT(0x06, 0x00, 0x00, 0x66, 0x39, 0x72, 0x36, 0x6d, 0x72, 0x41, 0x71, 0x6c, 0x00, 0xa6, 0x00, 0x00);
 
 static DeviceConfig *network_config;
 static char network_name[DEVICE_ID_MAX + sizeof("LQ-")];
@@ -196,15 +204,19 @@ NetworkResult Network_SetSta(const char *ssid, const char *pass)
     if (!network_config || !ssid || !pass) {
         return NETWORK_INVALID_ARGUMENT;
     }
-    portENTER_CRITICAL(&network_lock);
-    DeviceConfigResult saved = DeviceConfig_SaveSta(network_config, ssid, pass);
-    portEXIT_CRITICAL(&network_lock);
+    /* Callers own the API gate. NVS can wait for flash and must not run inside a spinlock. */
+    DeviceConfig updated = {0};
+    DeviceConfigResult saved = DeviceConfig_SaveSta(&updated, ssid, pass);
     if (saved == DEVICE_CONFIG_MALFORMED) {
         return NETWORK_INVALID_ARGUMENT;
     }
     if (saved != DEVICE_CONFIG_OK) {
         return NETWORK_SETUP_ERROR;
     }
+    portENTER_CRITICAL(&network_lock);
+    memcpy(network_config->sta_ssid, updated.sta_ssid, sizeof(updated.sta_ssid));
+    memcpy(network_config->sta_pass, updated.sta_pass, sizeof(updated.sta_pass));
+    portEXIT_CRITICAL(&network_lock);
     return Network_ConfigureWifi() == ESP_OK ? NETWORK_OK : NETWORK_SETUP_ERROR;
 }
 
@@ -247,6 +259,7 @@ static int Network_BleGapEvent(struct ble_gap_event *event, void *arg)
     switch (event->type) {
     case BLE_GAP_EVENT_CONNECT:
         if (event->connect.status == 0) {
+            BleService_Connect(event->connect.conn_handle);
             atomic_store(&network_ble_connected, true);
         } else {
             atomic_store(&network_ble_connected, false);
@@ -254,6 +267,7 @@ static int Network_BleGapEvent(struct ble_gap_event *event, void *arg)
         }
         break;
     case BLE_GAP_EVENT_DISCONNECT:
+        BleService_Disconnect();
         atomic_store(&network_ble_connected, false);
         Network_StartAdvertising();
         break;
@@ -268,7 +282,7 @@ static int Network_BleGapEvent(struct ble_gap_event *event, void *arg)
 
 static void Network_StartAdvertising(void)
 {
-    if (!atomic_load(&network_ble_ready) || ble_gap_adv_active()) {
+    if (!atomic_load(&network_ble_ready) || atomic_load(&network_ble_connected) || ble_gap_adv_active()) {
         return;
     }
     struct ble_hs_adv_fields fields = {
@@ -310,7 +324,7 @@ static int Network_GattInfoAccess(uint16_t conn_handle, uint16_t attr_handle,
     BoardLinkStatus stm = BoardLink_GetStatus();
     char payload[192];
     int n = snprintf(payload, sizeof(payload),
-                     "{\"id\":\"%s\",\"ssid\":\"%s\",\"ap\":\"%s\",\"ip\":\"%s\",\"stm\":%d,\"ota\":1}",
+                     "{\"id\":\"%s\",\"ssid\":\"%s\",\"ap\":\"%s\",\"ip\":\"%s\",\"stm\":%d,\"ota\":1,\"ble\":1}",
                      network_config ? network_config->device_id : "",
                      info.ap_ssid, info.ap_ip, info.sta_ip, stm.fresh ? 1 : 0);
     if (n < 0 || (size_t)n >= sizeof(payload)) {
@@ -350,9 +364,34 @@ static int Network_GattWifiAccess(uint16_t conn_handle, uint16_t attr_handle,
         cJSON_Delete(json);
         return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
     }
+    if (!Api_TryAcquireControl()) {
+        cJSON_Delete(json);
+        return BLE_ATT_ERR_UNLIKELY;
+    }
     NetworkResult applied = Network_SetSta(ssid, pass ? pass : "");
+    Api_ReleaseControl();
     cJSON_Delete(json);
     return applied == NETWORK_OK ? 0 : BLE_ATT_ERR_UNLIKELY;
+}
+
+static int Network_GattRemoteAccess(uint16_t connection, uint16_t attr_handle,
+                                    struct ble_gatt_access_ctxt *ctxt, void *arg)
+{
+    (void)attr_handle;
+    (void)arg;
+    uint8_t value[BLE_REMOTE_BYTES];
+    if (ctxt->op == BLE_GATT_ACCESS_OP_READ_CHR) {
+        bool challenge = ble_uuid_cmp(ctxt->chr->uuid, &network_challenge_uuid.u) == 0;
+        if (BleService_Read(connection, challenge, value) != BLE_SERVICE_OK) return BLE_ATT_ERR_UNLIKELY;
+        return os_mbuf_append(ctxt->om, value, sizeof(value)) == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
+    }
+    if (ctxt->op != BLE_GATT_ACCESS_OP_WRITE_CHR || ble_uuid_cmp(ctxt->chr->uuid, &network_command_uuid.u))
+        return BLE_ATT_ERR_UNLIKELY;
+    uint16_t copied = 0;
+    if (OS_MBUF_PKTLEN(ctxt->om) != sizeof(value) ||
+        ble_hs_mbuf_to_flat(ctxt->om, value, sizeof(value), &copied) != 0 || copied != sizeof(value))
+        return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
+    return BleService_Submit(connection, value) == BLE_SERVICE_OK ? 0 : BLE_ATT_ERR_UNLIKELY;
 }
 
 static const struct ble_gatt_svc_def network_gatt_svcs[] = {
@@ -370,6 +409,12 @@ static const struct ble_gatt_svc_def network_gatt_svcs[] = {
                 .access_cb = Network_GattWifiAccess,
                 .flags = BLE_GATT_CHR_F_WRITE,
             },
+            {.uuid = &network_challenge_uuid.u, .access_cb = Network_GattRemoteAccess,
+             .flags = BLE_GATT_CHR_F_READ},
+            {.uuid = &network_command_uuid.u, .access_cb = Network_GattRemoteAccess,
+             .flags = BLE_GATT_CHR_F_WRITE},
+            {.uuid = &network_snapshot_uuid.u, .access_cb = Network_GattRemoteAccess,
+             .flags = BLE_GATT_CHR_F_READ},
             {0}
         }
     },
@@ -387,6 +432,7 @@ static void Network_OnBleSync(void)
 static void Network_OnBleReset(int reason)
 {
     (void)reason;
+    BleService_Disconnect();
     atomic_store(&network_ble_ready, false);
     atomic_store(&network_ble_connected, false);
 }
@@ -404,6 +450,8 @@ static void Network_Run(void *input_ready)
     bool raw_pressed = ready && !gpio_get_level(CONFIG_LINQIAO_PAIR_GPIO);
     bool stable_pressed = raw_pressed;
     bool hold_reset_done = false;
+    bool reset_requested = false;
+    uint32_t pair_epoch = 0;
     TickType_t last_change = xTaskGetTickCount();
     TickType_t press_start = last_change;
     /* Defer first active STA scan so SoftAP, BLE, and HTTP settle without a combined RF current surge. */
@@ -419,21 +467,37 @@ static void Network_Run(void *input_ready)
         if (pressed != stable_pressed && now - last_change >= pdMS_TO_TICKS(NETWORK_PAIR_DEBOUNCE_MS)) {
             stable_pressed = pressed;
             if (pressed) {
+                pair_epoch = BleService_GetConnectionEpoch();
                 press_start = now;
                 hold_reset_done = false;
                 Network_SetPairDeadline(esp_timer_get_time() + NETWORK_PAIR_WINDOW_US);
                 if (!atomic_load(&network_ble_connected)) {
                     Network_StartAdvertising();
                 }
+            } else if (!hold_reset_done && pair_epoch &&
+                       now - press_start < pdMS_TO_TICKS(NETWORK_RESET_HOLD_MS)) {
+                BleService_OpenWindow(pair_epoch, network_config);
             }
         }
         if (stable_pressed && !hold_reset_done &&
             now - press_start >= pdMS_TO_TICKS(NETWORK_RESET_HOLD_MS)) {
             hold_reset_done = true;
+            BleService_CloseWindow();
+            reset_requested = true;
+        }
+        if (reset_requested && Api_TryAcquireControl()) {
+            reset_requested = false;
             ESP_LOGW(network_tag, "PAIR held >= 3 s: resetting Wi-Fi STA and password to defaults");
-            if (DeviceConfig_ResetRuntime(network_config) == DEVICE_CONFIG_OK) {
+            DeviceConfig updated = {0};
+            if (DeviceConfig_ResetRuntime(&updated) == DEVICE_CONFIG_OK) {
+                portENTER_CRITICAL(&network_lock);
+                network_config->sta_ssid[0] = '\0';
+                network_config->sta_pass[0] = '\0';
+                memcpy(network_config->ota_pass, updated.ota_pass, sizeof(updated.ota_pass));
+                portEXIT_CRITICAL(&network_lock);
                 (void)Network_ConfigureWifi();
             }
+            Api_ReleaseControl();
         }
         if (atomic_load(&network_sta_waiting) &&
             now - last_attempt >= pdMS_TO_TICKS(NETWORK_STA_RETRY_MS)) {
@@ -465,7 +529,7 @@ NetworkResult Network_Init(DeviceConfig *config)
 
     /* Stagger BLE controller bring-up after Wi-Fi PHY init to avoid simultaneous peak TX calibration surge. */
     vTaskDelay(pdMS_TO_TICKS(NETWORK_RADIO_STAGGER_MS));
-    if (nimble_port_init() != ESP_OK) {
+    if (BleService_Init() != BLE_SERVICE_OK || nimble_port_init() != ESP_OK) {
         return NETWORK_SETUP_ERROR;
     }
 

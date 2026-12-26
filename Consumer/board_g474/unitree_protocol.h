@@ -23,14 +23,22 @@
 /* GO-M8010-6 internal planetary reduction ratio (6.33:1). */
 #define UNITREE_GEAR_RATIO_NUM 633
 #define UNITREE_GEAR_RATIO_DEN 100
+#define UNITREE_GEAR_RATIO_F 6.33f
+#define UNITREE_MAX_OUT_TORQUE_NM 23.7f
 
-/* Bench-tunable rotor-side gains for GO-M8010-6 FOC position holding.
- * Effective output stiffness scales by gear_ratio^2 (~40.07x):
- *   kp_rotor = 1.0 N*m/rad -> ~40.1 N*m/rad output (~0.70 N*m/deg)
- *   kd_rotor = 0.05 N*m/(rad/s) -> ~2.0 N*m/(rad/s) output
- * Raw wire scaling: raw = gain * 1280. */
-#define UNITREE_HOLD_KP_RAW 1280U /* 1.00 rotor N*m/rad */
-#define UNITREE_HOLD_KD_RAW 64U   /* 0.05 rotor N*m/(rad/s) */
+/* Legacy conservative hold gains retained for Unitree_EncodeCommand(). */
+#define UNITREE_HOLD_KP_RAW 1280U /* 1.00 rotor N*m/rad (~40.1 output N*m/rad) */
+#define UNITREE_HOLD_KD_RAW 64U   /* 0.05 rotor N*m/(rad/s) (~2.0 output) */
+
+/* SRA_ver1.4 coupled 6-DOF tuned rotor-side MIT gains (raw = gain * 1280):
+ *   J2: Kp_r=4.00 (160.4 output N*m/rad), Kd_r=0.320 (12.83 output N*m*s/rad)
+ *   J3: Kp_r=1.42 ( 56.8 output N*m/rad), Kd_r=0.096 ( 3.84 output N*m*s/rad)
+ *   Teach hand-guidance damping: Kd_r=0.025 (~1.0 output N*m*s/rad) */
+#define UNITREE_J2_KP_RAW 5120U
+#define UNITREE_J2_KD_RAW 410U
+#define UNITREE_J3_KP_RAW 1813U
+#define UNITREE_J3_KD_RAW 123U
+#define UNITREE_TEACH_KD_RAW 32U
 #define UNITREE_MAX_TEMP_C 85
 
 typedef enum
@@ -66,9 +74,13 @@ uint16_t Unitree_CrcCcitt(uint16_t crc, const uint8_t *data, size_t length);
 int32_t Unitree_JointCdegToRotorCounts(int16_t position_cdeg);
 bool Unitree_RotorCountsToJointCdeg(int32_t rotor_counts, int16_t *position_cdeg);
 int32_t Unitree_RotorSpeedToOutput1e5Tps(int16_t rotor_speed_raw);
+int16_t Unitree_OutputTorqueNmToRaw(float torque_out_nm);
 
 size_t Unitree_EncodeCommand(uint8_t frame[UNITREE_CMD_BYTES], uint8_t motor_id, UnitreeCommand command,
                              int16_t position_cdeg);
+size_t Unitree_EncodeCommandEx(uint8_t frame[UNITREE_CMD_BYTES], uint8_t motor_id, UnitreeCommand command,
+                               int16_t position_cdeg, float torque_ff_out_nm, uint16_t kp_raw,
+                               uint16_t kd_raw);
 UnitreeReplyResult Unitree_DecodeFeedback(const uint8_t *frame, size_t length, uint8_t expected_motor_id,
                                           UnitreeFeedback *feedback);
 

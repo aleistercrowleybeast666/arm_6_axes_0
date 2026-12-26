@@ -1,8 +1,10 @@
-> **手机直连 CAN FD 版** 采用 STM32G474RET6 + ESP32-S3，支持手机绘制、下载和启动动作，以及拖动末端录制。见[安装与使用](docs/CONSUMER_G474_QUICKSTART.md)、[板级接线](hardware/docs/CONSUMER_G474.md)和[安装包与固件](release/consumer/)。下方 F407 说明对应原型板。
+> **当前样机 Arm-R9F · SRA 1.4** 使用 STM32G474RET6 + ESP32-S3、四轴 CyberGear 经典 CAN 和两轴宇树 GO-M8010-6 RS-485。先看[开发交接](docs/ARM_R9F_HANDOFF.md)、[无线与产品方案](docs/ARM_R9F_WIRELESS_DESIGN.md)、[Windows / Android 蓝牙控制台](docs/ARM_R9F_BLE.md)、[首次安装](docs/CONSUMER_G474_QUICKSTART.md)和[板级接线](hardware/docs/CONSUMER_G474.md)。当前仍在台架联调阶段，未完成整机验收。
+
+> `release/consumer/` 是 12 月 3 日的历史包（模型 `6683cdeb`）。请勿与本工作树的模型 `4425ba64`、固件和动作混用。以下 F407、触屏及单轴说明归档保留。
 
 > **消费版 / App / Python 与开发者仿真：** [首版产品规划](docs/CONSUMER_V1_PLAN.md) · [开发者模式、仿真与 ROS 2 决策](docs/DEVELOPER_SIM_AND_ROS2.md)。原始产品规划与开发者资料。
 
-> 当前开发入口：打开仓库根目录 `arm-development.code-workspace`。单电机/VOFA/共享触屏 PID 的现行说明见 [当前开发说明](docs/CURRENT_DEVELOPMENT.md)。以下原有六轴整机说明保留作背景，不代表当前单电机固件已经完成整机校准。
+> F407 开发入口为仓库根目录 `arm-development.code-workspace`。单电机/VOFA/共享触屏 PID 见 [旧版开发说明](docs/CURRENT_DEVELOPMENT.md)。
 
 # arm_0 Prototype 0 六轴机械臂控制固件
 

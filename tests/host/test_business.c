@@ -89,7 +89,7 @@ static void Test_CrcHeader(void)
     assert(!ferror(vector) && fclose(vector) == 0 && vector_bytes == 136);
     TrackHeader golden;
     assert(TrackFormat_DecodeHeader(file_bytes, &golden) == TRACK_OK);
-    assert(golden.count == 8 && golden.model_id == 0x6683CDEB);
+    assert(golden.count == 8 && golden.model_id == 0x4425BA64U);
     assert(TrackCrc_Compute(file_bytes + TRACK_HEADER_BYTES, vector_bytes - TRACK_HEADER_BYTES) ==
            golden.payload_crc);
     assert(TrackCrc_Compute((const uint8_t *)"123456789", 9) == 0xCBF43926);
@@ -366,14 +366,14 @@ static void Test_Startup(OperationManager *o, RobotControl *c)
 {
     assert(RobotControl_Init(c) == ARM_OK);
     OperationManager_Init(o, now_ms);
-    float last = -10;
+    float last = 10.0f;
     for (unsigned i = 0; i < 1000 && o->startup.state != STARTUP_READY; ++i)
     {
         Test_Tick(o, c);
         if (c->machine.state == ROBOT_STARTUP)
         {
             assert(RobotLimits_Check(&hard, &c->hold.q) == ARM_OK);
-            assert(c->hold.q.q[2] >= last - 1e-6f);
+            assert(c->hold.q.q[2] <= last + 1e-6f);
             last = c->hold.q.q[2];
         }
     }

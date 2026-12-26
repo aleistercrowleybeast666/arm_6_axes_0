@@ -6,6 +6,8 @@
 #define MOTION_PROGRAM_MAX_SAMPLES 2048U
 #define MOTION_PROGRAM_MAX_BYTES (TRACK_HEADER_BYTES + MOTION_PROGRAM_MAX_SAMPLES * TRACK_SAMPLE_BYTES)
 #define MOTION_PROGRAM_TEACH_PERIOD_MS 40U
+#define MOTION_PROGRAM_SPEED_MIN_PCT 10U
+#define MOTION_PROGRAM_SPEED_MAX_PCT 100U
 
 typedef enum
 {
@@ -50,6 +52,8 @@ typedef struct
      * drive mode confirmations before the first trajectory/recording tick. */
     void (*service)(void);
     uint32_t (*get_tick_ms)(void);
+    /* Optional, side-effect-free preflight using this boot's encoder offsets. */
+    bool (*can_encode_target)(const int16_t q_cdeg[AXIS_COUNT]);
 } MotionProgramIo;
 
 typedef struct
@@ -65,6 +69,10 @@ MotionProgramResult MotionProgram_BeginUpload(uint32_t file_bytes);
 MotionProgramResult MotionProgram_WriteChunk(uint32_t offset, const uint8_t *data, uint32_t length);
 MotionProgramResult MotionProgram_CommitUpload(void);
 MotionProgramResult MotionProgram_Start(uint32_t now_ms);
+MotionProgramResult MotionProgram_ReturnToInit(uint32_t now_ms);
+MotionProgramResult MotionProgram_MoveToJoints(const int16_t target_cdeg[AXIS_COUNT], uint16_t speed_pct,
+                                               uint32_t now_ms);
+MotionProgramResult MotionProgram_ReadCurrentJoints(int16_t q_cdeg[AXIS_COUNT]);
 MotionProgramResult MotionProgram_StartTeach(uint32_t now_ms);
 MotionProgramResult MotionProgram_FinishTeach(uint32_t now_ms);
 MotionProgramResult MotionProgram_ReadChunk(uint32_t offset, uint8_t *data, uint32_t length);

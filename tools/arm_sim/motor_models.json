@@ -1,0 +1,658 @@
+{
+  "schema_version": "ArmSimActuators.v1",
+  "board": "Arm-R9F",
+  "bambu_pc_material": {
+    "name": "Bambu Lab PC (0.20mm Standard, 15% Grid, 2 walls)",
+    "filament_density_kg_m3": 1200.0,
+    "preset_density_kg_m3": 1040.0,
+    "infill_ratio": 0.15,
+    "nozzle_mm": 0.4,
+    "layer_height_mm": 0.2,
+    "line_width_mm": 0.42,
+    "wall_loops": 2,
+    "top_shell_layers": 5,
+    "bottom_shell_layers": 3,
+    "flow_ratio": 0.94,
+    "tensile_strength_xy_mpa": 58.0,
+    "tensile_strength_z_mpa": 25.0,
+    "flexural_modulus_mpa": 2300.0,
+    "hdt_045mpa_c": 117.0
+  },
+  "joint_assignment": [
+    {
+      "joint": "J1",
+      "role": "Base Yaw (CAN ID 1)",
+      "model_id": "xiaomi-cybergear-r9f-v1",
+      "bus": "Classic CAN 2.0B Extended"
+    },
+    {
+      "joint": "J2",
+      "role": "Shoulder Pitch (RS-485 ID 2)",
+      "model_id": "unitree-go-m8010-6-r9f-v1",
+      "bus": "RS-485 half-duplex"
+    },
+    {
+      "joint": "J3",
+      "role": "Elbow Pitch (RS-485 ID 3)",
+      "model_id": "unitree-go-m8010-6-r9f-v1",
+      "bus": "RS-485 half-duplex"
+    },
+    {
+      "joint": "J4",
+      "role": "Forearm Roll (CAN ID 4)",
+      "model_id": "xiaomi-cybergear-r9f-v1",
+      "bus": "Classic CAN 2.0B Extended"
+    },
+    {
+      "joint": "J5",
+      "role": "Wrist Pitch (CAN ID 5)",
+      "model_id": "xiaomi-cybergear-r9f-v1",
+      "bus": "Classic CAN 2.0B Extended"
+    },
+    {
+      "joint": "J6",
+      "role": "Tool Roll (CAN ID 6)",
+      "model_id": "xiaomi-cybergear-r9f-v1",
+      "bus": "Classic CAN 2.0B Extended"
+    }
+  ],
+  "actuators": {
+    "unitree-go-m8010-6-r9f-v1": {
+      "model_id": "unitree-go-m8010-6-r9f-v1",
+      "manufacturer": "Unitree Robotics",
+      "model_name": "GO-M8010-6",
+      "bus_type": "RS-485 half-duplex",
+      "bus_baud_bps": 4000000,
+      "mit_gain_frame": "rotor",
+      "gear_ratio": 6.33,
+      "mass_total_kg": 0.53,
+      "mass_stator_kg": 0.465,
+      "mass_rotor_flange_kg": 0.065,
+      "outer_diameter_m": 0.0945,
+      "axial_length_m": 0.0423,
+      "housing_inertia_diag_kgm2": [
+        0.000374215775,
+        0.000374215775,
+        0.0005903776
+      ],
+      "v_bus_nominal": 24.0,
+      "v_bus_min": 12.0,
+      "v_bus_max": 30.0,
+      "torque_continuous_out_nm": {
+        "value": 12.0,
+        "unit": "N*m",
+        "provenance": "estimated",
+        "bounds": [
+          10.0,
+          14.0
+        ],
+        "note": "Unitree datasheet specifies peak 23.7 N*m; ~12 N*m (~50% peak) conservative continuous thermal ceiling pending thermal soak"
+      },
+      "torque_peak_out_nm": {
+        "value": 23.7,
+        "unit": "N*m",
+        "provenance": "datasheet",
+        "bounds": null,
+        "note": "Official peak output torque at 24 V"
+      },
+      "speed_rated_out_rads": {
+        "value": 22.0,
+        "unit": "rad/s",
+        "provenance": "estimated",
+        "bounds": [
+          20.0,
+          25.0
+        ],
+        "note": "Estimated loaded continuous knee speed at 24 V"
+      },
+      "speed_no_load_out_rads": {
+        "value": 30.0,
+        "unit": "rad/s",
+        "provenance": "datasheet",
+        "bounds": null,
+        "note": "Official max output speed 30 rad/s (~286.5 rpm) at 24 V"
+      },
+      "kt_out_nm_per_a": {
+        "value": 0.63895,
+        "unit": "N*m/A",
+        "provenance": "datasheet",
+        "bounds": null,
+        "note": "Official output torque constant (0.10094 N*m/A rotor)"
+      },
+      "current_continuous_a": {
+        "value": 18.8,
+        "unit": "A",
+        "provenance": "estimated",
+        "bounds": [
+          15.0,
+          22.0
+        ],
+        "note": "Corresponding to ~12 N*m continuous"
+      },
+      "current_peak_a": {
+        "value": 40.0,
+        "unit": "A",
+        "provenance": "datasheet",
+        "bounds": null,
+        "note": "Official max relative current"
+      },
+      "phase_resistance_ohm": {
+        "value": 0.18,
+        "unit": "Ohm",
+        "provenance": "estimated",
+        "bounds": [
+          0.12,
+          0.28
+        ],
+        "note": "Not published by Unitree; inferred from 24 V / 40 A peak envelope and class-matched QDD PMSM"
+      },
+      "phase_inductance_h": {
+        "value": 0.00012,
+        "unit": "H",
+        "provenance": "estimated",
+        "bounds": [
+          8e-05,
+          0.0002
+        ],
+        "note": "Not published by Unitree"
+      },
+      "max_temp_c": 85.0,
+      "tn_continuous_curve": [
+        [
+          0.0,
+          12.0
+        ],
+        [
+          20.0,
+          12.0
+        ],
+        [
+          24.0,
+          9.0
+        ],
+        [
+          27.0,
+          5.0
+        ],
+        [
+          30.0,
+          0.0
+        ]
+      ],
+      "j_rotor_kgm2": {
+        "value": 0.00015832,
+        "unit": "kg*m^2",
+        "provenance": "bench_validated",
+        "bounds": [
+          0.00015,
+          0.000166
+        ],
+        "note": "Global ODE fit across ramp, coast-down, square waves & 15 rad/s PI; J_out = 6.344e-3 kg*m^2"
+      },
+      "b_rotor_nms_per_rad": {
+        "value": 0.0006607,
+        "unit": "N*m*s/rad",
+        "provenance": "bench_validated",
+        "bounds": [
+          0.00055,
+          0.00075
+        ],
+        "note": "B_out = 26.473e-3 N*m*s/rad"
+      },
+      "tau_c_rotor_nm": {
+        "value": 0.0322,
+        "unit": "N*m",
+        "provenance": "bench_validated",
+        "bounds": [
+          0.028,
+          0.038
+        ],
+        "note": "tau_c_out = 0.204 N*m"
+      },
+      "tau_s_rotor_nm": {
+        "value": 0.0585,
+        "unit": "N*m",
+        "provenance": "bench_validated",
+        "bounds": [
+          0.053,
+          0.064
+        ],
+        "note": "tau_s_out = 0.370 N*m"
+      },
+      "w_stribeck_rotor_rads": {
+        "value": 0.5,
+        "unit": "rad/s",
+        "provenance": "bench_validated",
+        "bounds": [
+          0.3,
+          1.0
+        ],
+        "note": "Stribeck transition width"
+      },
+      "tau_i_s": {
+        "value": 0.00031,
+        "unit": "s",
+        "provenance": "bench_validated",
+        "bounds": [
+          0.0002,
+          0.0006
+        ],
+        "note": "Inner FOC torque lag (bw ~512 Hz)"
+      },
+      "internal_foc_hz": 6000.0,
+      "host_control_hz": 1000.0,
+      "bus_rtt_us": {
+        "value": 99.0,
+        "unit": "us",
+        "provenance": "bench_validated",
+        "bounds": [
+          97.0,
+          102.0
+        ],
+        "note": "Measured USART3 4 Mbit/s DMA RTT"
+      },
+      "transport_delay_s": {
+        "value": 0.001,
+        "unit": "s",
+        "provenance": "bench_validated",
+        "bounds": [
+          0.0009,
+          0.0012
+        ],
+        "note": "1-sample host 1 kHz ZOH + bus delay"
+      },
+      "encoder_bits": 15,
+      "pos_lsb_out_rad": 3.029187969758375e-05,
+      "vel_lsb_out_rads": 0.00387736060129072,
+      "tau_lsb_out_nm": 0.0247265625,
+      "pos_noise_std_out_rad": {
+        "value": 1.8675022996339326e-05,
+        "unit": "rad",
+        "provenance": "bench_validated",
+        "bounds": null,
+        "note": "Static std 0.00107 deg"
+      },
+      "vel_noise_std_out_rads": {
+        "value": 0.0346,
+        "unit": "rad/s",
+        "provenance": "bench_validated",
+        "bounds": null,
+        "note": "Static std 0.219 rad/s rotor"
+      },
+      "kp_range_native": [
+        0.0,
+        25.599
+      ],
+      "kd_range_native": [
+        0.0,
+        25.599
+      ],
+      "kp_scale_verified": {
+        "value": 1.029,
+        "unit": "-",
+        "provenance": "bench_validated",
+        "bounds": [
+          0.98,
+          1.06
+        ],
+        "note": "Verified on 30/15 deg native MIT PD steps (R^2=0.9993)"
+      },
+      "kd_scale_verified": {
+        "value": 1.06,
+        "unit": "-",
+        "provenance": "bench_validated",
+        "bounds": [
+          0.98,
+          1.08
+        ],
+        "note": "Verified on native Kd & MIT PD steps (R^2=0.9977)"
+      },
+      "default_vel_pi_out": {
+        "kp_out": 0.7212401999999999,
+        "ki_out": 10.017225,
+        "kp_rotor": 0.018,
+        "ki_rotor": 0.25,
+        "tau_lim_out": 7.596
+      },
+      "default_pos_cascade_out": {
+        "pos_kp": 28.0,
+        "vmax_out": 15.0,
+        "vel_kp_out": 0.7212401999999999,
+        "vel_ki_out": 10.017225,
+        "tau_lim_out": 7.596
+      },
+      "default_mit_pd_out": {
+        "kp_out": 40.0689,
+        "kd_out": 1.4024115000000001,
+        "kp_rotor": 1.0,
+        "kd_rotor": 0.035
+      },
+      "notes": [
+        "Bench-identified on Arm-R9F (ID=0, 24 V, 20-23 C, 0 CRC errors across 32,200+ endurance frames).",
+        "Telemetry fbk_tau attenuates ~0.61-0.73x on fast 4-25 ms reversals while converging to ~0.96x in steady state; mechanical plant uses unity cmd_tau.",
+        "Never hot-plug XT30 under 24 V power."
+      ],
+      "derived_output_side": {
+        "j_reflected_out_kgm2": 0.006343708247999999,
+        "b_out_nms_per_rad": 0.026473522229999998,
+        "tau_c_out_nm": 0.203826,
+        "tau_s_out_nm": 0.37030500000000005,
+        "mechanical_tau_s": 0.23962464053276827,
+        "torque_bw_hz": 513.4030422319205
+      }
+    },
+    "xiaomi-cybergear-r9f-v1": {
+      "model_id": "xiaomi-cybergear-r9f-v1",
+      "manufacturer": "Xiaomi Robotics",
+      "model_name": "CyberGear",
+      "bus_type": "Classic CAN 2.0B Extended",
+      "bus_baud_bps": 1000000,
+      "mit_gain_frame": "output",
+      "gear_ratio": 7.75,
+      "mass_total_kg": 0.317,
+      "mass_stator_kg": 0.282,
+      "mass_rotor_flange_kg": 0.035,
+      "outer_diameter_m": 0.0805,
+      "axial_length_m": 0.0365,
+      "housing_inertia_diag_kgm2": [
+        0.00015573285416666668,
+        0.00015573285416666668,
+        0.0002410785
+      ],
+      "v_bus_nominal": 24.0,
+      "v_bus_min": 16.0,
+      "v_bus_max": 28.0,
+      "torque_continuous_out_nm": {
+        "value": 4.0,
+        "unit": "N*m",
+        "provenance": "datasheet",
+        "bounds": null,
+        "note": "Official continuous rated output torque at 24 V"
+      },
+      "torque_peak_out_nm": {
+        "value": 12.0,
+        "unit": "N*m",
+        "provenance": "datasheet",
+        "bounds": null,
+        "note": "Official peak output torque"
+      },
+      "speed_rated_out_rads": {
+        "value": 25.13274122871834,
+        "unit": "rad/s",
+        "provenance": "datasheet",
+        "bounds": [
+          22.61946710584651,
+          27.64601535159018
+        ],
+        "note": "Official rated speed 240 rpm +/-10%"
+      },
+      "speed_no_load_out_rads": {
+        "value": 30.997047515419293,
+        "unit": "rad/s",
+        "provenance": "datasheet",
+        "bounds": [
+          27.89734276387736,
+          34.096752266961225
+        ],
+        "note": "Official no-load speed 296 rpm +/-10%"
+      },
+      "kt_out_nm_per_a": {
+        "value": 0.87,
+        "unit": "N*m/A",
+        "provenance": "datasheet",
+        "bounds": null,
+        "note": "Official output torque constant (0.1123 N*m/A rotor)"
+      },
+      "current_continuous_a": {
+        "value": 6.5,
+        "unit": "A",
+        "provenance": "datasheet",
+        "bounds": [
+          5.85,
+          7.15
+        ],
+        "note": "Official continuous max phase current 6.5 A +/-10%"
+      },
+      "current_peak_a": {
+        "value": 23.0,
+        "unit": "A",
+        "provenance": "datasheet",
+        "bounds": [
+          20.7,
+          25.3
+        ],
+        "note": "Official peak phase current 23 A +/-10%"
+      },
+      "phase_resistance_ohm": {
+        "value": 0.225,
+        "unit": "Ohm",
+        "provenance": "datasheet",
+        "bounds": [
+          0.2,
+          0.25
+        ],
+        "note": "Line-to-line 0.45 Ohm +/-10% -> R_phase = 0.225 Ohm"
+      },
+      "phase_inductance_h": {
+        "value": 0.000263,
+        "unit": "H",
+        "provenance": "datasheet",
+        "bounds": [
+          0.000187,
+          0.000339
+        ],
+        "note": "Official motor inductance 187-339 uH"
+      },
+      "max_temp_c": 80.0,
+      "tn_continuous_curve": [
+        [
+          0.0,
+          4.0
+        ],
+        [
+          25.13274122871834,
+          4.0
+        ],
+        [
+          25.499260371637153,
+          4.0
+        ],
+        [
+          26.10663495133118,
+          3.5
+        ],
+        [
+          26.703537555513243,
+          3.0
+        ],
+        [
+          27.31091213520727,
+          2.5
+        ],
+        [
+          27.8554548618295,
+          2.0
+        ],
+        [
+          28.379053637427795,
+          1.5
+        ],
+        [
+          28.902652413026097,
+          1.0
+        ],
+        [
+          29.174923776337213,
+          0.75
+        ],
+        [
+          30.997047515419293,
+          0.0
+        ]
+      ],
+      "j_rotor_kgm2": {
+        "value": 4.5e-05,
+        "unit": "kg*m^2",
+        "provenance": "estimated",
+        "bounds": [
+          3e-05,
+          7e-05
+        ],
+        "note": "Not published in datasheet; estimated from ~Ø58 mm outer-rotor BLDC bell + 7.75:1 sun/planets -> J_out = 2.70e-3 kg*m^2 (re-identify on CAN bench after U4 rework)"
+      },
+      "b_rotor_nms_per_rad": {
+        "value": 0.00025,
+        "unit": "N*m*s/rad",
+        "provenance": "estimated",
+        "bounds": [
+          0.00013,
+          0.0005
+        ],
+        "note": "Estimated from 0.5 Arms no-load current & 7.75:1 planetary loss -> B_out = 15.0e-3 N*m*s/rad"
+      },
+      "tau_c_rotor_nm": {
+        "value": 0.018,
+        "unit": "N*m",
+        "provenance": "estimated",
+        "bounds": [
+          0.01,
+          0.032
+        ],
+        "note": "Estimated kinetic Coulomb friction -> tau_c_out = 0.140 N*m"
+      },
+      "tau_s_rotor_nm": {
+        "value": 0.028,
+        "unit": "N*m",
+        "provenance": "estimated",
+        "bounds": [
+          0.016,
+          0.045
+        ],
+        "note": "Estimated static breakaway friction -> tau_s_out = 0.217 N*m"
+      },
+      "w_stribeck_rotor_rads": {
+        "value": 0.5,
+        "unit": "rad/s",
+        "provenance": "estimated",
+        "bounds": [
+          0.3,
+          1.0
+        ],
+        "note": "Stribeck transition width"
+      },
+      "tau_i_s": {
+        "value": 0.0006,
+        "unit": "s",
+        "provenance": "estimated",
+        "bounds": [
+          0.0003,
+          0.0012
+        ],
+        "note": "Estimated FOC current loop with default cur_kp=0.125, cur_ki=0.0158, cur_filt_gain=0.1 (~265 Hz)"
+      },
+      "internal_foc_hz": 20000.0,
+      "host_control_hz": 1000.0,
+      "bus_rtt_us": {
+        "value": 320.0,
+        "unit": "us",
+        "provenance": "estimated",
+        "bounds": [
+          220.0,
+          500.0
+        ],
+        "note": "Classic CAN 1 Mbps 29-bit ext 8B request+reply (~260 us wire + MCU)"
+      },
+      "transport_delay_s": {
+        "value": 0.001,
+        "unit": "s",
+        "provenance": "estimated",
+        "bounds": [
+          0.0005,
+          0.002
+        ],
+        "note": "1-sample host 1 kHz ZOH + CAN scheduling delay"
+      },
+      "encoder_bits": 14,
+      "pos_lsb_out_rad": 0.00038147554741741054,
+      "vel_lsb_out_rads": 0.0009155413138017853,
+      "tau_lsb_out_nm": 0.0003662165255207141,
+      "pos_noise_std_out_rad": {
+        "value": 0.00019174759848570515,
+        "unit": "rad",
+        "provenance": "estimated",
+        "bounds": null,
+        "note": "~0.5 LSB of 14-bit encoder (0.011 deg)"
+      },
+      "vel_noise_std_out_rads": {
+        "value": 0.04,
+        "unit": "rad/s",
+        "provenance": "estimated",
+        "bounds": [
+          0.02,
+          0.08
+        ],
+        "note": "Estimated internal speed observer noise"
+      },
+      "kp_range_native": [
+        0.0,
+        500.0
+      ],
+      "kd_range_native": [
+        0.0,
+        5.0
+      ],
+      "kp_scale_verified": {
+        "value": 1.0,
+        "unit": "-",
+        "provenance": "datasheet",
+        "bounds": [
+          0.95,
+          1.05
+        ],
+        "note": "MIT law tau_out = Kp*(q*-q) + Kd*(w*-w) + tau_ff"
+      },
+      "kd_scale_verified": {
+        "value": 1.0,
+        "unit": "-",
+        "provenance": "datasheet",
+        "bounds": [
+          0.95,
+          1.05
+        ],
+        "note": "Direct output-side N*m*s/rad"
+      },
+      "default_vel_pi_out": {
+        "kp_out": 0.45,
+        "ki_out": 6.0,
+        "tau_lim_out": 4.0,
+        "firmware_default_spd_kp": 1.0,
+        "firmware_default_spd_ki": 0.002
+      },
+      "default_pos_cascade_out": {
+        "pos_kp": 24.0,
+        "vmax_out": 15.0,
+        "vel_kp_out": 0.45,
+        "vel_ki_out": 6.0,
+        "tau_lim_out": 4.0,
+        "firmware_default_loc_kp": 30.0
+      },
+      "default_mit_pd_out": {
+        "kp_out": 25.0,
+        "kd_out": 1.0
+      },
+      "notes": [
+        "Electrical, mass, dimensions & T-N curve come from Xiaomi official datasheet + SRA_CyberGear_Analysis/official/TN.csv.",
+        "Dynamic parameters (J_rotor, B, tau_c, tau_s, tau_i) are physics-based estimates pending Arm-R9F CAN bench identification after U4 transceiver replacement.",
+        "CAUTION: CyberGear MIT Kp/Kd are in OUTPUT-shaft units (N*m/rad, N*m*s/rad), whereas Unitree GO-M8010-6 Kp/Kd are in ROTOR-shaft units (divide output gain by 6.33^2 = 40.07)."
+      ],
+      "derived_output_side": {
+        "j_reflected_out_kgm2": 0.0027028125000000004,
+        "b_out_nms_per_rad": 0.015015625,
+        "tau_c_out_nm": 0.13949999999999999,
+        "tau_s_out_nm": 0.217,
+        "mechanical_tau_s": 0.18000000000000002,
+        "torque_bw_hz": 265.25823848649225
+      }
+    }
+  }
+}

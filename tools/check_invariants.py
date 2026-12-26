@@ -3,6 +3,7 @@ from pathlib import Path
 import re
 import subprocess
 import hashlib
+import json
 ROOT=Path(__file__).resolve().parents[1]
 def require(condition,message):
     if not condition:raise SystemExit(message)
@@ -68,7 +69,10 @@ for folder in ['RobotMath','RobotMotion','Teach','Task','Motor','Safety','App','
 for axis in range(1,7):
     require(re.search(r'#define\s+MOTOR_J'+str(axis)+r'_ID\s+MOTOR_UNASSIGNED_ID',hw),'Assigned default motor ID')
 geometry=(ROOT/'RobotMath/robot_geometry.c').read_text(encoding='utf-8')
-require(hashlib.sha256(geometry.encode()).hexdigest()=='9743ae2a37aed52e913af4ab4bafd64f35ae55d4410c7b932b475caef5164af1','Frozen geometry/poses changed')
+# Active geometry and the archived F407 mechanical source are different baselines.
+require(hashlib.sha256(geometry.encode()).hexdigest()=='41fdb45f625bb9bda578842254a7d0bff3f8018835215e139d25c0c4bc356655','SRA v1.4 frozen geometry/poses changed')
+baseline=json.loads((ROOT/'tests/vectors/mechanical_baseline.json').read_text(encoding='utf-8'))
+require(baseline['model_id_hex']=='4425ba64' and baseline['mechanical_sha']=='SRA_ver1.4-Arm-R9F-2026-12-25','SRA v1.4 vectors changed')
 require((ROOT/'docs/mechanical_source/SOURCE_SHA').read_text().strip()=='1b1cc4982e09ccf0d09f9921e68e24940a76d877','Mechanical baseline SHA changed')
 ff=(ROOT/'FATFS/Target/ffconf.h').read_text(encoding='utf-8')
 for name,value in [('_USE_LFN','1'),('_MAX_LFN','31'),('_FS_REENTRANT','0')]:

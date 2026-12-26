@@ -1,0 +1,142 @@
+{
+  "schema_version": "ArmLlmTools.v1",
+  "robot_model": "SRA_ver1.4",
+  "board": "Arm-R9F",
+  "safety_policy": {
+    "server_side_checks": [
+      "soft_joint_limits",
+      "coupled_table_guard_q2_plus_q3_le_115deg",
+      "fcl_3d_non_adjacent_self_collision",
+      "static_gravity_torque_continuous_margin"
+    ],
+    "default_initial_pose": "INIT_PRONE",
+    "init_prone_deg": [0.0, 100.5, 12.0, 0.0, -22.5, 0.0],
+    "camera_status": "reserved_not_mounted"
+  },
+  "tools": [
+    {
+      "name": "get_robot_state",
+      "description": "Read current 6-axis joint angles (deg), TCP Cartesian pose (x,y,z mm), gravity torque load (N*m), and motion readiness.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "return_to_initial_pose",
+      "description": "Smoothly and safely return the 6-axis arm to the forward flat prone initial pose (INIT_PRONE: [0, 100.5, 12, 0, -22.5, 0] deg).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "wait": {
+            "type": "boolean",
+            "default": true,
+            "description": "Wait until arrival and settling at INIT_PRONE."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "move_to_named_pose",
+      "description": "Move smoothly to a verified collision-free named pose.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "pose_name": {
+            "type": "string",
+            "enum": ["INIT_PRONE", "HOME_READY", "WORK_FRONT", "CAKE_APPROACH", "STOW_FOLDED"]
+          },
+          "speed_pct": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 80,
+            "default": 40
+          }
+        },
+        "required": ["pose_name"]
+      }
+    },
+    {
+      "name": "move_joints",
+      "description": "Move all 6 joints smoothly to target angles in degrees after mandatory limit, table-guard, 3D FCL collision, and torque validation.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "joints_deg": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 6,
+            "maxItems": 6,
+            "description": "[J1, J2, J3, J4, J5, J6] in degrees."
+          },
+          "speed_pct": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 80,
+            "default": 40
+          },
+          "dry_run": {
+            "type": "boolean",
+            "default": false,
+            "description": "If true, validate safety without commanding hardware."
+          }
+        },
+        "required": ["joints_deg"]
+      }
+    },
+    {
+      "name": "plan_and_move_cartesian",
+      "description": "Solve 6-DOF inverse kinematics for a base-frame TCP target (mm, optional XYZ Euler deg), verify FCL collision & torque limits, and optionally execute.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "x_mm": { "type": "number", "description": "Forward X in base frame (mm)." },
+          "y_mm": { "type": "number", "description": "Left Y in base frame (mm)." },
+          "z_mm": { "type": "number", "description": "Height Z above aluminum base plate (mm, keep >= 35 mm)." },
+          "euler_xyz_deg": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 3,
+            "maxItems": 3,
+            "description": "Optional target TCP orientation [roll, pitch, yaw] in deg."
+          },
+          "speed_pct": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 70,
+            "default": 35
+          },
+          "execute": {
+            "type": "boolean",
+            "default": false,
+            "description": "Set false first to dry-run check reachability & collision; set true to move."
+          }
+        },
+        "required": ["x_mm", "y_mm", "z_mm"]
+      }
+    },
+    {
+      "name": "emergency_stop",
+      "description": "Immediately halt any active motion and hold current joint positions.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "observe_scene_camera",
+      "description": "[FUTURE SLOT - camera not yet mounted] Capture calibrated RGB-D frame and return detected object 3D poses in robot base frame (mm).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "camera_id": { "type": "string", "default": "wrist_rgbd" },
+          "query": { "type": "string", "description": "Optional object/target description for VLM grounding." }
+        },
+        "required": []
+      }
+    }
+  ]
+}

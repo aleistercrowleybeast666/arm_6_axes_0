@@ -2,11 +2,13 @@
 #include "action_control.h"
 
 #include <math.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "board_link.h"
+#include "ble_remote.h"
 #include "cJSON.h"
 #include "esp_app_desc.h"
 #include "esp_http_server.h"
@@ -21,6 +23,9 @@
 #include "mbedtls/base64.h"
 #include "network.h"
 #include "pin_diag.h"
+#include "robot_fk.h"
+#include "robot_geometry.h"
+#include "robot_limits.h"
 #include "track_format.h"
 #include "transfer.h"
 
@@ -64,6 +69,10 @@ static const char api_ota_html[] =
     "<button id='fbtn' onclick='flash()'>开始无线烧录</button>"
     "<div class='bar'><div class='fill' id='prog'></div></div>"
     "<pre id='flog'>就绪</pre></div>"
+    "<div class='card'><strong>机械臂快捷控制 (SRA_ver1.4)</strong>"
+    "<button onclick=\"robotCmd('/robot/return-init')\">回初始姿态（往前趴平）</button>"
+    "<button style='background:#dc2626' onclick=\"robotCmd('/robot/stop')\">软件停止 / 保持（非实体急停）</button>"
+    "<pre id='rlog'>就绪（输入上方密码后可操控）</pre></div>"
     "<div class='card'><strong>连接路由器 Wi-Fi (可选)</strong>"
     "<label>路由器 SSID (留空清除)</label><input id='ssid' placeholder='Wi-Fi 名称'>"
     "<label>路由器密码</label><input id='wpass' type='password' placeholder='Wi-Fi 密码'>"
@@ -83,6 +92,10 @@ static const char api_ota_html[] =
     "x.onload=()=>{btn.disabled=false;log.textContent='HTTP '+x.status+'\\n'+x.responseText;setTimeout(refresh,1500);};"
     "x.onerror=()=>{btn.disabled=false;log.textContent='网络中断（设备可能正在重启）';};"
     "x.send(f);}"
+    "async function robotCmd(path){let pw=document.getElementById('pw').value,log=document.getElementById('rlog');"
+    "if(!pw){log.textContent='请先输入上方密码';return;}"
+    "let r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-OTA-Password':pw},body:'{}'});"
+    "log.textContent='HTTP '+r.status+'\\n'+await r.text();setTimeout(refresh,500);}"
     "async function saveWifi(){let pw=document.getElementById('pw').value,log=document.getElementById('wlog');"
     "if(!pw){log.textContent='请在上方输入烧录密码';return;}"
     "let r=await fetch('/wifi',{method:'POST',headers:{'Content-Type':'application/json','X-OTA-Password':pw},"
@@ -434,6 +447,7 @@ static esp_err_t Api_Status(httpd_req_t *req)
     cJSON_AddStringToObject(doc, "staIp", net.sta_ip);
     cJSON_AddBoolToObject(doc, "staConnected", net.sta_connected);
     cJSON_AddBoolToObject(doc, "bleConnected", net.ble_connected);
+    cJSON_AddNumberToObject(doc, "bleControl", BLE_REMOTE_VERSION);
     cJSON_AddBoolToObject(doc, "stmLink", stm.fresh);
     cJSON_AddBoolToObject(doc, "stmReady", stm.fresh && (stm.flags & MOTION_WIRE_EXECUTE));
     cJSON_AddBoolToObject(doc, "stmOta", stm.fresh && (stm.flags & MOTION_WIRE_OTA_STM));
@@ -968,6 +982,251 @@ static esp_err_t Api_Control(httpd_req_t *req)
     return Api_SendJson(req, "200 OK", json);
 }
 
+static esp_err_t Api_RobotState(httpd_req_t *req)
+{
+    BoardLinkStatus stm = BoardLink_GetStatus();
+    cJSON *doc = cJSON_CreateObject();
+    if (!doc) {
+        return Api_Error(req, "500 Internal Server Error", "response_error");
+    }
+    cJSON_AddStringToObject(doc, "model", "SRA_ver1.4");
+    cJSON_AddStringToObject(doc, "board", "Arm-R9F");
+    bool compatible = stm.fresh && stm.model_id == TrackFormat_GetModelId();
+    cJSON_AddBoolToObject(doc, "stmLink", stm.fresh);
+    cJSON_AddBoolToObject(doc, "modelMatch", compatible);
+    cJSON_AddBoolToObject(doc, "canExecute", compatible && (stm.flags & MOTION_WIRE_EXECUTE));
+    cJSON_AddBoolToObject(doc, "canTeach", compatible && (stm.flags & MOTION_WIRE_TEACH));
+    cJSON_AddNumberToObject(doc, "stmBoot", stm.fresh ? stm.boot : 0);
+    cJSON_AddNumberToObject(doc, "stmState", stm.fresh ? stm.state : 0);
+    cJSON_AddNumberToObject(doc, "motionResult", stm.fresh ? stm.motion_result : 0);
+    cJSON_AddNumberToObject(doc, "owner", stm.fresh ? stm.owner : 0);
+
+    JointVec6f init_pose, home_pose;
+    if (RobotGeometry_GetFrozenPose(ROBOT_INIT_PRONE, &init_pose) == ARM_OK) {
+        cJSON *arr = cJSON_AddArrayToObject(doc, "initProneDeg");
+        for (unsigned i = 0; arr && i < AXIS_COUNT; ++i)
+            cJSON_AddItemToArray(arr, cJSON_CreateNumber(round(RobotMath_RadToDeg(init_pose.q[i]) * 100.0) / 100.0));
+    }
+    if (RobotGeometry_GetFrozenPose(ROBOT_HOME, &home_pose) == ARM_OK) {
+        cJSON *arr = cJSON_AddArrayToObject(doc, "homeReadyDeg");
+        for (unsigned i = 0; arr && i < AXIS_COUNT; ++i)
+            cJSON_AddItemToArray(arr, cJSON_CreateNumber(round(RobotMath_RadToDeg(home_pose.q[i]) * 100.0) / 100.0));
+    }
+
+    RobotLimits hard_lim, soft_lim;
+    if (RobotLimits_MakeCad(&hard_lim, &soft_lim, RobotMath_DegToRad(ROBOT_DEFAULT_SOFT_MARGIN_DEG)) == ARM_OK) {
+        cJSON *lim_arr = cJSON_AddArrayToObject(doc, "softLimitsDeg");
+        for (unsigned i = 0; lim_arr && i < AXIS_COUNT; ++i) {
+            cJSON *pair = cJSON_CreateArray();
+            if (pair) {
+                cJSON_AddItemToArray(pair, cJSON_CreateNumber(round(RobotMath_RadToDeg(soft_lim.lower_rad.q[i]) * 10.0) / 10.0));
+                cJSON_AddItemToArray(pair, cJSON_CreateNumber(round(RobotMath_RadToDeg(soft_lim.upper_rad.q[i]) * 10.0) / 10.0));
+                cJSON_AddItemToArray(lim_arr, pair);
+            }
+        }
+    }
+
+    bool joints_valid = false;
+    if (compatible && stm.boot != 0U) {
+        uint8_t telemetry[MOTION_WIRE_TELEMETRY_BYTES];
+        BoardLinkStatus reply = {0};
+        if (BoardLink_Exchange(MOTION_WIRE_GET_JOINTS, stm.boot, NULL, 0U, telemetry, sizeof(telemetry), &reply) ==
+            BOARD_LINK_OK) {
+            joints_valid = true;
+            cJSON *q_arr = cJSON_AddArrayToObject(doc, "jointsDeg");
+            cJSON *g_arr = cJSON_AddArrayToObject(doc, "gravityTorqueNm");
+            JointVec6f q_rad;
+            for (unsigned i = 0; i < AXIS_COUNT; ++i) {
+                double deg = (double)MotionWire_ReadS16(telemetry + i * 2U) * 0.01;
+                double nm = (double)MotionWire_ReadS16(telemetry + 12U + i * 2U) * 0.01;
+                q_rad.q[i] = RobotMath_DegToRad((float)deg);
+                if (q_arr) cJSON_AddItemToArray(q_arr, cJSON_CreateNumber(deg));
+                if (g_arr) cJSON_AddItemToArray(g_arr, cJSON_CreateNumber(nm));
+            }
+            RobotPose tcp;
+            if (RobotFK_Solve(&q_rad, &tcp) == ARM_OK) {
+                cJSON *tcp_obj = cJSON_AddObjectToObject(doc, "tcp");
+                if (tcp_obj) {
+                    cJSON_AddNumberToObject(tcp_obj, "xMm", round((double)tcp.position_mm.x * 10.0) / 10.0);
+                    cJSON_AddNumberToObject(tcp_obj, "yMm", round((double)tcp.position_mm.y * 10.0) / 10.0);
+                    cJSON_AddNumberToObject(tcp_obj, "zMm", round((double)tcp.position_mm.z * 10.0) / 10.0);
+                    cJSON *quat = cJSON_AddArrayToObject(tcp_obj, "quatWxyz");
+                    if (quat) {
+                        cJSON_AddItemToArray(quat, cJSON_CreateNumber(tcp.orientation.w));
+                        cJSON_AddItemToArray(quat, cJSON_CreateNumber(tcp.orientation.x));
+                        cJSON_AddItemToArray(quat, cJSON_CreateNumber(tcp.orientation.y));
+                        cJSON_AddItemToArray(quat, cJSON_CreateNumber(tcp.orientation.z));
+                    }
+                }
+            }
+        }
+    }
+    cJSON_AddBoolToObject(doc, "jointsValid", joints_valid);
+    return Api_SendJson(req, "200 OK", doc);
+}
+
+static esp_err_t Api_RobotReturnInit(httpd_req_t *req)
+{
+    if (ActionControl_IsReserved(NULL)) {
+        return Api_Error(req, API_STATUS_CONFLICT, "device_busy");
+    }
+    BoardLinkStatus stm = {0};
+    uint8_t zero[4] = {0};
+    if (BoardLink_Exchange(MOTION_WIRE_STATUS, 0, zero, sizeof(zero), NULL, 0, &stm) != BOARD_LINK_OK ||
+        stm.boot == 0U) {
+        return Api_Error(req, "503 Service Unavailable", "stm_link_unconfirmed");
+    }
+    if (stm.model_id != TrackFormat_GetModelId()) {
+        return Api_Error(req, API_STATUS_CONFLICT, "model_mismatch");
+    }
+    if (!(stm.flags & MOTION_WIRE_EXECUTE)) {
+        return Api_Error(req, API_STATUS_CONFLICT, "hardware_locked");
+    }
+    if (stm.owner == UINT32_MAX || stm.state == MOTION_PROGRAM_PLAYING || stm.state == MOTION_PROGRAM_TEACHING ||
+        stm.state == MOTION_PROGRAM_FAULT) {
+        return Api_Error(req, API_STATUS_CONFLICT, "device_busy");
+    }
+    uint32_t next_owner = stm.owner + 1U;
+    uint8_t payload[4];
+    MotionWire_WriteU32(payload, next_owner);
+    BoardLinkStatus reply = {0};
+    BoardLinkResult res = BoardLink_Exchange(MOTION_WIRE_RETURN_INIT, stm.boot, payload, sizeof(payload),
+                                             NULL, 0, &reply);
+    if (res == BOARD_LINK_REJECTED) {
+        return Api_Error(req, API_STATUS_CONFLICT,
+                         reply.result == MOTION_PROGRAM_LIMIT ? "trajectory_limit" : "return_init_rejected");
+    }
+    if (res != BOARD_LINK_OK) {
+        return Api_Error(req, "503 Service Unavailable", "stm_command_failed");
+    }
+    cJSON *doc = cJSON_CreateObject();
+    if (doc) {
+        cJSON_AddBoolToObject(doc, "ok", true);
+        cJSON_AddStringToObject(doc, "command", "return_init");
+        cJSON_AddNumberToObject(doc, "owner", reply.owner);
+        cJSON_AddNumberToObject(doc, "stmState", reply.state);
+        JointVec6f init_pose;
+        if (RobotGeometry_GetFrozenPose(ROBOT_INIT_PRONE, &init_pose) == ARM_OK) {
+            cJSON *arr = cJSON_AddArrayToObject(doc, "targetDeg");
+            for (unsigned i = 0; arr && i < AXIS_COUNT; ++i)
+                cJSON_AddItemToArray(arr, cJSON_CreateNumber(round(RobotMath_RadToDeg(init_pose.q[i]) * 100.0) / 100.0));
+        }
+    }
+    return Api_SendJson(req, "200 OK", doc);
+}
+
+static esp_err_t Api_RobotMoveJoints(httpd_req_t *req)
+{
+    if (ActionControl_IsReserved(NULL)) {
+        return Api_Error(req, API_STATUS_CONFLICT, "device_busy");
+    }
+    cJSON *json = Api_ReadJson(req);
+    if (!json) {
+        return Api_Error(req, "400 Bad Request", "invalid_json");
+    }
+    const cJSON *joints = cJSON_GetObjectItemCaseSensitive(json, "jointsDeg");
+    if (!cJSON_IsArray(joints) || cJSON_GetArraySize(joints) != AXIS_COUNT) {
+        cJSON_Delete(json);
+        return Api_Error(req, "400 Bad Request", "invalid_joints");
+    }
+    int16_t target_cdeg[AXIS_COUNT];
+    double target_deg[AXIS_COUNT];
+    for (unsigned i = 0; i < AXIS_COUNT; ++i) {
+        const cJSON *item = cJSON_GetArrayItem(joints, (int)i);
+        if (!cJSON_IsNumber(item) || !isfinite(item->valuedouble) ||
+            item->valuedouble < -320.0 || item->valuedouble > 320.0) {
+            cJSON_Delete(json);
+            return Api_Error(req, "400 Bad Request", "invalid_joint_value");
+        }
+        target_deg[i] = item->valuedouble;
+        target_cdeg[i] = (int16_t)lround(item->valuedouble * 100.0);
+    }
+    uint32_t speed_pct = 50U;
+    const cJSON *spd_item = cJSON_GetObjectItemCaseSensitive(json, "speedPct");
+    if (spd_item != NULL) {
+        if (!Api_GetU32(json, "speedPct", &speed_pct) ||
+            speed_pct < MOTION_PROGRAM_SPEED_MIN_PCT || speed_pct > MOTION_PROGRAM_SPEED_MAX_PCT) {
+            cJSON_Delete(json);
+            return Api_Error(req, "400 Bad Request", "invalid_speed_pct");
+        }
+    }
+    cJSON_Delete(json);
+
+    BoardLinkStatus stm = {0};
+    uint8_t zero[4] = {0};
+    if (BoardLink_Exchange(MOTION_WIRE_STATUS, 0, zero, sizeof(zero), NULL, 0, &stm) != BOARD_LINK_OK ||
+        stm.boot == 0U) {
+        return Api_Error(req, "503 Service Unavailable", "stm_link_unconfirmed");
+    }
+    if (stm.model_id != TrackFormat_GetModelId()) {
+        return Api_Error(req, API_STATUS_CONFLICT, "model_mismatch");
+    }
+    if (!(stm.flags & MOTION_WIRE_EXECUTE)) {
+        return Api_Error(req, API_STATUS_CONFLICT, "hardware_locked");
+    }
+    if (stm.owner == UINT32_MAX || stm.state == MOTION_PROGRAM_PLAYING || stm.state == MOTION_PROGRAM_TEACHING ||
+        stm.state == MOTION_PROGRAM_FAULT) {
+        return Api_Error(req, API_STATUS_CONFLICT, "device_busy");
+    }
+    uint8_t payload[MOTION_WIRE_MOVE_JOINTS_BYTES];
+    MotionWire_WriteU32(payload, stm.owner + 1U);
+    for (unsigned i = 0; i < AXIS_COUNT; ++i) {
+        MotionWire_WriteS16(payload + 4U + i * 2U, target_cdeg[i]);
+    }
+    MotionWire_WriteU16(payload + 16U, (uint16_t)speed_pct);
+    BoardLinkStatus reply = {0};
+    BoardLinkResult res = BoardLink_Exchange(MOTION_WIRE_MOVE_JOINTS, stm.boot, payload, sizeof(payload),
+                                             NULL, 0, &reply);
+    if (res == BOARD_LINK_REJECTED) {
+        return Api_Error(req, API_STATUS_CONFLICT,
+                         reply.result == MOTION_PROGRAM_LIMIT ? "trajectory_limit" : "move_joints_rejected");
+    }
+    if (res != BOARD_LINK_OK) {
+        return Api_Error(req, "503 Service Unavailable", "stm_command_failed");
+    }
+    cJSON *doc = cJSON_CreateObject();
+    if (doc) {
+        cJSON_AddBoolToObject(doc, "ok", true);
+        cJSON_AddStringToObject(doc, "command", "move_joints");
+        cJSON_AddNumberToObject(doc, "owner", reply.owner);
+        cJSON_AddNumberToObject(doc, "speedPct", speed_pct);
+        cJSON_AddNumberToObject(doc, "stmState", reply.state);
+        cJSON *arr = cJSON_AddArrayToObject(doc, "targetDeg");
+        for (unsigned i = 0; arr && i < AXIS_COUNT; ++i)
+            cJSON_AddItemToArray(arr, cJSON_CreateNumber(target_deg[i]));
+    }
+    return Api_SendJson(req, "200 OK", doc);
+}
+
+static esp_err_t Api_RobotStop(httpd_req_t *req)
+{
+    BoardLinkStatus stm = {0};
+    uint8_t zero[4] = {0};
+    if (BoardLink_Exchange(MOTION_WIRE_STATUS, 0, zero, sizeof(zero), NULL, 0, &stm) != BOARD_LINK_OK ||
+        stm.boot == 0U) {
+        return Api_Error(req, "503 Service Unavailable", "stm_link_unconfirmed");
+    }
+    if (stm.owner != 0U) {
+        uint8_t payload[4];
+        MotionWire_WriteU32(payload, stm.owner);
+        BoardLinkStatus reply = {0};
+        BoardLinkResult res = BoardLink_Exchange(MOTION_WIRE_STOP, stm.boot, payload, sizeof(payload),
+                                                 NULL, 0, &reply);
+        if (res != BOARD_LINK_OK || reply.state == MOTION_PROGRAM_PLAYING ||
+            reply.state == MOTION_PROGRAM_TEACHING || reply.state == MOTION_PROGRAM_FAULT) {
+            return Api_Error(req, "503 Service Unavailable", "stm_stop_failed");
+        }
+        stm = reply;
+    }
+    cJSON *doc = cJSON_CreateObject();
+    if (doc) {
+        cJSON_AddBoolToObject(doc, "ok", true);
+        cJSON_AddStringToObject(doc, "command", "stop");
+        cJSON_AddNumberToObject(doc, "stmState", stm.state);
+    }
+    return Api_SendJson(req, "200 OK", doc);
+}
+
 static esp_err_t Api_Locked(httpd_req_t *req)
 {
     return Api_Error(req, API_STATUS_CONFLICT, "hardware_locked");
@@ -982,6 +1241,21 @@ typedef struct {
     bool large_body;
 } ApiRoute;
 
+/* HTTP, optional HTTPS and the BLE worker share a non-reentrant action journal
+ * and OTA workspace. Reject contention instead of queuing a delayed start. */
+static atomic_flag api_control_busy = ATOMIC_FLAG_INIT;
+static atomic_bool api_control_ready;
+
+bool Api_TryAcquireControl(void)
+{
+    return atomic_load(&api_control_ready) && !atomic_flag_test_and_set(&api_control_busy);
+}
+
+void Api_ReleaseControl(void)
+{
+    atomic_flag_clear(&api_control_busy);
+}
+
 static esp_err_t Api_Dispatch(httpd_req_t *req)
 {
     const ApiRoute *route = req->user_ctx;
@@ -993,7 +1267,16 @@ static esp_err_t Api_Dispatch(httpd_req_t *req)
         Api_Error(req, "401 Unauthorized", "authentication_required");
         return ESP_FAIL;
     }
-    return route->handler(req);
+    if (route->handler == Api_RobotStop || route->handler == Api_RobotState ||
+        route->handler == Api_Status || route->handler == Api_WebPage)
+        return route->handler(req);
+    if (!Api_TryAcquireControl()) {
+        Api_Error(req, API_STATUS_CONFLICT, "device_busy");
+        return ESP_FAIL;
+    }
+    esp_err_t result = route->handler(req);
+    Api_ReleaseControl();
+    return result;
 }
 
 static bool Api_RegisterRoutes(httpd_handle_t server, const ApiRoute *routes, size_t count)
@@ -1025,6 +1308,10 @@ ApiResult Api_Init(DeviceConfig *config)
         {"/diag/stm-pins", HTTP_GET, Api_DiagStmPins, false, false},
         {"/bench/read", HTTP_GET, Api_BenchRead, false, false},
         {"/bench/write", HTTP_POST, Api_BenchWrite, false, false},
+        {"/robot/state", HTTP_GET, Api_RobotState, true, false},
+        {"/robot/return-init", HTTP_POST, Api_RobotReturnInit, true, false},
+        {"/robot/move-joints", HTTP_POST, Api_RobotMoveJoints, true, false},
+        {"/robot/stop", HTTP_POST, Api_RobotStop, true, false},
         {"/v1/device", HTTP_GET, Api_Device, true, false},
         {"/v1/actions", HTTP_GET, Api_Actions, true, false},
         {"/v1/uploads", HTTP_POST, Api_NewUpload, true, false},
@@ -1047,6 +1334,7 @@ ApiResult Api_Init(DeviceConfig *config)
         return API_START_ERROR;
     }
     api_config = config;
+    atomic_store(&api_control_ready, true);
 
     httpd_config_t http_cfg = HTTPD_DEFAULT_CONFIG();
     http_cfg.uri_match_fn = httpd_uri_match_wildcard;

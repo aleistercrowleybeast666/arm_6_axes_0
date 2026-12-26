@@ -29,6 +29,7 @@ MXTmpFiles/
 .eide/env.local.ini
 .vscode/.browse*
 .vscode/ipch/
+/3D_model/SRA_ver1.4.zip
 
 
 # Local DGUS editing sample; complete native source lives in dgus_secure.

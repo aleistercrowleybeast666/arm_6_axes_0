@@ -26,7 +26,7 @@ set(PORTABLE_SOURCES
     Motor/cascade_pid.c Motor/cascade_trial.c Motor/motor_discovery.c Motor/velocity_trial.c Motor/motor_identity.c Motor/current_pid_trial.c Motor/six_axis_path.c
     Motor/single_axis.c
     RobotMath/robot_math_types.c RobotMath/robot_geometry.c RobotMath/robot_fk.c
-    RobotMath/robot_jacobian.c RobotMath/robot_ik.c RobotMath/robot_limits.c
+    RobotMath/robot_dynamics.c RobotMath/robot_jacobian.c RobotMath/robot_ik.c RobotMath/robot_limits.c
     RobotMotion/robot_trajectory.c Teach/teach_recorder.c Teach/teach_player.c Task/recipe.c
     Motor/robot_joint_map.c Motor/motor_manager.c Safety/robot_state_machine.c App/robot_control.c
     Drivers/CyberGear/cybergear_protocol.c Drivers/CyberGear/cybergear_motor.c)
@@ -332,6 +332,22 @@ endfunction()
 consumer_add_bus_test(moteus_bus_tests 2)
 consumer_add_bus_test(moteus_r9f_tests 1)
 consumer_add_bus_test(moteus_no_j3_tests 0)
+function(consumer_add_r9f_test target permit_mode)
+    add_executable(${target} tests/host/test_arm_r9f_bus.c
+        Consumer/motion_program.c tests/host/platform_mock.c
+        Consumer/board_g474/arm_r9f_bus.c Consumer/board_g474/unitree_protocol.c
+        Drivers/CyberGear/cybergear_protocol.c)
+    target_compile_definitions(${target} PRIVATE ARM_BUS_PERMIT_MODE=${permit_mode})
+    target_include_directories(${target} PRIVATE tests/host/moteus_fakes Consumer/board_g474 Consumer ${APP_DIRS})
+    target_compile_options(${target} PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+    target_link_libraries(${target} PRIVATE robot_core m)
+endfunction()
+consumer_add_r9f_test(arm_r9f_bus_tests 1)
+consumer_add_r9f_test(arm_r9f_monitor_tests 0)
+add_test(NAME consumer_arm_r9f_bus COMMAND arm_r9f_bus_tests)
+add_test(NAME consumer_arm_r9f_monitor COMMAND arm_r9f_monitor_tests)
+add_test(NAME consumer_arm_r9f_offsets COMMAND arm_r9f_bus_tests offsets)
+add_test(NAME consumer_arm_r9f_monitor_offsets COMMAND arm_r9f_monitor_tests offsets)
 add_test(NAME consumer_moteus_no_j3 COMMAND moteus_no_j3_tests no-j3)
 foreach(scenario unitree-crc unitree-fault unitree-drop unitree-reboot)
     add_test(NAME consumer_r9f_${scenario} COMMAND moteus_r9f_tests ${scenario})
@@ -341,7 +357,7 @@ foreach(scenario permit partial stale reboot)
 endforeach()
 add_executable(consumer_link_tests tests/host/test_consumer_link.c Consumer/consumer_link.c
     Consumer/motion_program.c tests/host/platform_mock.c tests/host/test_action_control.c
-    Wireless/esp32s3/main/action_control.c)
+    Wireless/esp32s3/main/action_control.c Wireless/esp32s3/main/ble_remote.c tests/host/test_ble_remote.c)
 target_include_directories(consumer_link_tests PRIVATE Consumer Consumer/board_g474
     tests/host/esp_fakes Wireless/esp32s3/main)
 target_compile_options(consumer_link_tests PRIVATE -Wall -Wextra -Werror -UNDEBUG)
@@ -349,4 +365,14 @@ target_link_libraries(consumer_link_tests PRIVATE robot_core m)
 add_test(NAME consumer_link COMMAND consumer_link_tests)
 add_test(NAME consumer_link_no_j3 COMMAND consumer_link_tests no-j3)
 add_test(NAME consumer_action_control COMMAND consumer_link_tests action-control)
+add_test(NAME consumer_ble_remote COMMAND consumer_link_tests ble-remote)
+find_package(OpenSSL QUIET COMPONENTS Crypto)
+if(TARGET OpenSSL::Crypto)
+    add_executable(ble_service_tests tests/host/test_ble_service.c
+        Wireless/esp32s3/main/ble_service.c Wireless/esp32s3/main/ble_remote.c)
+    target_include_directories(ble_service_tests PRIVATE tests/host/esp_fakes Wireless/esp32s3/main Consumer)
+    target_compile_options(ble_service_tests PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+    target_link_libraries(ble_service_tests PRIVATE robot_core OpenSSL::Crypto m)
+    add_test(NAME consumer_ble_service COMMAND ble_service_tests)
+endif()
 endif()

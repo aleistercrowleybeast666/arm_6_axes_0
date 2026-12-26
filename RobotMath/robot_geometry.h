@@ -1,13 +1,14 @@
 #ifndef __ROBOT_GEOMETRY_H
 #define __ROBOT_GEOMETRY_H
 #include "robot_math_types.h"
-#define ROBOT_MECHANICAL_SHA "1b1cc4982e09ccf0d09f9921e68e24940a76d877"
+#define ROBOT_MECHANICAL_SHA "SRA_ver1.4-Arm-R9F-2026-12-25"
 typedef enum
 {
-    ROBOT_STOW,
+    ROBOT_STOW = 0,
     ROBOT_HOME,
     ROBOT_SAFE_UNFOLD,
     ROBOT_CAKE_APPROACH,
+    ROBOT_INIT_PRONE,
     ROBOT_POSE_COUNT
 } RobotFrozenPose;
 typedef struct
@@ -17,5 +18,6 @@ typedef struct
 } RobotJointGeometry;
 const RobotJointGeometry *RobotGeometry_GetJoint(RobotAxis axis);
 float RobotGeometry_GetToolLengthMm(void);
+Vec3f RobotGeometry_GetToolOffsetMm(void);
 ArmResult RobotGeometry_GetFrozenPose(RobotFrozenPose pose, JointVec6f *q);
 #endif

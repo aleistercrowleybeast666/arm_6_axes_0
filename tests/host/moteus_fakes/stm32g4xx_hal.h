@@ -28,11 +28,11 @@ typedef struct
 } FDCAN_TxHeaderTypeDef;
 typedef struct
 {
-    uint32_t Identifier, RxFrameType, DataLength, BitRateSwitch, FDFormat;
+    uint32_t Identifier, IdType, RxFrameType, DataLength, BitRateSwitch, FDFormat;
 } FDCAN_RxHeaderTypeDef;
 typedef struct
 {
-    uint32_t IdType, FilterType, FilterConfig, FilterID1, FilterID2;
+    uint32_t IdType, FilterIndex, FilterType, FilterConfig, FilterID1, FilterID2;
 } FDCAN_FilterTypeDef;
 typedef struct
 {
@@ -52,8 +52,11 @@ enum
     FDCAN_PSR_BO = 128,
     FDCAN_PSR_EP = 32,
     FDCAN_DATA_FRAME = 0,
+    FDCAN_CLASSIC_CAN = 0,
     FDCAN_FD_CAN = 1,
+    FDCAN_BRS_OFF = 0,
     FDCAN_BRS_ON = 1,
+    FDCAN_DLC_BYTES_8 = 8,
     FDCAN_DLC_BYTES_16 = 10,
     FDCAN_DLC_BYTES_48 = 14,
     FDCAN_EXTENDED_ID = 1,
@@ -61,12 +64,14 @@ enum
     FDCAN_ESI_ACTIVE = 0,
     FDCAN_NO_TX_EVENTS = 0,
     FDCAN_CLOCK_DIV1 = 0,
+    FDCAN_FRAME_CLASSIC = 0,
     FDCAN_FRAME_FD_BRS = 2,
     FDCAN_MODE_NORMAL = 0,
     DISABLE = 0,
     ENABLE = 1,
     FDCAN_TX_FIFO_OPERATION = 0,
     FDCAN_FILTER_RANGE = 0,
+    FDCAN_FILTER_MASK = 2,
     FDCAN_FILTER_TO_RXFIFO0 = 1,
     FDCAN_REJECT = 2,
     FDCAN_REJECT_REMOTE = 1,

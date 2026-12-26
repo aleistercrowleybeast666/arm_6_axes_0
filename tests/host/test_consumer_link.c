@@ -175,6 +175,12 @@ int main(int argc, char **argv)
         Test_ExerciseActionControl();
         return 0;
     }
+    if (argc > 1 && strcmp(argv[1], "ble-remote") == 0)
+    {
+        execute_permit = true;
+        Test_ExerciseBleRemote();
+        return 0;
+    }
     uint8_t damaged[MOTION_WIRE_MAX_FRAME] = {0};
     MotionWire_WriteU32(damaged + MOTION_WIRE_HEADER, 1);
     size_t damaged_size = MotionWire_Seal(damaged, MOTION_WIRE_TEACH_START, boot, 30, 4);
@@ -261,6 +267,39 @@ int main(int argc, char **argv)
     TestWire_Advance(80);
     data = Test_Word(MOTION_WIRE_TEACH_FINISH, boot, 8, MOTION_PROGRAM_OK);
     assert(data[1] == MOTION_PROGRAM_RECORDED && MotionWire_ReadU32(data + 4) == 3);
+
+    /* Verify MOTION_WIRE_GET_JOINTS, MOTION_WIRE_MOVE_JOINTS, and MOTION_WIRE_RETURN_INIT. */
+    actual = (TrackSample){.q_cdeg = {0, 3500, 7500, 0, -2000, 0}};
+    data = Test_Exchange(MOTION_WIRE_GET_JOINTS, boot, NULL, 0, MOTION_PROGRAM_OK);
+    assert(MotionWire_GetLength(reply) == MOTION_WIRE_STATUS_BYTES + MOTION_WIRE_TELEMETRY_BYTES);
+    assert(MotionWire_ReadS16(data + MOTION_WIRE_STATUS_BYTES + 2) == 3500);
+    assert(MotionWire_ReadS16(data + MOTION_WIRE_STATUS_BYTES + 14) < -550); /* J2 gravity ~ -5.99 Nm */
+
+    data = Test_Word(MOTION_WIRE_RETURN_INIT, boot, 9, MOTION_PROGRAM_OK);
+    assert(data[1] == MOTION_PROGRAM_PLAYING);
+    for (unsigned step = 0; step < 30 && MotionProgram_GetStatus().state == MOTION_PROGRAM_PLAYING; ++step)
+    {
+        Test_Word(MOTION_WIRE_STATUS, boot, 9, MOTION_PROGRAM_OK);
+        TestWire_Advance(200);
+    }
+    assert(MotionProgram_GetStatus().state == MOTION_PROGRAM_DONE);
+    assert(actual.q_cdeg[1] == 10050 && actual.q_cdeg[2] == 1200 && actual.q_cdeg[4] == -2250);
+
+    uint8_t move_req[MOTION_WIRE_MOVE_JOINTS_BYTES];
+    MotionWire_WriteU32(move_req, 10);
+    const int16_t tgt[AXIS_COUNT] = {0, 5500, 5000, 0, -1500, 0};
+    for (unsigned i = 0; i < AXIS_COUNT; ++i)
+        MotionWire_WriteS16(move_req + 4U + i * 2U, tgt[i]);
+    MotionWire_WriteU16(move_req + 16U, 60U);
+    data = Test_Exchange(MOTION_WIRE_MOVE_JOINTS, boot, move_req, sizeof(move_req), MOTION_PROGRAM_OK);
+    assert(data[1] == MOTION_PROGRAM_PLAYING);
+    for (unsigned step = 0; step < 25 && MotionProgram_GetStatus().state == MOTION_PROGRAM_PLAYING; ++step)
+    {
+        Test_Word(MOTION_WIRE_STATUS, boot, 10, MOTION_PROGRAM_OK);
+        TestWire_Advance(200);
+    }
+    assert(MotionProgram_GetStatus().state == MOTION_PROGRAM_DONE);
+    assert(actual.q_cdeg[1] == 5500 && actual.q_cdeg[2] == 5000);
 
     /* Verify STM32 wireless IAP OTA wire commands and busy/CRC gates. */
     ota_enabled = true;

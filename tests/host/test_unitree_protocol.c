@@ -77,6 +77,19 @@ int main(void)
     for (unsigned i = 3U; i < 15U; ++i)
         assert(cmd[i] == 0U);
 
+    /* Verify extended feedforward + tuned SRA_ver1.4 gain encoding. */
+    assert(Unitree_OutputTorqueNmToRaw(0.0f) == 0);
+    assert(Unitree_OutputTorqueNmToRaw(-8.524f) == -345);
+    assert(Unitree_OutputTorqueNmToRaw(100.0f) == Unitree_OutputTorqueNmToRaw(UNITREE_MAX_OUT_TORQUE_NM));
+    assert(Unitree_EncodeCommandEx(cmd, 2U, UNITREE_CMD_POSITION, 10050, -8.524f, UNITREE_J2_KP_RAW,
+                                   UNITREE_J2_KD_RAW) == UNITREE_CMD_BYTES);
+    int16_t tor_raw = 0;
+    memcpy(&tor_raw, cmd + 3, sizeof(tor_raw));
+    assert(tor_raw == -345);
+    memcpy(&kp, cmd + 11, sizeof(kp));
+    memcpy(&kd, cmd + 13, sizeof(kd));
+    assert(kp == UNITREE_J2_KP_RAW && kd == UNITREE_J2_KD_RAW);
+
     /* Verify feedback decoding and fault/CRC/ID/range rejections. */
     uint8_t fbk[UNITREE_FBK_BYTES];
     UnitreeFeedback decoded;

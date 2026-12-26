@@ -9,7 +9,7 @@ spec=importlib.util.spec_from_file_location('track_tool',root/'tools/track_tool.
 tool=importlib.util.module_from_spec(spec);spec.loader.exec_module(tool)
 data=(root/'tests/vectors/home_track_v1.bin').read_bytes()
 info,samples=tool.decode(data)
-assert samples[0]==(0,5200,-14200,0,9000,0)
+assert samples[0]==(0,3500,7500,0,-2000,0)
 assert info['sample_count']==8
 assert tool.verify_motion(samples,20000,0.5,2)['peak_velocity_rad_s']==0
 for offset in (0,4,12,20,36,40):

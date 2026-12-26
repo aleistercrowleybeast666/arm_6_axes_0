@@ -16,19 +16,21 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
 
-# Fingerprint of the CAD model bundled in this release of Studio.
-CAD_EDITOR_SHA = "5f723931953dc36984edb0d82c98e62addca1fc69b6522615641361b0a77a174"
-CAD_MODEL_ID = 0x6683CDEB
+# The archived G4 Studio fingerprint belongs to model 0x6683cdeb.
+LEGACY_EDITOR_SHA = "5f723931953dc36984edb0d82c98e62addca1fc69b6522615641361b0a77a174"
+CAD_MODEL_ID = 0x4425BA64
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("device_id", help="1 to 22 letters, numbers, hyphens or underscores")
     parser.add_argument("output", type=Path, help="new private directory for this unit")
-    parser.add_argument("--editor-sha", default=CAD_EDITOR_SHA,
-                        help="Studio model fingerprint assigned to this mechanical configuration")
+    parser.add_argument("--editor-sha", help="Optional verified Studio fingerprint for SRA v1.4")
     args = parser.parse_args()
-    if not re.fullmatch(r"[a-zA-Z0-9_-]{1,22}", args.device_id) or not re.fullmatch(r"[0-9a-f]{64}", args.editor_sha):
+    if not re.fullmatch(r"[a-zA-Z0-9_-]{1,22}", args.device_id) or (
+        args.editor_sha is not None and (not re.fullmatch(r"[0-9a-f]{64}", args.editor_sha)
+                                         or args.editor_sha == LEGACY_EDITOR_SHA)
+    ):
         parser.error("invalid device ID or editor fingerprint")
     root = args.output.resolve()
     root.mkdir(mode=0o700, parents=True, exist_ok=False)
@@ -45,13 +47,16 @@ def main():
                                           serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
     token, password = secrets.token_hex(32), secrets.token_urlsafe(24)
     with (root / "factory.csv").open("w", newline="", encoding="utf-8") as stream:
-        csv.writer(stream).writerows([
+        writer = csv.writer(stream)
+        writer.writerows([
             ["key", "type", "encoding", "value"], ["factory", "namespace", "", ""],
             ["device_id", "data", "string", args.device_id], ["token", "data", "string", token],
             ["ap_pass", "data", "string", password], ["tls_cert", "file", "string", "device.pem"],
-            ["tls_key", "file", "string", "device-key.pem"], ["editor_model", "data", "u32", CAD_MODEL_ID],
-            ["editor_sha", "data", "string", args.editor_sha],
+            ["tls_key", "file", "string", "device-key.pem"],
         ])
+        if args.editor_sha:
+            writer.writerows([["editor_model", "data", "u32", CAD_MODEL_ID],
+                              ["editor_sha", "data", "string", args.editor_sha]])
     subprocess.run([sys.executable, "-m", "esp_idf_nvs_partition_gen", "generate",
                     "factory.csv", "identity.bin", "0x6000"], cwd=root, check=True)
     pairing = dict(v=1, deviceId=args.device_id, ssid="LQ-" + args.device_id, passphrase=password,

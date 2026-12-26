@@ -15,15 +15,15 @@ import zlib
 
 HEADER_BYTES = 40
 MAX_SAMPLES = 4096
-HARD_DEG = [(-170,170),(-15,100),(-150,100),(-180,180),(-120,120),(-180,180)]
-GEOMETRY = [(0,0,0,0,0,1),(0,0,180,0,-1,0),(320,0,0,0,-1,0),
-            (290,0,0,1,0,0),(60,0,0,0,-1,0),(86,0,0,1,0,0)]
+HARD_DEG = [(-170,170),(-95,108),(-150,160),(-175,175),(-125,125),(-180,180)]
+GEOMETRY = [(0,0,0,0,0,1),(0,0,236.907,0,1,0),(0,-35,330,0,1,0),
+            (0,0,0,0,0,1),(0,0,251,0,1,0),(0,-131,0,0,0,1)]
 
 def model_id():
     values=[6]
     for joint in GEOMETRY:
         values.extend(round(v*(1000 if i<3 else 1000000)) for i,v in enumerate(joint))
-    values.append(90000)
+    values.append(176000)
     return zlib.crc32(struct.pack('<'+'i'*len(values),*values))
 
 def decode(data):

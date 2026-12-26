@@ -47,15 +47,18 @@ add_custom_command(TARGET consumer_g474_bootloader POST_BUILD
 function(consumer_add_g474 target permit_mode)
     add_executable(${target}
         ${g4_device_SOURCE_DIR}/Source/Templates/gcc/startup_stm32g474xx.s
-        consumer_board.c moteus_bus.c moteus_protocol.c
+        consumer_board.c arm_r9f_bus.c
         unitree_protocol.c rs485_bus.c flash_ota.c
+        ../../Drivers/CyberGear/cybergear_protocol.c
         ../../BSP/syscall_stubs.c
         ../consumer_link.c ../motion_program.c
         ../../Track/track_format.c ../../Track/track_player.c
-        ../../RobotMath/robot_geometry.c ../../RobotMath/robot_limits.c ../../RobotMath/robot_math_types.c
+        ../../RobotMath/robot_geometry.c ../../RobotMath/robot_fk.c
+        ../../RobotMath/robot_dynamics.c ../../RobotMath/robot_limits.c ../../RobotMath/robot_math_types.c
         ../../RobotMotion/robot_trajectory.c)
     target_compile_definitions(${target} PRIVATE ARM_BUS_PERMIT_MODE=${permit_mode})
-    target_include_directories(${target} PRIVATE .. ../../Track ../../RobotMath ../../RobotMotion ../../App)
+    target_include_directories(${target} PRIVATE .. ../../Track ../../RobotMath ../../RobotMotion ../../App
+        ../../BSP ../../Drivers/CyberGear)
     target_link_libraries(${target} PRIVATE g474_hal m)
     target_compile_options(${target} PRIVATE -Wall -Wextra -Werror -ffunction-sections -fdata-sections)
     set(linker_script "${CMAKE_CURRENT_SOURCE_DIR}/stm32g474re.ld")
@@ -68,7 +71,7 @@ function(consumer_add_g474 target permit_mode)
         COMMAND ${CMAKE_OBJCOPY} -O ihex $<TARGET_FILE:${target}> ${CMAKE_BINARY_DIR}/${target}.hex)
 endfunction()
 
-# Default application (0x08008000): Arm-R9F mixed CAN FD + RS-485 GO-M8010-6.
+# Default application (0x08008000): Arm-R9F Classic CAN CyberGear + RS-485 GO-M8010-6.
 consumer_add_g474(consumer_g474 1)
 # Read-only bringup application (0x08008000): polls all 6 motors without actuation.
 consumer_add_g474(consumer_g474_no_j3 0)

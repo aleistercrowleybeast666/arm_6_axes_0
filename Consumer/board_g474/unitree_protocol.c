@@ -1,6 +1,7 @@
 #include "unitree_protocol.h"
 
 #include <limits.h>
+#include <math.h>
 #include <string.h>
 
 /* Rotor position scaling: 32768 counts per rotor revolution, gear ratio 6.33:1.
@@ -13,6 +14,7 @@
 #define UNITREE_VEL_SCALE_NUM 78125LL
 #define UNITREE_VEL_SCALE_DEN 1266LL
 
+#define UNITREE_TORQUE_RAW_PER_ROTOR_NM 256.0f
 #define UNITREE_CRC_SEED 0x0000U
 #define UNITREE_MODE_ID_MASK 0x0FU
 #define UNITREE_MODE_STATUS_SHIFT 4U
@@ -77,6 +79,13 @@ static void Unitree_WriteU16(uint8_t *data, uint16_t value)
     data[1] = (uint8_t)((value >> 8) & 0xFFU);
 }
 
+static void Unitree_WriteS16(uint8_t *data, int16_t value)
+{
+    uint16_t raw;
+    memcpy(&raw, &value, sizeof(raw));
+    Unitree_WriteU16(data, raw);
+}
+
 static void Unitree_WriteS32(uint8_t *data, int32_t value)
 {
     uint32_t raw;
@@ -131,8 +140,36 @@ int32_t Unitree_RotorSpeedToOutput1e5Tps(int16_t rotor_speed_raw)
     return (int32_t)((scaled + (scaled < 0 ? -half : half)) / UNITREE_VEL_SCALE_DEN);
 }
 
-size_t Unitree_EncodeCommand(uint8_t frame[UNITREE_CMD_BYTES], uint8_t motor_id, UnitreeCommand command,
-                             int16_t position_cdeg)
+int16_t Unitree_OutputTorqueNmToRaw(float torque_out_nm)
+{
+    if (!isfinite(torque_out_nm))
+    {
+        return 0;
+    }
+    if (torque_out_nm > UNITREE_MAX_OUT_TORQUE_NM)
+    {
+        torque_out_nm = UNITREE_MAX_OUT_TORQUE_NM;
+    }
+    else if (torque_out_nm < -UNITREE_MAX_OUT_TORQUE_NM)
+    {
+        torque_out_nm = -UNITREE_MAX_OUT_TORQUE_NM;
+    }
+    float rotor_nm = torque_out_nm / UNITREE_GEAR_RATIO_F;
+    long raw = lroundf(rotor_nm * UNITREE_TORQUE_RAW_PER_ROTOR_NM);
+    if (raw < INT16_MIN)
+    {
+        raw = INT16_MIN;
+    }
+    else if (raw > INT16_MAX)
+    {
+        raw = INT16_MAX;
+    }
+    return (int16_t)raw;
+}
+
+size_t Unitree_EncodeCommandEx(uint8_t frame[UNITREE_CMD_BYTES], uint8_t motor_id, UnitreeCommand command,
+                               int16_t position_cdeg, float torque_ff_out_nm, uint16_t kp_raw,
+                               uint16_t kd_raw)
 {
     if (frame == NULL || motor_id > UNITREE_MAX_MOTOR_ID)
     {
@@ -140,21 +177,31 @@ size_t Unitree_EncodeCommand(uint8_t frame[UNITREE_CMD_BYTES], uint8_t motor_id,
     }
     memset(frame, 0, UNITREE_CMD_BYTES);
     uint8_t status = (command == UNITREE_CMD_IDLE) ? UNITREE_MODE_STOP : UNITREE_MODE_FOC;
+    int16_t tor_des = (command == UNITREE_CMD_IDLE) ? 0 : Unitree_OutputTorqueNmToRaw(torque_ff_out_nm);
     int32_t pos_des = (command == UNITREE_CMD_POSITION) ? Unitree_JointCdegToRotorCounts(position_cdeg) : 0;
-    uint16_t k_pos = (command == UNITREE_CMD_POSITION) ? UNITREE_HOLD_KP_RAW : 0U;
-    uint16_t k_spd = (command == UNITREE_CMD_POSITION) ? UNITREE_HOLD_KD_RAW : 0U;
+    uint16_t k_pos = (command == UNITREE_CMD_POSITION) ? kp_raw : 0U;
+    uint16_t k_spd = (command == UNITREE_CMD_IDLE) ? 0U : kd_raw;
 
     frame[0] = UNITREE_CMD_HEAD0;
     frame[1] = UNITREE_CMD_HEAD1;
     frame[2] = (uint8_t)((motor_id & UNITREE_MODE_ID_MASK) |
                          ((status & UNITREE_MODE_STATUS_MASK) << UNITREE_MODE_STATUS_SHIFT));
-    /* Bytes 3..6 (tor_des, spd_des) stay zero for pure position-PD or compliant mode. */
+    Unitree_WriteS16(frame + 3, tor_des);
+    /* Bytes 5..6 (spd_des) stay zero for pure position-PD+FF or damped compliant mode. */
     Unitree_WriteS32(frame + 7, pos_des);
     Unitree_WriteU16(frame + 11, k_pos);
     Unitree_WriteU16(frame + 13, k_spd);
     uint16_t crc = Unitree_CrcCcitt(UNITREE_CRC_SEED, frame, UNITREE_CMD_BYTES - 2U);
     Unitree_WriteU16(frame + 15, crc);
     return UNITREE_CMD_BYTES;
+}
+
+size_t Unitree_EncodeCommand(uint8_t frame[UNITREE_CMD_BYTES], uint8_t motor_id, UnitreeCommand command,
+                             int16_t position_cdeg)
+{
+    uint16_t kp = (command == UNITREE_CMD_POSITION) ? UNITREE_HOLD_KP_RAW : 0U;
+    uint16_t kd = (command == UNITREE_CMD_POSITION) ? UNITREE_HOLD_KD_RAW : 0U;
+    return Unitree_EncodeCommandEx(frame, motor_id, command, position_cdeg, 0.0f, kp, kd);
 }
 
 UnitreeReplyResult Unitree_DecodeFeedback(const uint8_t *frame, size_t length, uint8_t expected_motor_id,

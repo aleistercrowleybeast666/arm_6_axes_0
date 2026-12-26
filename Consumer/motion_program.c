@@ -1,18 +1,23 @@
 #include "motion_program.h"
+#include "robot_geometry.h"
 #include "track_player.h"
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
-/* Bench envelope for the existing mechanical model. Drive-side configuration
- * may impose narrower limits and must map encoder coordinates to joint angles. */
-#define MOTION_MAX_SPEED_DEG_S 60.0f
-#define MOTION_MAX_ACCEL_DEG_S2 600.0f
+/* SRA_ver1.4 motion supervision thresholds. Per-axis velocity/acceleration caps
+ * come from RobotLimits_GetDynamicDefaults(); return-to-init uses conservative
+ * low-speed caps for safe homing back to the forward-prone rest pose. */
 #define MOTION_START_TOLERANCE_CDEG 100
 #define MOTION_FOLLOW_TOLERANCE_CDEG 500
 #define MOTION_MAX_TICK_GAP_MS 30U
 #define MOTION_TEACH_JITTER_MS 10U
 #define MOTION_SETTLE_MS 80U
 #define MOTION_SETTLE_TIMEOUT_MS 1000U
+#define MOTION_RETURN_INIT_MAX_SPEED_DEG_S 45.0f
+#define MOTION_RETURN_INIT_MAX_ACCEL_DEG_S2 120.0f
+#define MOTION_RETURN_INIT_MIN_DURATION_S 1.0f
+#define MOTION_POINT_MOVE_MIN_DURATION_S 0.35f
 
 static MotionProgramIo program_io;
 static MotionProgramStatus status;
@@ -25,6 +30,10 @@ static TrackSample last_target;
 static MotionProgramResult playback_validation;
 static uint32_t start_ms, last_tick_ms, settled_ms;
 static bool settling;
+static bool point_move_active;
+static RobotTrajectory point_trajectory;
+static TrackSample point_goal;
+static uint32_t point_duration_ms;
 
 static bool Program_CanReplace(void)
 {
@@ -45,6 +54,7 @@ static MotionProgramResult Program_RequestHold(void)
 
 static MotionProgramResult Program_Fault(MotionProgramResult reason)
 {
+    point_move_active = false;
     MotionProgramResult held = Program_RequestHold();
     status.state = MOTION_PROGRAM_FAULT;
     status.result = held == MOTION_PROGRAM_OK ? reason : held;
@@ -60,7 +70,7 @@ static MotionProgramResult Program_ReadJoints(TrackSample *actual)
         return result;
     JointVec6f joint;
     TrackFormat_ToJoint(actual, &joint);
-    return RobotLimits_Check(&soft_limits, &joint) == ARM_OK ? MOTION_PROGRAM_OK : MOTION_PROGRAM_LIMIT;
+    return RobotLimits_CheckWorkspace(&soft_limits, &joint) == ARM_OK ? MOTION_PROGRAM_OK : MOTION_PROGRAM_LIMIT;
 }
 
 static bool Program_IsNear(const TrackSample *actual, const TrackSample *target, int tolerance_cdeg)
@@ -73,9 +83,18 @@ static bool Program_IsNear(const TrackSample *actual, const TrackSample *target,
 
 static MotionProgramResult Program_ValidateMotion(void)
 {
-    return TrackPlayer_ValidateWithService(samples, &header, &soft_limits, &motion_limits, program_io.service) == TRACK_OK
-               ? MOTION_PROGRAM_OK
-               : MOTION_PROGRAM_LIMIT;
+    if (TrackPlayer_ValidateWithService(samples, &header, &soft_limits, &motion_limits, program_io.service) != TRACK_OK)
+        return MOTION_PROGRAM_LIMIT;
+    for (uint32_t i = 0; i < header.count; ++i)
+    {
+        if (program_io.service && (i % 16U) == 0U)
+            program_io.service();
+        JointVec6f joint;
+        TrackFormat_ToJoint(&samples[i], &joint);
+        if (RobotLimits_CheckTableGuard(&joint) != ARM_OK)
+            return MOTION_PROGRAM_LIMIT;
+    }
+    return MOTION_PROGRAM_OK;
 }
 
 static uint32_t Program_PayloadCrc(const uint8_t *payload, uint32_t length)
@@ -111,18 +130,99 @@ static MotionProgramResult Program_ValidateUpload(void)
     return Program_ValidateMotion();
 }
 
+/* A synchronized quintic follows a straight segment in joint space. Both endpoints
+ * have passed the workspace check. Q2+Q3 is affine along that segment, so also
+ * test its value where Q2 crosses either guard, even between preview samples.
+ * This argument does not apply to the multi-sample cubic A6TR player. */
+static bool Program_CrossesTableGuard(const TrackSample *start, const TrackSample *end)
+{
+    const int16_t *lo = start->q_cdeg, *hi = end->q_cdeg;
+    if (lo[AXIS_J2] > hi[AXIS_J2])
+    {
+        lo = end->q_cdeg;
+        hi = start->q_cdeg;
+    }
+    const int32_t a = lo[AXIS_J2], b = hi[AXIS_J2];
+    const int32_t fwd = (int32_t)(ROBOT_TABLE_GUARD_Q2_FWD_DEG * 100.0f);
+    const int32_t rev = (int32_t)(ROBOT_TABLE_GUARD_Q2_REV_DEG * 100.0f);
+    const int64_t sum_a = a + lo[AXIS_J3], sum_b = b + hi[AXIS_J3];
+    const int64_t bound = (int64_t)(ROBOT_TABLE_GUARD_SUM_MAX_DEG * 100.0f) * (b - a);
+    return (a <= fwd && b > fwd && sum_a * (b - fwd) + sum_b * (fwd - a) > bound) ||
+           (a < rev && b >= rev && sum_a * (b - rev) + sum_b * (rev - a) < -bound);
+}
+
+static MotionProgramResult Program_StartPointTrajectory(const JointVec6f *target_rad,
+                                                        const RobotMotionLimits *limits,
+                                                        float min_duration_s, uint32_t now_ms)
+{
+    if (!Program_CanReplace() && status.state != MOTION_PROGRAM_RECEIVING)
+        return MOTION_PROGRAM_BUSY;
+    if (!program_io.read_joints || !program_io.write_joints || !program_io.stop)
+        return MOTION_PROGRAM_NOT_READY;
+    if (RobotLimits_CheckWorkspace(&soft_limits, target_rad) != ARM_OK)
+        return MOTION_PROGRAM_LIMIT;
+
+    TrackSample actual;
+    MotionProgramResult result = Program_ReadJoints(&actual);
+    if (result != MOTION_PROGRAM_OK)
+        return result;
+
+    JointVec6f start_rad;
+    TrackFormat_ToJoint(&actual, &start_rad);
+    RobotTrajectory traj;
+    if (Trajectory_Start(&traj, &start_rad, target_rad, &soft_limits, limits, min_duration_s) != ARM_OK)
+        return MOTION_PROGRAM_LIMIT;
+
+    /* Pre-check coupled table clearance along the entire planned quintic path. */
+    const unsigned check_steps = 32U;
+    RobotTrajectory preview = traj;
+    RobotTrajectorySample sample;
+    for (unsigned k = 0; k < check_steps; ++k)
+    {
+        if (Trajectory_Step(&preview, traj.duration_s / (float)check_steps, &sample) != ARM_OK ||
+            RobotLimits_CheckTableGuard(&sample.q) != ARM_OK)
+            return MOTION_PROGRAM_LIMIT;
+    }
+
+    TrackSample quantized_goal;
+    if (TrackFormat_Quantize(target_rad, &quantized_goal) != TRACK_OK ||
+        (program_io.can_encode_target && !program_io.can_encode_target(quantized_goal.q_cdeg)) ||
+        Program_CrossesTableGuard(&actual, &quantized_goal))
+        return MOTION_PROGRAM_LIMIT;
+
+    last_target = actual;
+    result = program_io.write_joints(last_target.q_cdeg);
+    if (result != MOTION_PROGRAM_OK)
+        return Program_Fault(result);
+
+    point_trajectory = traj;
+    point_goal = quantized_goal;
+    point_duration_ms = (uint32_t)lroundf(traj.duration_s * 1000.0f);
+    if (point_duration_ms == 0U)
+        point_duration_ms = 1U;
+    point_move_active = true;
+    start_ms = last_tick_ms = program_io.get_tick_ms ? program_io.get_tick_ms() : now_ms;
+    settling = false;
+    status.elapsed_ms = 0U;
+    status.result = MOTION_PROGRAM_OK;
+    status.state = MOTION_PROGRAM_PLAYING;
+    return MOTION_PROGRAM_OK;
+}
+
 void MotionProgram_Init(MotionProgramIo io)
 {
     program_io = io;
     status = (MotionProgramStatus){.state = MOTION_PROGRAM_IDLE};
     header = (TrackHeader){0};
     playback_validation = MOTION_PROGRAM_NOT_READY;
+    point_move_active = false;
     RobotLimits hard_limits;
+    RobotDynamicLimits dyn_limits;
     /* A6TR angles and encoder feedback share the same centidegree grid.
-     * Canonicalize the integral CAD bounds so 170° minus 2° accepts exactly
-     * the same endpoint as a transmitted 16800 cdeg on either side of J1. */
+     * Canonicalize the integral CAD bounds so soft limits match quantized grid. */
     TrackSample lower, upper;
     if (RobotLimits_MakeCad(&hard_limits, &soft_limits, RobotMath_DegToRad(ROBOT_DEFAULT_SOFT_MARGIN_DEG)) != ARM_OK ||
+        RobotLimits_GetDynamicDefaults(&dyn_limits) != ARM_OK ||
         TrackFormat_Quantize(&soft_limits.lower_rad, &lower) != TRACK_OK ||
         TrackFormat_Quantize(&soft_limits.upper_rad, &upper) != TRACK_OK)
     {
@@ -132,11 +232,8 @@ void MotionProgram_Init(MotionProgramIo io)
     }
     TrackFormat_ToJoint(&lower, &soft_limits.lower_rad);
     TrackFormat_ToJoint(&upper, &soft_limits.upper_rad);
-    for (unsigned i = 0; i < AXIS_COUNT; ++i)
-    {
-        motion_limits.velocity_rad_s.q[i] = RobotMath_DegToRad(MOTION_MAX_SPEED_DEG_S);
-        motion_limits.acceleration_rad_s2.q[i] = RobotMath_DegToRad(MOTION_MAX_ACCEL_DEG_S2);
-    }
+    motion_limits.velocity_rad_s = dyn_limits.velocity_rad_s;
+    motion_limits.acceleration_rad_s2 = dyn_limits.acceleration_rad_s2;
 }
 
 MotionProgramStatus MotionProgram_GetStatus(void)
@@ -157,6 +254,7 @@ MotionProgramResult MotionProgram_BeginUpload(uint32_t file_bytes)
         return MOTION_PROGRAM_BAD_FORMAT;
     status = (MotionProgramStatus){.state = MOTION_PROGRAM_RECEIVING, .file_bytes = file_bytes};
     playback_validation = MOTION_PROGRAM_NOT_READY;
+    point_move_active = false;
     return MOTION_PROGRAM_OK;
 }
 
@@ -210,12 +308,59 @@ MotionProgramResult MotionProgram_Start(uint32_t now_ms)
     result = program_io.write_joints(last_target.q_cdeg);
     if (result != MOTION_PROGRAM_OK)
         return Program_Fault(result);
+    point_move_active = false;
     start_ms = last_tick_ms = program_io.get_tick_ms ? program_io.get_tick_ms() : now_ms;
     settling = false;
     status.elapsed_ms = 0;
     status.result = MOTION_PROGRAM_OK;
     status.state = MOTION_PROGRAM_PLAYING;
     return MOTION_PROGRAM_OK;
+}
+
+MotionProgramResult MotionProgram_ReturnToInit(uint32_t now_ms)
+{
+    JointVec6f init_prone;
+    if (RobotGeometry_GetFrozenPose(ROBOT_INIT_PRONE, &init_prone) != ARM_OK)
+        return MOTION_PROGRAM_LIMIT;
+    RobotMotionLimits safe_limits = motion_limits;
+    float v_cap = RobotMath_DegToRad(MOTION_RETURN_INIT_MAX_SPEED_DEG_S);
+    float a_cap = RobotMath_DegToRad(MOTION_RETURN_INIT_MAX_ACCEL_DEG_S2);
+    for (unsigned i = 0; i < AXIS_COUNT; ++i)
+    {
+        if (safe_limits.velocity_rad_s.q[i] > v_cap)
+            safe_limits.velocity_rad_s.q[i] = v_cap;
+        if (safe_limits.acceleration_rad_s2.q[i] > a_cap)
+            safe_limits.acceleration_rad_s2.q[i] = a_cap;
+    }
+    return Program_StartPointTrajectory(&init_prone, &safe_limits, MOTION_RETURN_INIT_MIN_DURATION_S, now_ms);
+}
+
+MotionProgramResult MotionProgram_MoveToJoints(const int16_t target_cdeg[AXIS_COUNT], uint16_t speed_pct,
+                                               uint32_t now_ms)
+{
+    if (target_cdeg == NULL || speed_pct < MOTION_PROGRAM_SPEED_MIN_PCT ||
+        speed_pct > MOTION_PROGRAM_SPEED_MAX_PCT)
+        return MOTION_PROGRAM_BAD_FORMAT;
+    TrackSample target_sample;
+    memcpy(target_sample.q_cdeg, target_cdeg, sizeof(target_sample.q_cdeg));
+    JointVec6f target_rad;
+    TrackFormat_ToJoint(&target_sample, &target_rad);
+
+    float scale = (float)speed_pct * 0.01f;
+    RobotMotionLimits scaled = motion_limits;
+    for (unsigned i = 0; i < AXIS_COUNT; ++i)
+    {
+        scaled.velocity_rad_s.q[i] *= scale;
+        scaled.acceleration_rad_s2.q[i] *= scale;
+    }
+    return Program_StartPointTrajectory(&target_rad, &scaled, MOTION_POINT_MOVE_MIN_DURATION_S, now_ms);
+}
+
+MotionProgramResult MotionProgram_ReadCurrentJoints(int16_t q_cdeg[AXIS_COUNT])
+{
+    if (q_cdeg == NULL || !program_io.read_joints)
+        return MOTION_PROGRAM_NOT_READY;
+    return program_io.read_joints(q_cdeg);
 }
 
 MotionProgramResult MotionProgram_StartTeach(uint32_t now_ms)
@@ -236,6 +381,7 @@ MotionProgramResult MotionProgram_StartTeach(uint32_t now_ms)
     result = Program_ReadJoints(&actual);
     if (result != MOTION_PROGRAM_OK)
         return Program_Fault(result);
+    point_move_active = false;
     samples[0] = actual;
     start_ms = last_tick_ms = program_io.get_tick_ms ? program_io.get_tick_ms() : now_ms;
     playback_validation = MOTION_PROGRAM_NOT_READY;
@@ -310,7 +456,12 @@ MotionProgramResult MotionProgram_Stop(void)
         }
     }
     if (status.state == MOTION_PROGRAM_PLAYING)
-        status.state = MOTION_PROGRAM_READY;
+    {
+        bool was_point = point_move_active;
+        point_move_active = false;
+        status.state = (was_point && playback_validation != MOTION_PROGRAM_OK) ? MOTION_PROGRAM_IDLE
+                                                                               : MOTION_PROGRAM_READY;
+    }
     else if (!Program_HasFile())
         status = (MotionProgramStatus){.state = MOTION_PROGRAM_IDLE};
     status.result = MOTION_PROGRAM_OK;
@@ -324,12 +475,12 @@ static void Program_UpdatePlayback(const TrackSample *actual, uint32_t now_ms)
         (void)Program_Fault(MOTION_PROGRAM_FOLLOW_ERROR);
         return;
     }
-    uint32_t duration_ms = (header.count - 1U) * (header.period_us / 1000U);
+    uint32_t duration_ms = point_move_active ? point_duration_ms : (header.count - 1U) * (header.period_us / 1000U);
     uint32_t elapsed_ms = now_ms - start_ms;
     status.elapsed_ms = elapsed_ms < duration_ms ? elapsed_ms : duration_ms;
     if (elapsed_ms >= duration_ms)
     {
-        last_target = samples[header.count - 1U];
+        last_target = point_move_active ? point_goal : samples[header.count - 1U];
         if (Program_IsNear(actual, &last_target, MOTION_START_TOLERANCE_CDEG))
         {
             if (!settling)
@@ -339,6 +490,7 @@ static void Program_UpdatePlayback(const TrackSample *actual, uint32_t now_ms)
             }
             else if (now_ms - settled_ms >= MOTION_SETTLE_MS)
             {
+                point_move_active = false;
                 status.result = Program_RequestHold();
                 status.state = status.result == MOTION_PROGRAM_OK ? MOTION_PROGRAM_DONE : MOTION_PROGRAM_FAULT;
                 return;
@@ -352,10 +504,24 @@ static void Program_UpdatePlayback(const TrackSample *actual, uint32_t now_ms)
             return;
         }
     }
+    else if (point_move_active)
+    {
+        RobotTrajectory eval = point_trajectory;
+        eval.elapsed_s = 0.0f;
+        RobotTrajectorySample target;
+        if (Trajectory_Step(&eval, (float)elapsed_ms * 0.001f, &target) != ARM_OK ||
+            RobotLimits_CheckTableGuard(&target.q) != ARM_OK ||
+            TrackFormat_Quantize(&target.q, &last_target) != TRACK_OK)
+        {
+            (void)Program_Fault(MOTION_PROGRAM_LIMIT);
+            return;
+        }
+    }
     else
     {
         RobotTrajectorySample target;
-        if (TrackPlayer_Sample(samples, &header, elapsed_ms * 0.001f, &target) != TRACK_OK ||
+        if (TrackPlayer_Sample(samples, &header, (float)elapsed_ms * 0.001f, &target) != TRACK_OK ||
+            RobotLimits_CheckTableGuard(&target.q) != ARM_OK ||
             TrackFormat_Quantize(&target.q, &last_target) != TRACK_OK)
         {
             (void)Program_Fault(MOTION_PROGRAM_LIMIT);

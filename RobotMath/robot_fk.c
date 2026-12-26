@@ -15,8 +15,7 @@ ArmResult RobotFK_ComputeFrames(const JointVec6f *q, RobotFrames *out)
             return ARM_INVALID_ARGUMENT;
         out->joints[i] = p;
     }
-    p.position_mm =
-        Vec3_Add(p.position_mm, Quat_Rotate(p.orientation, (Vec3f){RobotGeometry_GetToolLengthMm(), 0, 0}));
+    p.position_mm = Vec3_Add(p.position_mm, Quat_Rotate(p.orientation, RobotGeometry_GetToolOffsetMm()));
     out->tcp = p;
     return ARM_OK;
 }

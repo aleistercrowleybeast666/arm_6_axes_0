@@ -1,5 +1,7 @@
 # 麟巧 ESP32-S3 无线固件（Arm-R9F）
 
+当前 SRA 1.4 开发版增加[独立 BLE 监测、单步点动和回位](../../docs/ARM_R9F_BLE.md)。请先读[首次烧录与只读验证](../../docs/CONSUMER_G474_QUICKSTART.md)。仅在隔离测试网络使用，操作前要有独立支撑和保护。应用中的停止仅是软件请求。
+
 ## 构建
 
 ESP-IDF 基线为 v5.4.3，适配 **Arm-R9F** 板载 `ESP32-S3-MINI-1-N8`（8 MiB Flash）：
@@ -16,7 +18,7 @@ idf.py set-target esp32s3
 idf.py build
 ```
 
-或在本仓库根目录直接执行 `powershell -ExecutionPolicy Bypass -File build/build-esp.ps1`。
+如需把文件输出到本仓库交付路径，从本目录运行 `idf.py -B ../../build/wireless-g4 -D IDF_TARGET=esp32s3 build`。本地 `build/` 下的工具链初始化脚本未跟踪，其他电脑需先按 ESP-IDF 方式加载环境。
 
 ## 开箱即用（免工装身份分区）
 
@@ -40,6 +42,6 @@ python wireless_flash.py wifi "RouterSSID" "RouterPass" --password its_lqa6
 
 - **运动互斥**：机械臂正在回放或示教时，拒绝 ESP32 与 STM32 无线烧录请求（HTTP 409 `device_busy`）。
 - **ESP32-S3 回滚**：保留 `CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y`，新固件启动后只有网络和 HTTP 服务全部就绪才标记有效，否则 bootloader 自动回滚到上一个可用槽位。
-- **STM32G474 校验**：ESP32 端先校验 STM32G474 向量表（SRAM 初始栈指针与 Bank 1 Thumb 复位向量）和完整大小，再经 USART2 传至 G474 Bank 2 暂存区并做整包 IEEE CRC32 校验，全部通过后才执行 SRAM 拷贝并复位。如拷贝瞬间断电，可通过 J4 SWD 重新烧录 `0x08000000` 恢复。
+- **STM32G474 校验**　向量表、大小和 CRC32 检查通过后，应用提交 Bank 2 暂存镜像的待安装记录，复位后由常驻引导程序安装。J4 SWD 恢复时引导程序在 `0x08000000`，应用在 `0x08008000`，必须核对已有元数据。此流程还需实板断电回归。
 
 详见 [无线接口与烧录说明](../../docs/CONSUMER_WIRELESS_V1.md) · [板内链路 v2](../../docs/CONSUMER_BOARD_LINK.md) · [Arm-R9F 硬件接口](../../hardware/docs/CONSUMER_G474.md)。

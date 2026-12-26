@@ -225,14 +225,64 @@ static void Test_RecordCapacityAndFastCapture(void)
 static void Test_LimitGrid(void)
 {
     Test_Reset();
-    actual = (TrackSample){.q_cdeg = {-16800, -1300, -14800, -17800, -11800, -17800}};
+    /* Soft limits with 3 deg margin: [-167,167], [-92,105], [-147,157], [-172,172], [-122,122], [-177,177]
+     * Respecting coupled table guard (q2+q3 <= 115 when q2 > 70, q2+q3 >= -115 when q2 < -55). */
+    actual = (TrackSample){.q_cdeg = {-16700, -9200, -2000, -17200, -12200, -17700}};
     assert(MotionProgram_StartTeach(0) == MOTION_PROGRAM_OK);
     assert(MotionProgram_Stop() == MOTION_PROGRAM_OK);
-    actual = (TrackSample){.q_cdeg = {16800, 9800, 9800, 17800, 11800, 17800}};
+    actual = (TrackSample){.q_cdeg = {16700, 10500, 1000, 17200, 12200, 17700}};
     assert(MotionProgram_StartTeach(0) == MOTION_PROGRAM_OK);
     assert(MotionProgram_Stop() == MOTION_PROGRAM_OK);
     ++actual.q_cdeg[0];
     assert(MotionProgram_StartTeach(0) == MOTION_PROGRAM_LIMIT);
+    /* Coupled table guard rejection (q2=100 deg, q3=20 deg -> sum=120 > 115 deg). */
+    actual = (TrackSample){.q_cdeg = {0, 10000, 2000, 0, -3000, 0}};
+    assert(MotionProgram_StartTeach(0) == MOTION_PROGRAM_LIMIT);
+}
+
+static void Test_CheckPointGuardCrossings(void)
+{
+    Test_Reset();
+    actual = (TrackSample){.q_cdeg = {0, 500, 15500, 0, -7000, 0}};
+    assert(MotionProgram_ReturnToInit(0) == MOTION_PROGRAM_LIMIT);
+    /* At Q2=70, the segment has Q2+Q3=115.01. Its short forbidden interval
+     * falls between preview samples 16 and 17 even though both ends pass. */
+    const int16_t front[AXIS_COUNT] = {0, 7950, 3076, 0, 0, 0};
+    const int16_t back[AXIS_COUNT] = {0, -6450, -4576, 0, 0, 0};
+    actual = (TrackSample){.q_cdeg = {0, 5950, 6076, 0, 0, 0}};
+    assert(MotionProgram_MoveToJoints(front, 10, 0) == MOTION_PROGRAM_LIMIT);
+    actual = (TrackSample){.q_cdeg = {0, -4450, -7576, 0, 0, 0}};
+    assert(MotionProgram_MoveToJoints(back, 10, 0) == MOTION_PROGRAM_LIMIT);
+    assert(!writes && MotionProgram_GetStatus().state == MOTION_PROGRAM_IDLE);
+    actual = (TrackSample){.q_cdeg = {0, 5950, 6070, 0, 0, 0}};
+    assert(MotionProgram_MoveToJoints(front, 10, 0) == MOTION_PROGRAM_OK);
+    assert(MotionProgram_Stop() == MOTION_PROGRAM_OK);
+}
+
+static void Test_ReturnToInitAndMoveJoints(void)
+{
+    Test_Reset();
+    /* Start from HOME_READY [0, 35, 75, 0, -20, 0] deg and command smooth RETURN_INIT to forward prone. */
+    actual = (TrackSample){.q_cdeg = {0, 3500, 7500, 0, -2000, 0}};
+    assert(MotionProgram_ReturnToInit(100) == MOTION_PROGRAM_OK);
+    assert(MotionProgram_GetStatus().state == MOTION_PROGRAM_PLAYING);
+    for (uint32_t t = 110; t <= 5000 && MotionProgram_GetStatus().state == MOTION_PROGRAM_PLAYING; t += 10)
+        MotionProgram_Tick(t);
+    assert(MotionProgram_GetStatus().state == MOTION_PROGRAM_DONE);
+    assert(actual.q_cdeg[0] == 0 && actual.q_cdeg[1] == 10050 && actual.q_cdeg[2] == 1200 &&
+           actual.q_cdeg[3] == 0 && actual.q_cdeg[4] == -2250 && actual.q_cdeg[5] == 0);
+
+    /* Direct smooth point-to-point joint move from INIT_PRONE -> WORK_FRONT. */
+    const int16_t work_cdeg[AXIS_COUNT] = {0, 5500, 5000, 0, -1500, 0};
+    assert(MotionProgram_MoveToJoints(work_cdeg, 50U, 6000) == MOTION_PROGRAM_OK);
+    for (uint32_t t = 6010; t <= 12000 && MotionProgram_GetStatus().state == MOTION_PROGRAM_PLAYING; t += 10)
+        MotionProgram_Tick(t);
+    assert(MotionProgram_GetStatus().state == MOTION_PROGRAM_DONE);
+    assert(actual.q_cdeg[1] == 5500 && actual.q_cdeg[2] == 5000 && actual.q_cdeg[4] == -1500);
+
+    /* Reject direct move violating coupled table guard. */
+    const int16_t bad_table[AXIS_COUNT] = {0, 10200, 1800, 0, -3000, 0};
+    assert(MotionProgram_MoveToJoints(bad_table, 50U, 13000) == MOTION_PROGRAM_LIMIT);
 }
 
 int main(void)
@@ -243,6 +293,8 @@ int main(void)
     Test_Faults();
     Test_RecordCapacityAndFastCapture();
     Test_LimitGrid();
-    puts("Consumer A6TR upload / arm / record / hold / replay passed");
+    Test_CheckPointGuardCrossings();
+    Test_ReturnToInitAndMoveJoints();
+    puts("Consumer A6TR upload / arm / record / hold / replay / return-init / move-joints passed");
     return 0;
 }

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>麟巧 · 六轴控制台</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#046960"/><g fill="none" stroke="white" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 30h15m-10-5 5-10 9 4"/><circle cx="19" cy="12" r="3.3" fill="#046960"/><path d="m30 17 1 5-4 1"/></g></svg><strong>麟巧</strong><span>六轴控制台</span></div>
+  <div class="actions">
+    <button class="plain" id="demo">离线演示</button>
+    <button id="connect" class="primary"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 5l11 10-5 4V1l5 4L2 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span id="connectText">连接蓝牙</span></button>
+  </div>
+</header>
+<main>
+  <section class="link" aria-label="设备状态">
+    <div class="identity"><i></i><b id="device">尚未连接</b><span id="state">待机</span></div>
+    <button id="detail" class="plain">连接说明 <span>↗</span></button>
+  </section>
+  <div class="workspace">
+    <section class="preview">
+      <div class="caption"><div><small>ARM–R9F &nbsp; / &nbsp; SRA 1.4</small><h2 id="pose">姿态示意</h2></div>
+        <div class="switch" id="views"><button data-view="0" aria-pressed="true">立体</button><button data-view="1">侧视</button><button data-view="2">俯视</button></div>
+      </div>
+      <canvas id="arm" aria-label="按六轴角度绘制的连杆示意图"></canvas>
+      <div class="position"><span>末端 TCP <small>mm</small></span><div><b>X</b><output id="x">—</output></div><div><b>Y</b><output id="y">—</output></div><div><b>Z</b><output id="z">—</output></div></div>
+    </section>
+    <section class="panel">
+      <div class="caption"><h2>关节点动</h2><span class="muted">速度 10%</span></div>
+      <div class="step"><span>单次步长</span><div class="switch" id="steps"><button data-step="0.5" aria-pressed="true">0.5°</button><button data-step="1">1°</button><button data-step="2">2°</button></div></div>
+      <div id="joints"></div>
+      <div class="panel-bottom">
+        <button id="unlock" class="primary wide" disabled>连接设备后解锁</button>
+        <button id="home" class="outline wide" disabled>回初始位</button>
+      </div>
+      <div id="guard" role="status" hidden>直线回位会触发桌面保护，请先核对实际姿态和路径。</div>
+    </section>
+  </div>
+  <footer>
+    <div class="feedback">
+      <aside><span id="notice" role="status" aria-live="polite">选择附近的 LQ- 设备，或先用离线演示体验点动。</span></aside>
+      <div class="warning"><b>原型调试</b><span>仅停止本次蓝牙动作，不能代替实体急停。</span></div>
+    </div>
+    <button id="stop" disabled><span class="square"></span>软件停止</button>
+  </footer>
+</main>
+<dialog id="dialog"><div class="caption"><h2 id="title"></h2><button id="closeDialog" aria-label="关闭">×</button></div>
+  <p id="description"></p>
+  <div id="devices"></div>
+  <div id="credentials" hidden>
+    <label>设备密码<input type="password" id="pass" placeholder="仅用于本次连接" autocomplete="off" maxlength="63"></label>
+    <label class="check"><input type="checkbox" id="check">已核对上电姿态、清空工作区，确认支撑和实体急停可用。</label>
+  </div>
+  <button id="accept" class="primary wide">确认</button>
+</dialog>
+<script src="protocol.js"></script>
+<script src="transport.js"></script>
+<script src="preview.js"></script>
+<script src="app.js"></script>
+</body></html>

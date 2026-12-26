@@ -167,7 +167,8 @@ ArmResult RobotControl_Step(RobotControl *c, uint32_t now)
         return ARM_OK;
     if (c->startup_escape)
     {
-        if (c->hold.dq_rad_s.q[AXIS_J3] < 0)
+        float escape_dir = c->trajectory.target.q[AXIS_J3] - c->trajectory.start.q[AXIS_J3];
+        if (c->hold.dq_rad_s.q[AXIS_J3] * escape_dir < 0.0f)
         {
             RobotControl_Fault(c, ARM_OUT_OF_LIMIT);
             return ARM_OUT_OF_LIMIT;

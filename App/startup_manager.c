@@ -59,7 +59,7 @@ ArmResult StartupManager_Step(StartupManager *s, RobotControl *c, uint32_t now)
         RobotGeometry_GetFrozenPose(ROBOT_STOW, &stow);
         RobotGeometry_GetFrozenPose(ROBOT_HOME, &home);
         if (RobotLimits_Check(&c->hard, &stow) != ARM_OK || RobotLimits_Check(&c->soft, &home) != ARM_OK ||
-            home.q[AXIS_J3] <= stow.q[AXIS_J3])
+            fabsf(home.q[AXIS_J3] - stow.q[AXIS_J3]) < RobotMath_DegToRad(5.0f))
             return Startup_Fail(s, c, ARM_OUT_OF_LIMIT);
         /* The only hard-limit exception: fixed STOW to fixed HOME. No caller-supplied endpoints. */
         ArmResult r = MotorManager_CaptureStartupPose(&stow, now);

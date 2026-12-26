@@ -9,5 +9,7 @@ typedef enum {
 } ApiResult;
 
 ApiResult Api_Init(DeviceConfig *config);
+bool Api_TryAcquireControl(void);
+void Api_ReleaseControl(void);
 
 #endif

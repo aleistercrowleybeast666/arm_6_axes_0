@@ -2,6 +2,8 @@
 
 #include "consumer_board.h"
 #include "motion_wire.h"
+#include "robot_dynamics.h"
+#include <math.h>
 
 #define LINK_PARTIAL_TIMEOUT_MS 100U
 #define LINK_OWNER_TIMEOUT_MS 1200U
@@ -35,23 +37,70 @@ static MotionProgramResult ConsumerLink_Dispatch(uint8_t command, const uint8_t 
         if (!length) return MotionProgram_CommitUpload();
         break;
     case MOTION_WIRE_START:
-    case MOTION_WIRE_TEACH_START: {
+    case MOTION_WIRE_TEACH_START:
+    case MOTION_WIRE_RETURN_INIT: {
         if (length != 4 || !arg) break;
         /* Strictly increasing tokens within one hardware boot also reject an
          * old start after several intervening actions, stops, or recordings. */
         if (arg <= owner_tag) return MOTION_PROGRAM_NOT_READY;
         bool teach = command == MOTION_WIRE_TEACH_START;
+        bool is_return = command == MOTION_WIRE_RETURN_INIT;
         if (status.state == MOTION_PROGRAM_PLAYING || status.state == MOTION_PROGRAM_TEACHING ||
-            status.state == MOTION_PROGRAM_FAULT || (!teach && status.state == MOTION_PROGRAM_RECEIVING))
+            status.state == MOTION_PROGRAM_FAULT ||
+            (!teach && !is_return && status.state == MOTION_PROGRAM_RECEIVING))
             return MOTION_PROGRAM_BUSY;
         owner_tag = arg;
         lease_expired = false;
         if (teach ? !ConsumerBoard_CanTeach() : !ConsumerBoard_CanExecute())
             owner_start_result = MOTION_PROGRAM_NOT_READY;
+        else if (is_return)
+            owner_start_result = MotionProgram_ReturnToInit(now);
         else
             owner_start_result = teach ? MotionProgram_StartTeach(now) : MotionProgram_Start(now);
         last_owner_ms = ConsumerBoard_GetTickMs();
         return owner_start_result;
+    }
+    case MOTION_WIRE_MOVE_JOINTS: {
+        if (length != MOTION_WIRE_MOVE_JOINTS_BYTES || !arg) break;
+        if (arg <= owner_tag) return MOTION_PROGRAM_NOT_READY;
+        if (status.state == MOTION_PROGRAM_PLAYING || status.state == MOTION_PROGRAM_TEACHING ||
+            status.state == MOTION_PROGRAM_FAULT)
+            return MOTION_PROGRAM_BUSY;
+        int16_t target_cdeg[AXIS_COUNT];
+        for (unsigned i = 0; i < AXIS_COUNT; ++i)
+            target_cdeg[i] = MotionWire_ReadS16(data + 4U + i * 2U);
+        uint16_t speed_pct = MotionWire_ReadU16(data + 16U);
+        owner_tag = arg;
+        lease_expired = false;
+        if (!ConsumerBoard_CanExecute())
+            owner_start_result = MOTION_PROGRAM_NOT_READY;
+        else
+            owner_start_result = MotionProgram_MoveToJoints(target_cdeg, speed_pct, now);
+        last_owner_ms = ConsumerBoard_GetTickMs();
+        return owner_start_result;
+    }
+    case MOTION_WIRE_GET_JOINTS: {
+        if (length != 0U) break;
+        int16_t q_cdeg[AXIS_COUNT] = {0};
+        MotionProgramResult result = MotionProgram_ReadCurrentJoints(q_cdeg);
+        if (result != MOTION_PROGRAM_OK)
+            return result;
+        TrackSample sample;
+        memcpy(sample.q_cdeg, q_cdeg, sizeof(q_cdeg));
+        JointVec6f q_rad;
+        TrackFormat_ToJoint(&sample, &q_rad);
+        float tau_nm[AXIS_COUNT] = {0.0f};
+        (void)RobotDynamics_ComputeGravityNm(&q_rad, 0.0f, tau_nm);
+        for (unsigned i = 0; i < AXIS_COUNT; ++i)
+        {
+            MotionWire_WriteS16(extra + i * 2U, q_cdeg[i]);
+            int32_t cnm = (int32_t)lroundf(tau_nm[i] * 100.0f);
+            if (cnm < -32767) cnm = -32767;
+            if (cnm > 32767) cnm = 32767;
+            MotionWire_WriteS16(extra + 12U + i * 2U, (int16_t)cnm);
+        }
+        *extra_len = MOTION_WIRE_TELEMETRY_BYTES;
+        return MOTION_PROGRAM_OK;
     }
     case MOTION_WIRE_STOP: {
         if (length != 4 || !arg || arg != owner_tag) return MOTION_PROGRAM_NOT_READY;

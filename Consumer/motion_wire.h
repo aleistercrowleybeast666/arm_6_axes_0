@@ -9,6 +9,8 @@
 #define MOTION_WIRE_CRC 4U
 #define MOTION_WIRE_CHUNK 256U
 #define MOTION_WIRE_STATUS_BYTES 20U
+#define MOTION_WIRE_MOVE_JOINTS_BYTES 18U /* u32 owner + 6*s16 q_cdeg + u16 speed_pct */
+#define MOTION_WIRE_TELEMETRY_BYTES 24U   /* 6*s16 q_cdeg + 6*s16 tau_grav_cnm */
 #define MOTION_WIRE_MAX_PAYLOAD (MOTION_WIRE_STATUS_BYTES + MOTION_WIRE_CHUNK)
 #define MOTION_WIRE_MAX_FRAME (MOTION_WIRE_HEADER + MOTION_WIRE_MAX_PAYLOAD + MOTION_WIRE_CRC)
 #define MOTION_WIRE_RESPONSE 0x80U
@@ -28,7 +30,10 @@ typedef enum {
     MOTION_WIRE_READ,
     MOTION_WIRE_OTA_BEGIN,
     MOTION_WIRE_OTA_WRITE,
-    MOTION_WIRE_OTA_APPLY
+    MOTION_WIRE_OTA_APPLY,
+    MOTION_WIRE_RETURN_INIT,
+    MOTION_WIRE_MOVE_JOINTS,
+    MOTION_WIRE_GET_JOINTS
 } MotionWireCommand;
 
 static inline uint32_t MotionWire_ReadU32(const uint8_t *data)
@@ -39,6 +44,32 @@ static inline uint32_t MotionWire_ReadU32(const uint8_t *data)
 static inline void MotionWire_WriteU32(uint8_t *data, uint32_t value)
 {
     for (unsigned i = 0; i < 4; ++i) data[i] = (uint8_t)(value >> (i * 8));
+}
+
+static inline uint16_t MotionWire_ReadU16(const uint8_t *data)
+{
+    return (uint16_t)((uint16_t)data[0] | ((uint16_t)data[1] << 8));
+}
+
+static inline int16_t MotionWire_ReadS16(const uint8_t *data)
+{
+    uint16_t raw = MotionWire_ReadU16(data);
+    int16_t value;
+    memcpy(&value, &raw, sizeof(value));
+    return value;
+}
+
+static inline void MotionWire_WriteU16(uint8_t *data, uint16_t value)
+{
+    data[0] = (uint8_t)(value & 0xFFU);
+    data[1] = (uint8_t)((value >> 8) & 0xFFU);
+}
+
+static inline void MotionWire_WriteS16(uint8_t *data, int16_t value)
+{
+    uint16_t raw;
+    memcpy(&raw, &value, sizeof(raw));
+    MotionWire_WriteU16(data, raw);
 }
 
 static inline size_t MotionWire_GetLength(const uint8_t *packet)

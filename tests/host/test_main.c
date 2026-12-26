@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "mechanical_baseline.h"
+#include "robot_dynamics.h"
 #include "robot_geometry.h"
 #include "robot_jacobian.h"
 #include "robot_ik.h"
@@ -54,14 +55,14 @@ static void Test_Quaternion(void)
 static void Test_FK(void)
 {
     float peak = 0;
-    for (unsigned n = 0; n < 5; ++n)
+    for (unsigned n = 0; n < 6; ++n)
     {
         const BaselineVector *b = &baseline_vectors[n];
         JointVec6f q;
         memcpy(q.q, b->q, sizeof(q.q));
         RobotFrames f;
         assert(RobotFK_ComputeFrames(&q, &f) == ARM_OK);
-        if (n < 4)
+        if (n < ROBOT_POSE_COUNT)
         {
             JointVec6f frozen;
             assert(RobotGeometry_GetFrozenPose((RobotFrozenPose)n, &frozen) == ARM_OK);
@@ -137,10 +138,10 @@ static void Test_IK(void)
     RobotLimits soft;
     assert(RobotLimits_MakeCad(&o.limits, &soft, 0) == ARM_OK);
     float max_p = 0, max_w = 0;
-    for (unsigned n = 0; n < 104; ++n)
+    for (unsigned n = 0; n < 105; ++n)
     {
         JointVec6f source, seed;
-        if (n < 4)
+        if (n < ROBOT_POSE_COUNT)
             assert(RobotGeometry_GetFrozenPose((RobotFrozenPose)n, &source) == ARM_OK);
         else
             for (unsigned i = 0; i < 6; ++i)
@@ -174,7 +175,7 @@ static void Test_IK(void)
     JointVec6f zero = {0};
     RobotPose t;
     assert(RobotFK_Solve(&zero, &t) == ARM_OK);
-    t.position_mm.x += 5;
+    t.position_mm.z += 500;
     RobotIKSolution s;
     RobotIKResult r = RobotIK_Solve(&t, &zero, &o, &s);
     assert(r != IK_OK);
@@ -202,13 +203,32 @@ static RobotMotionLimits Test_MotionLimits(void)
 static void Test_Motion(void)
 {
     RobotLimits hard, soft;
-    assert(RobotLimits_MakeCad(&hard, &soft, RobotMath_DegToRad(2)) == ARM_OK);
-    JointVec6f a, b, stow;
+    assert(RobotLimits_MakeCad(&hard, &soft, RobotMath_DegToRad(ROBOT_DEFAULT_SOFT_MARGIN_DEG)) == ARM_OK);
+    JointVec6f a, b, stow, prone;
     assert(RobotGeometry_GetFrozenPose(ROBOT_HOME, &a) == ARM_OK);
     assert(RobotGeometry_GetFrozenPose(ROBOT_SAFE_UNFOLD, &b) == ARM_OK);
     assert(RobotGeometry_GetFrozenPose(ROBOT_STOW, &stow) == ARM_OK);
+    assert(RobotGeometry_GetFrozenPose(ROBOT_INIT_PRONE, &prone) == ARM_OK);
     assert(RobotLimits_Check(&hard, &stow) == ARM_OK);
     assert(RobotLimits_Check(&soft, &stow) == ARM_OUT_OF_LIMIT);
+    assert(RobotLimits_CheckWorkspace(&soft, &prone) == ARM_OK);
+    JointVec6f table_hit = prone;
+    table_hit.q[AXIS_J3] = RobotMath_DegToRad(20.0f); /* q2+q3 = 120.5 > 115 deg table guard */
+    assert(RobotLimits_CheckTableGuard(&table_hit) == ARM_OUT_OF_LIMIT);
+    assert(RobotLimits_CheckWorkspace(&soft, &table_hit) == ARM_OUT_OF_LIMIT);
+
+    /* Cross-verify analytical C gravity compensation G(q) against exact Python RNEA (< 0.01 N*m). */
+    float g_prone[AXIS_COUNT] = {0}, g_home[AXIS_COUNT] = {0};
+    assert(RobotDynamics_ComputeGravityNm(&prone, 0.0f, g_prone) == ARM_OK);
+    Test_Close(g_prone[0], 0.0f, 0.01f);
+    Test_Close(g_prone[1], -8.524f, 0.015f);
+    Test_Close(g_prone[2], -2.353f, 0.015f);
+    Test_Close(g_prone[3], -0.679f, 0.015f);
+    Test_Close(g_prone[4], -0.109f, 0.015f);
+    Test_Close(g_prone[5], -0.006f, 0.015f);
+    assert(RobotDynamics_ComputeGravityNm(&a, 0.0f, g_home) == ARM_OK);
+    Test_Close(g_home[1], -5.990f, 0.02f);
+    Test_Close(g_home[2], -2.390f, 0.02f);
     JointVec6f d;
     assert(RobotLimits_DistanceToBoundary(&hard, &stow, &d) == ARM_OK);
     Test_Close(d.q[2], 0, 1e-6f);

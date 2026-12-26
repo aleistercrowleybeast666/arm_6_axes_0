@@ -17,7 +17,7 @@
 
 #define DEVICE_TLS_PEM_MAX 4096
 #define DEVICE_AP_PASS_MIN 8
-#define DEVICE_CAD_EDITOR_SHA "5f723931953dc36984edb0d82c98e62addca1fc69b6522615641361b0a77a174"
+#define DEVICE_LEGACY_EDITOR_SHA "5f723931953dc36984edb0d82c98e62addca1fc69b6522615641361b0a77a174"
 
 static atomic_bool device_claimed;
 
@@ -90,8 +90,10 @@ static void DeviceConfig_FillDefaults(DeviceConfig *config)
     }
     snprintf(config->ap_pass, sizeof(config->ap_pass), "%s", CONFIG_LINQIAO_DEFAULT_AP_PASSWORD);
     snprintf(config->ota_pass, sizeof(config->ota_pass), "%s", CONFIG_LINQIAO_OTA_PASSWORD);
-    config->editor_model_id = TrackFormat_GetModelId();
-    snprintf(config->editor_sha, sizeof(config->editor_sha), "%s", DEVICE_CAD_EDITOR_SHA);
+    /* The archived Studio model (6683cdeb) has different geometry. Only
+     * advertise a matching editor fingerprint provisioned for this unit. */
+    config->editor_model_id = 0;
+    config->editor_sha[0] = '\0';
 }
 
 static void DeviceConfig_TryLoadFactory(DeviceConfig *config)
@@ -118,7 +120,8 @@ static void DeviceConfig_TryLoadFactory(DeviceConfig *config)
     (void)DeviceConfig_ReadString(nvs, "sta_pass", sta_pass, sizeof(sta_pass), true);
     if (DeviceConfig_ReadString(nvs, "editor_sha", editor_sha, sizeof(editor_sha), true) &&
         strlen(editor_sha) == 64 && strspn(editor_sha, "0123456789abcdef") == 64 &&
-        nvs_get_u32(nvs, "editor_model", &model_id) == ESP_OK && model_id != 0) {
+        strcmp(editor_sha, DEVICE_LEGACY_EDITOR_SHA) != 0 &&
+        nvs_get_u32(nvs, "editor_model", &model_id) == ESP_OK && model_id == TrackFormat_GetModelId()) {
         config->editor_model_id = model_id;
         strcpy(config->editor_sha, editor_sha);
     }
