@@ -51,6 +51,51 @@ static void Test_Send(uint16_t seq, uint8_t op, uint8_t axis, int16_t delta, Ble
     input.received = false;
 }
 
+void Test_ExerciseBleChain(void)
+{
+    /* Entire prone -> sweep -> prone demo through the ESP worker's remote
+     * state machine, fragmented board link, G474 planner and ideal actuators. */
+    static const int16_t poses[][AXIS_COUNT] = {
+        {0, 10050, 1200, 0, -2250, 0}, {0, 3500, 7500, 0, -2000, 0},
+        {0, 5500, 5000, 0, -1500, 0}, {1200, 5500, 5000, -800, -1500, 1200},
+        {-1200, 5500, 5000, 800, -1500, -1200}, {0, 5500, 5000, 0, -1500, 0},
+        {0, 3500, 7500, 0, -2000, 0}, {0, 10050, 1200, 0, -2250, 0}
+    };
+    input = (BleRemoteInput){.generation = 1, .live = true, .verified = true,
+                             .signed_boot = ConsumerBoard_GetBootId(), .seconds = 110};
+    Test_Send(1, 1, 0, 0, BLE_REMOTE_OK);
+    input.from[0] = input.to[0] = BLE_REMOTE_VERSION;
+    input.from[1] = BLE_REMOTE_FROM;
+    input.to[1] = BLE_REMOTE_TO;
+    TestWire_Advance(300);
+    for (uint16_t i = 1; i < sizeof(poses) / sizeof(poses[0]); ++i)
+    {
+        MotionWire_WriteU16(input.from + 2, i + 1U);
+        MotionWire_WriteU16(input.to + 2, i + 1U);
+        for (unsigned j = 0; j < AXIS_COUNT; ++j)
+        {
+            MotionWire_WriteS16(input.from + 4 + 2 * j, poses[i - 1][j]);
+            MotionWire_WriteS16(input.to + 4 + 2 * j, poses[i][j]);
+        }
+        Test_Send(i + 1U, BLE_REMOTE_POINT, 0, 0, BLE_REMOTE_OK);
+        assert(snapshot[1] & BLE_REMOTE_OWNED);
+        for (unsigned tick = 0; tick < 120 && (snapshot[1] & BLE_REMOTE_OWNED); ++tick)
+        {
+            TestWire_Advance(120);
+            BleRemote_Poll(&remote, &input, snapshot);
+        }
+        assert(!(snapshot[1] & BLE_REMOTE_OWNED) && (snapshot[1] & BLE_REMOTE_VALID));
+        assert(snapshot[2] == MOTION_PROGRAM_DONE && !snapshot[3] && !snapshot[6]);
+        for (unsigned j = 0; j < AXIS_COUNT; ++j)
+            assert(MotionWire_ReadS16(snapshot + 8 + 2 * j) == poses[i][j]);
+        TestWire_Advance(400);
+        assert(starts == i);
+    }
+    input.live = false;
+    BleRemote_Poll(&remote, &input, snapshot);
+    assert(!reserved && !remote.owner && !remote.claimed);
+}
+
 void Test_ExerciseBleRemote(void)
 {
     input = (BleRemoteInput){.generation = 1, .live = true, .signed_boot = ConsumerBoard_GetBootId()};

@@ -13,6 +13,7 @@ function Invoke-ArmBuild([string]$Program, [string[]]$Arguments) {
     if ($LASTEXITCODE -ne 0) {throw "$Program failed ($LASTEXITCODE)."}
 }
 $src=Join-Path $PSScriptRoot 'android'
+Invoke-ArmBuild python.exe @("$PSScriptRoot\build_mesh.py","$work\mesh.js")
 Invoke-ArmBuild "$tools\aapt2.exe" @('compile','--dir',"$src\res",'-o',"$work\res.zip")
 Invoke-ArmBuild "$tools\aapt2.exe" @('link','-I',$platform,'--manifest',"$src\AndroidManifest.xml",
     '-o',"$work\unsigned.apk","$work\res.zip")
@@ -27,6 +28,7 @@ try {
     Get-ChildItem -LiteralPath "$PSScriptRoot\web" -File | ForEach-Object {
         [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,$_.FullName,('assets/web/' + $_.Name)) | Out-Null
     }
+    [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,"$work\mesh.js",'assets/web/mesh.js') | Out-Null
     [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,"$work\dex\classes.dex",'classes.dex') | Out-Null
 } finally { $zip.Dispose() }
 Invoke-ArmBuild "$tools\zipalign.exe" @('-f','-p','4',"$work\unsigned.apk","$work\aligned.apk")
@@ -44,9 +46,11 @@ try {
         }
     } elseif (!$env:ARM_BLE_KEY_PASSWORD) { throw 'Set ARM_BLE_KEY_PASSWORD when supplying a signing key.' }
     $apk=Join-Path $dist 'LinqiaoArmBLE-android.apk'
+    $pending=Join-Path $work 'signed.apk'
     Invoke-ArmBuild "$tools\apksigner.bat" @('sign','--ks',$SigningKey,'--ks-key-alias',$KeyAlias,
-        '--ks-pass','env:ARM_BLE_KEY_PASSWORD','--key-pass','env:ARM_BLE_KEY_PASSWORD','--out',$apk,"$work\aligned.apk")
-    Invoke-ArmBuild "$tools\apksigner.bat" @('verify','--verbose','--print-certs',$apk)
-    Invoke-ArmBuild "$tools\zipalign.exe" @('-c','-p','4',$apk)
+        '--ks-pass','env:ARM_BLE_KEY_PASSWORD','--key-pass','env:ARM_BLE_KEY_PASSWORD','--out',$pending,"$work\aligned.apk")
+    Invoke-ArmBuild "$tools\apksigner.bat" @('verify','--verbose','--print-certs',$pending)
+    Invoke-ArmBuild "$tools\zipalign.exe" @('-c','-p','4',$pending)
+    Move-Item -LiteralPath $pending -Destination $apk -Force
     Write-Output $apk
 } finally { $env:ARM_BLE_KEY_PASSWORD=$prior }

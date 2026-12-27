@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import subprocess
 import sys
 
 import numpy as np
@@ -26,9 +27,8 @@ def workspace_ok(angles: np.ndarray) -> bool:
     return not ((q2 > 70 and q2 + q3 > 115) or (q2 < -55 and q2 + q3 < -115))
 
 
-def inspect_path(model: ArmV14Model, pose: str) -> dict:
-    start = np.asarray(NAMED_POSES_DEG[pose])
-    end = np.asarray(NAMED_POSES_DEG["INIT_PRONE"])
+def inspect_segment(model: ArmV14Model, start_name: str, end_name: str, start, end) -> dict:
+    start, end = np.asarray(start), np.asarray(end)
     blocked, collisions, heights, peak = [], [], [], np.zeros(6)
     for i in range(101):
         u = i / 100
@@ -41,9 +41,52 @@ def inspect_path(model: ArmV14Model, pose: str) -> dict:
             collisions.append([i, contacts])
         heights.append(min_z * 1000)
         peak = np.maximum(peak, np.abs(model.gravity_torque(q, payload_kg=0.0)))
-    return dict(start=pose, end="INIT_PRONE", samples=101, limit_or_table_guard_indices=blocked,
+    return dict(start=start_name, end=end_name, samples=101, limit_or_table_guard_indices=blocked,
                 fcl_hits=len(collisions), first_fcl_hit=collisions[:1],
                 min_link_2_to_6_z_mm=round(min(heights), 3), max_abs_static_gravity_nm=peak.round(4).tolist())
+
+
+def inspect_chains(model: ArmV14Model, custom: Path | None) -> list:
+    # Compile with the same centidegree checks, exact coupled crossing guard and
+    # quintic timing as the two apps. The optional file is data, never JS.
+    code = """
+const A=require('./chain.js'), P=require('./protocol.js');
+const plans=process.argv[1]? [A.parse(require('node:fs').readFileSync(process.argv[1],'utf8'))]:A.templates;
+const result=plans.map(p=>{
+  const plan=A.compile(p);
+  return {...plan,frames:plan.steps.map(s=>P.geometry(s.q).frames)};
+});
+process.stdout.write(JSON.stringify(result));
+"""
+    args = ["node", "-e", code] + ([str(custom.resolve())] if custom else [])
+    plans = json.loads(subprocess.check_output(args, cwd=Path(__file__).resolve().parents[1] / "web"))
+    results = []
+    for i, plan in enumerate(plans):
+        steps = plan["steps"]
+        if not custom:
+            from arm_sim.demo_tracking import waypoints
+            expected = waypoints(("demo", "prone", "complete")[i])
+            times = [(round(t * 1000), list(q)) for t, q in expected]
+            actual = [(0, steps[0]["q"]), (steps[0]["end"], steps[0]["q"])]
+            for item in steps[1:]:
+                actual.extend([(item["start"] + item["move"], item["q"]), (item["end"], item["q"])])
+            if times != actual:
+                raise ValueError(f"Simulator and console disagree on {plan['name']}")
+        offsets = []
+        for step, frames in zip(steps, plan["frames"], strict=True):
+            for js, py in zip(frames, model.fk_all(np.radians(step["q"])), strict=True):
+                if not np.allclose(js["basis"], py[:3, :3], atol=1e-8, rtol=0):
+                    raise ValueError("WebGL link orientation and FCL model disagree")
+                offsets.append(np.linalg.norm(np.array(js["origin"]) - py[:3, 3] * 1000))
+        if max(offsets) > 0.001:
+            raise ValueError("WebGL link translation and FCL model disagree")
+        segments = [inspect_segment(model, a["name"], b["name"], a["q"], b["q"])
+                    for a, b in zip(steps, steps[1:])]
+        results.append(dict(name=plan["name"], nominal_ms=plan["total"], segments=segments,
+                            max_frame_offset_mm=float(max(offsets)), samples=101 * len(segments),
+                            fcl_hits=sum(item["fcl_hits"] for item in segments),
+                            min_link_2_to_6_z_mm=min(item["min_link_2_to_6_z_mm"] for item in segments)))
+    return results
 
 
 def main() -> None:
@@ -52,6 +95,8 @@ def main() -> None:
     parser.add_argument("--bench-dir", type=Path)
     parser.add_argument("--with-bench", action="store_true", help="Also require the historical single-motor samples")
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--templates", action="store_true", help="Check all console templates with Node and FCL")
+    parser.add_argument("--chain", type=Path, help="Also check one console-exported chain JSON offline")
     args = parser.parse_args()
     paths = [args.mesh_dir / f"link_{i}.stl" for i in range(7)]
     if not all(p.is_file() for p in paths):
@@ -60,7 +105,11 @@ def main() -> None:
     results = dict(model_id=f"{compute_sra_v14_model_id():08x}",
                    scope="Offline simulation only. Static, zero extra payload. No adjacent links, wiring or fixtures.",
                    mesh_table_threshold_mm=8, sha256={p.name: fingerprint(p) for p in [MODEL_JSON_PATH, *paths]},
-                   paths=[inspect_path(model, p) for p in ("HOME_READY", "WORK_FRONT", "CAKE_APPROACH", "STOW_FOLDED")])
+                   paths=[inspect_segment(model, p, "INIT_PRONE", NAMED_POSES_DEG[p], NAMED_POSES_DEG["INIT_PRONE"])
+                          for p in ("HOME_READY", "WORK_FRONT", "CAKE_APPROACH", "STOW_FOLDED")])
+    results["chains"] = inspect_chains(model, None) if args.templates else []
+    if args.chain:
+        results["chains"].extend(inspect_chains(model, args.chain))
     if args.with_bench or args.bench_dir:
         from arm_sim import validate_motors as bench
         if args.bench_dir:
@@ -77,6 +126,9 @@ def main() -> None:
     if args.output:
         args.output.write_text(report + "\n", encoding="utf-8")
     print(report)
+    if any(s["fcl_hits"] or s["limit_or_table_guard_indices"]
+           for chain in results["chains"] for s in chain["segments"]):
+        raise SystemExit("Chain collision or limit violation. Do not run the chain.")
     if results["model_id"] != "4425ba64" or any(
         p["fcl_hits"] or p["limit_or_table_guard_indices"] for p in results["paths"][:3]
     ) or not results["paths"][3]["limit_or_table_guard_indices"]:

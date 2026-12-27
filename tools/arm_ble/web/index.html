@@ -25,13 +25,44 @@
       <div class="caption"><div><small>ARM–R9F &nbsp; / &nbsp; SRA 1.4</small><h2 id="pose">姿态示意</h2></div>
         <div class="switch" id="views"><button data-view="0" aria-pressed="true">立体</button><button data-view="1">侧视</button><button data-view="2">俯视</button></div>
       </div>
-      <canvas id="arm" aria-label="按六轴角度绘制的连杆示意图"></canvas>
+      <div class="scene">
+        <canvas id="arm" aria-label="按六轴角度显示的机械臂，拖动旋转、滚轮或双指缩放"></canvas>
+        <div id="sceneTools">
+          <button id="labels" aria-pressed="false">标注</button>
+          <button id="zoomIn" aria-label="放大">＋</button><button id="zoomOut" aria-label="缩小">−</button>
+          <button id="resetView" aria-label="重置视角">⟲</button>
+        </div>
+        <button id="actual" hidden>退出预览</button>
+      </div>
       <div class="position"><span>末端 TCP <small>mm</small></span><div><b>X</b><output id="x">—</output></div><div><b>Y</b><output id="y">—</output></div><div><b>Z</b><output id="z">—</output></div></div>
     </section>
     <section class="panel">
-      <div class="caption"><h2>关节点动</h2><span class="muted">速度 10%</span></div>
-      <div class="step"><span>单次步长</span><div class="switch" id="steps"><button data-step="0.5" aria-pressed="true">0.5°</button><button data-step="1">1°</button><button data-step="2">2°</button></div></div>
-      <div id="joints"></div>
+      <div class="caption"><div id="tabs" class="switch">
+        <button id="jogTab" aria-pressed="true">关节点动</button><button id="chainTab" aria-pressed="false">动作链</button>
+      </div><span class="muted">联动速度 10%</span></div>
+      <div id="manual">
+        <div class="step"><span>单次步长</span><div class="switch" id="steps"><button data-step="0.5" aria-pressed="true">0.5°</button><button data-step="1">1°</button><button data-step="2">2°</button></div></div>
+        <div id="joints"></div>
+      </div>
+      <div id="chain" hidden>
+        <div class="bar">
+          <select id="library" aria-label="选择动作链"></select>
+          <button class="plain" id="storePlan">保存</button>
+          <button class="outline" id="managePlan">管理</button>
+        </div>
+        <div class="caption chainMeta"><b id="totals"></b><span id="chainHint">首点仅核对姿态</span></div>
+        <div id="points" aria-label="动作顺序"></div>
+        <div class="operations">
+          <div class="bar insert">
+            <button id="capture" class="outline" aria-label="记录当前姿态">记录<span>当前</span>姿态</button><button id="addPoint">＋ 添加<span>点</span></button>
+          </div>
+          <div class="bar play">
+            <button id="previewPlan" class="outline">预演</button><button id="pausePlan" hidden>到点暂停</button>
+            <button id="playPlan" class="primary">执行动作链</button>
+          </div>
+        </div>
+        <div id="runHint" role="status"></div>
+      </div>
       <div class="panel-bottom">
         <button id="unlock" class="primary wide" disabled>连接设备后解锁</button>
         <button id="home" class="outline wide" disabled>回初始位</button>
@@ -41,8 +72,8 @@
   </div>
   <footer>
     <div class="feedback">
-      <aside><span id="notice" role="status" aria-live="polite">选择附近的 LQ- 设备，或先用离线演示体验点动。</span></aside>
-      <div class="warning"><b>原型调试</b><span>仅停止本次蓝牙动作，不能代替实体急停。</span></div>
+      <aside><span id="notice" role="status" aria-live="polite">连接 LQ- 设备，或在动作链中预演内置动作。</span></aside>
+      <div class="warning"><b>原型调试</b><span>软件停止不能代替实体急停。</span></div>
     </div>
     <button id="stop" disabled><span class="square"></span>软件停止</button>
   </footer>
@@ -56,8 +87,37 @@
   </div>
   <button id="accept" class="primary wide">确认</button>
 </dialog>
+<dialog id="editor">
+  <div class="caption"><h2 id="editTitle">编辑动作点</h2><button id="closeEdit" aria-label="关闭编辑">×</button></div>
+  <div id="pointForm">
+    <div class="bar" id="preset"></div>
+    <div class="formNames">
+      <label>点名称<input id="pointName" maxlength="24" autocomplete="off"></label>
+      <label>停留（秒）<input id="dwell" type="number" min="0" max="10" step="0.001"></label>
+    </div>
+    <div id="angles"></div>
+    <div class="bar" id="editTools"><button id="earlier">上移</button><button id="later">下移</button>
+      <button id="duplicate">复制</button><button id="removePoint">移除</button></div>
+  </div>
+  <div id="planForm" hidden>
+    <label id="planLabel">动作链名称<input id="planName" maxlength="24" autocomplete="off"></label>
+    <div id="exchange" hidden>
+      <p>长按或全选复制下方内容到另一台设备。粘贴完整 JSON 可导入为草稿。请先预演并复核全部角度。</p>
+      <textarea id="json" rows="7" spellcheck="false" aria-label="动作 JSON" maxlength="16384"></textarea>
+      <div class="bar"><button id="selectJson">全选</button><button id="newPlan">新建空链</button>
+        <button id="deletePlan">删除存档</button></div>
+      <button id="showReport" class="outline wide" hidden>查看上次到位记录</button>
+    </div>
+  </div>
+  <p id="editHint" role="alert"></p>
+  <button id="applyEdit" class="primary wide">确定</button>
+</dialog>
 <script src="protocol.js"></script>
 <script src="transport.js"></script>
+<script src="mesh.js"></script>
+<script src="scene.js"></script>
 <script src="preview.js"></script>
+<script src="chain.js"></script>
+<script src="editor.js"></script>
 <script src="app.js"></script>
 </body></html>

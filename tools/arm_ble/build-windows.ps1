@@ -21,10 +21,16 @@ Copy-Item -LiteralPath "$runtimePath\$RuntimeExe" -Destination "$target\LinqiaoA
 Copy-Item -LiteralPath "$runtimePath\locales" -Destination $target -Recurse -Force
 Get-ChildItem -LiteralPath "$PSScriptRoot\desktop" -File | Copy-Item -Destination $source -Force
 Copy-Item -LiteralPath "$PSScriptRoot\web" -Destination $source -Recurse -Force
+python.exe "$PSScriptRoot\build_mesh.py" "$source\web\mesh.js"
+if ($LASTEXITCODE -ne 0) {throw 'Model build failed.'}
 $smoke=Start-Process -FilePath "$target\LinqiaoArmBLE.exe" -ArgumentList '--offline-smoke' -PassThru -WindowStyle Hidden
 if (!$smoke.WaitForExit(30000)) { $smoke.Kill(); throw 'App smoke test timed out.' }
 if ($smoke.ExitCode -ne 0) {throw "App smoke test failed ($($smoke.ExitCode))."}
 $zip=Join-Path $out 'LinqiaoArmBLE-win-x64.zip'
-tar.exe -a -cf $zip -C $out 'LinqiaoArmBLE'
+$pending=Join-Path $out ('pending-'+[Guid]::NewGuid().ToString('N')+'.zip')
+tar.exe -a -cf $pending -C $out 'LinqiaoArmBLE'
 if ($LASTEXITCODE -ne 0) {throw 'Archive creation failed.'}
+python.exe -c "from zipfile import ZipFile; import sys; sys.exit(1 if ZipFile(sys.argv[1]).testzip() else 0)" $pending
+if ($LASTEXITCODE -ne 0) {throw 'Archive verification failed.'}
+Move-Item -LiteralPath $pending -Destination $zip -Force
 Write-Output $zip

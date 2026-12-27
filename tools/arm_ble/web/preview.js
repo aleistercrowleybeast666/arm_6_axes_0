@@ -1,8 +1,14 @@
 'use strict';
 const ArmPreview = (() => {
   const canvas = document.getElementById('arm');
+  try {
+    const cad=ArmScene.create(canvas);
+    if(cad)return cad;
+  } catch (e) { console.warn('CAD renderer unavailable',e); }
+  canvas.dataset.renderer='schematic';
+  document.getElementById('sceneTools').hidden=true;
   const ctx = canvas.getContext('2d');
-  let view = 0, pose = null;
+  let view = 0, pose = null, trail=null;
   const tau = Math.PI * 2;
   function draw() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -92,6 +98,12 @@ const ArmPreview = (() => {
       label(a[5],'J6',29,-32,'#35645e');
     }
     const zero = [32,h-29];
+    if(trail?.length) {
+      ctx.setLineDash([4,3]);
+      for(let i=1;i<trail.length;i++)line(projectPx(trail[i-1].xyz),projectPx(trail[i].xyz),2,'#078679');
+      ctx.setLineDash([]);
+    }
+    ctx.fillStyle='#506b6a';ctx.font='12px system-ui';ctx.fillText('简图模式',w-68,h-14);
     [['X','#38887a',[1,0,0]],['Y','#b86934',[0,1,0]],['Z','#43799b',[0,0,1]]].forEach(([txt,color,vec])=>{
       const [x,y]=project(vec);
       if (x || y) {
@@ -101,5 +113,5 @@ const ArmPreview = (() => {
     });
   }
   new ResizeObserver(draw).observe(canvas);
-  return { set(q,nextView) { pose=q;view=nextView;draw(); } };
+  return { set(q,nextView,path) { pose=q;view=nextView;trail=path;draw(); } };
 })();

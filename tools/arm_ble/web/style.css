@@ -141,3 +141,100 @@ input[type=checkbox] {flex:none;width:18px;height:18px;accent-color:var(--teal)}
  #stop {font-size:15px;min-width:123px;min-height:46px}
 }
 @media(max-width:360px){.position small {display:none}.switch button {padding:4px 7px}.brand strong {font-size:16px}.identity span {padding:2px 5px}}
+.scene {flex:auto;position:relative;min-height:0}
+#arm {position:absolute;inset:0;width:100%;height:100%;min-height:0;cursor:grab;touch-action:none}
+#arm:active {cursor:grabbing}
+#sceneTools {position:absolute;right:15px;bottom:14px;background:#ffffffe0;border:1px solid #d2e1df;border-radius:11px}
+#sceneTools button {display:flex;min-height:35px;padding:3px;width:37px;color:var(--teal);font-size:19px}
+#sceneTools #labels {font-size:12px}
+#sceneTools #labels[aria-pressed=true] {color:#fff;background:var(--teal)}
+.insert button {gap:0}
+#actual {position:absolute;top:8px;left:16px;min-height:32px;padding:5px 10px;background:#fff8e8;color:#805315;font-size:13px}
+#tabs {background:#edf3f1}
+#tabs button {font-size:15px;min-height:35px;padding:5px 19px}
+#tabs button[aria-pressed=true] {color:white;background:var(--teal)}
+button:disabled[aria-pressed] {opacity:.78}
+.bar {display:flex;gap:7px;align-items:center;margin:10px 0}
+.bar button,.waypoint button {min-height:36px;padding:5px 11px;font-size:14px}
+select,input:not([type=checkbox]),textarea {font:inherit;color:inherit;min-width:0;width:100%;padding:9px;background:white;border:1px solid #b6cdca;border-radius:9px}
+select {font-weight:600;padding:7px;flex:1;text-overflow:ellipsis}
+.chainMeta {color:#4e686a;font-size:13px;margin:8px 0;gap:6px}
+.chainMeta b {color:var(--teal)}
+#points {position:relative;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;max-height:265px;min-height:95px;color:var(--muted)}
+.waypoint {display:flex;align-items:center;gap:8px;padding:2px 0;border-top:1px solid #e5edeb}
+.waypoint.current {background:#e3f4ee;border-radius:9px;color:var(--teal)}
+.inspect {flex:1;min-width:0;justify-content:flex-start;color:var(--ink);gap:12px}
+.inspect span {overflow:hidden;text-overflow:ellipsis}
+.inspect b {color:#08766b;font:600 14px Consolas,monospace}
+.inspect small {margin-left:auto;letter-spacing:0;color:#5e7171;font-size:12px}
+.waypoint .edit {color:var(--teal);background:#edf5f3}
+.waypoint button:disabled {background:transparent;color:inherit}
+.insert button,.play button,#preset button,#editTools button,#exchange button {flex:1;color:var(--teal);background:#e6f2ef}
+.insert button:disabled,.play button:disabled,#editTools button:disabled,#exchange button:disabled {color:#748989;background:#edf1f0}
+.play button,.insert button {min-height:40px}
+.play .primary:not(:disabled) {color:white;background:var(--teal)}
+#previewPlan,#pausePlan {flex:.6}
+#pausePlan:not(:disabled) {background:#fff3db;color:#94570b}
+#runHint,#editHint {font-size:13px;color:#805315;line-height:1.5}
+#editor {width:min(450px,94%);max-height:90vh}
+#editor label {font-size:13px;color:var(--muted)}
+#editor input {margin:4px 0 8px;color:var(--ink);font:16px/1.3 Consolas,system-ui}
+#editor .bar button {font-size:13px;padding:6px 10px}
+#closeEdit {background:var(--paper);font:24px/1 system-ui;width:40px}
+#angles,.formNames {display:grid;gap:6px 12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.formNames {grid-template-columns:1.4fr 1fr;margin-bottom:6px}
+#removePoint,#deletePlan:not(:disabled) {color:#a53e3a;background:#fae8e7}
+#exchange p {font-size:14px;color:var(--muted)}
+textarea {resize:vertical;font:13px/1.5 Consolas,monospace}
+footer {z-index:2}
+@media(min-width:901px) and (max-height:880px) {
+ header {padding-top:12px;padding-bottom:12px}
+ .link {padding:8px 1px}
+ main {padding-bottom:0}
+}
+@media(min-width:901px) and (max-height:825px) {
+ header {padding-top:9px;padding-bottom:9px}
+ #points {max-height:205px}
+ .bar {margin:7px 0}
+}
+@media(max-width:900px) {
+ #tabs button {font-size:14px;min-height:31px;padding:4px 13px}
+ #points {max-height:210px}
+ #chain .bar {margin:8px 0}
+ #sceneTools {right:8px;bottom:6px}
+ #sceneTools button {min-height:32px;width:33px;font-size:16px}
+}
+@media(max-width:540px) {
+ .preview {height:clamp(207px,100vh - 633px,316px)}
+ .preview .caption {padding-top:6px}
+ .position {padding:6px 10px}
+ .link {padding:0}
+ .joint {padding:2px 0}
+ .panel {padding:10px 13px}
+ .operations {display:flex;gap:6px}
+ .operations .bar {flex:1}
+ .operations .bar button {padding:4px 6px}
+ .insert button span {display:none}
+ .play #previewPlan {flex:.8}
+ .play #pausePlan {flex:1}
+ .play #playPlan {flex:1.3}
+ .step {padding:4px 0 6px}
+ .bar button,.waypoint button {font-size:13px;padding:4px 8px}
+ #points {max-height:170px}
+ .inspect {gap:8px}
+ .chainMeta,#runHint {font-size:12px}
+ .bar {gap:6px}
+ select {font-size:13px}
+ #editor {padding:15px}
+ #editor .bar button {padding:6px}
+ #actual {top:4px;left:10px;padding:4px 7px;font-size:11px}
+}
+@media(max-width:360px) {
+ #tabs button {padding:4px 10px;font-size:13px}
+ #editor .bar {flex-wrap:wrap}
+ #sceneTools button {width:30px}
+ .operations .bar button {padding:4px;font-size:12px}
+ .operations,.operations .bar {gap:4px}
+ #chain .muted {font-size:11px}
+ .operations .bar button {padding:4px 2px}
+}

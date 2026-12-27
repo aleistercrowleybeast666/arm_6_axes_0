@@ -9,6 +9,7 @@ from pathlib import Path, PurePosixPath
 import shutil
 import struct
 from zipfile import ZIP_DEFLATED, ZipFile
+from build_mesh import build_mesh
 
 SOURCE = Path(__file__).resolve().parent
 ROOT = SOURCE.parents[1]
@@ -51,6 +52,7 @@ def check_clients() -> None:
         require("LinqiaoArmBLE/LICENSE" in win.namelist(), "Missing runtime license")
         require("LinqiaoArmBLE/resources/app.asar" not in win.namelist(), "Unexpected app.asar")
         require("classes.dex" in apk.namelist() and "AndroidManifest.xml" in apk.namelist(), "Incomplete APK")
+        require(win.read(prefix + "web/mesh.js") == apk.read("assets/web/mesh.js") == build_mesh(), "Stale CAD model")
         for path in (SOURCE / "web").glob("*"):
             key = "web/" + path.name
             require(win.read(prefix + key) == apk.read("assets/" + key) == path.read_bytes(), f"Stale asset {key}")
@@ -58,20 +60,23 @@ def check_clients() -> None:
             require(win.read(prefix + path.name) == path.read_bytes(), f"Stale desktop source {path.name}")
 
 
-def check_firmware() -> dict[str, bytes]:
+def check_firmware(with_velocity: bool = False) -> dict[str, bytes]:
     images = {}
-    for name, folder, address, capacity in (
+    stm_images = [
         ("consumer_g474_bootloader.bin", "boot", 0x08000000, 0x8000),
         ("consumer_g474_no_j3.bin", "monitor", 0x08008000, 0x38000),
         ("consumer_g474.bin", "motion-test-only", 0x08008000, 0x38000),
-    ):
+    ]
+    if with_velocity:
+        stm_images.append(("consumer_g474_velocity.bin", "velocity-experiment-only", 0x08008000, 0x38000))
+    for name, folder, address, capacity in stm_images:
         data = (STM / name).read_bytes()
         require(512 <= len(data) <= capacity, f"Invalid image length for {name}")
         stack, reset = struct.unpack_from("<II", data)
         require(0x20000000 < stack <= 0x20020000 and stack % 8 == 0, f"Invalid initial SP for {name}")
         require(reset & 1 and address <= (reset & ~1) < address + len(data), f"Invalid reset vector for {name}")
         images[f"stm32/{folder}/{name}"] = data
-    require(len(set(images.values())) == 3, "Duplicate STM32 images")
+    require(len(set(images.values())) == len(stm_images), "Duplicate STM32 images")
     spec = json.loads((ESP / "flasher_args.json").read_text(encoding="utf-8"))
     require(spec["extra_esptool_args"]["chip"] == "esp32s3" and spec["flash_settings"]["flash_size"] == "8MB",
             "Unexpected ESP target")
@@ -88,37 +93,53 @@ def check_firmware() -> dict[str, bytes]:
     return images
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--date", type=date.fromisoformat, default=date.today())
-    parser.add_argument("--with-qa", action="store_true", help="Include offline previews and the model check")
-    args = parser.parse_args()
-    check_clients()
-    images = check_firmware()
-    files = {"README_先读.md": SOURCE / "DELIVERY.md", DESKTOP.name: DESKTOP, MOBILE.name: MOBILE}
-    if args.with_qa:
-        for name in ("desktop-demo.png", "phone-demo.png", "model-check.json"):
-            files[name] = DIST / "qa" / name
-            require(files[name].stat().st_size > 0, name)
-        model = json.loads(files["model-check.json"].read_text(encoding="utf-8"))
-        require(model["model_id"] == "4425ba64", "Wrong model")
-    output = ROOT / "deliverables" / f"arm-r9f-ble-{args.date:%Y%m%d}"
-    output.mkdir(parents=True, exist_ok=True)
-    firmware = output / "Arm-R9F-firmware.zip"
-    with ZipFile(firmware, "w", compression=ZIP_DEFLATED) as archive:
+def write_firmware(destination: Path, images: dict[str, bytes]) -> None:
+    pending = destination.with_suffix(".partial.zip")
+    with ZipFile(pending, "w", compression=ZIP_DEFLATED) as archive:
         for name, data in images.items():
             archive.writestr(name, data)
         archive.write(SOURCE / "DELIVERY.md", "README_先读.md")
         archive.writestr("SHA256SUMS.txt", "".join(
             f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in sorted(images.items())))
-    with ZipFile(firmware) as archive:
+    with ZipFile(pending) as archive:
         check_archive(archive)
         for name, data in images.items():
             require(archive.read(name) == data, name)
+    pending.replace(destination)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--date", type=date.fromisoformat, default=date.today())
+    parser.add_argument("--with-qa", action="store_true", help="Include offline previews and the model check")
+    parser.add_argument("--with-velocity", action="store_true", help="Also package the separate bench-only image")
+    args = parser.parse_args()
+    check_clients()
+    images = check_firmware(args.with_velocity)
+    files = {"README_先读.md": SOURCE / "DELIVERY.md", DESKTOP.name: DESKTOP, MOBILE.name: MOBILE}
+    if args.with_qa:
+        for name in ("desktop-demo.png", "phone-demo.png", "desktop-chain.png", "phone-chain.png", "model-check.json"):
+            files[name] = DIST / "qa" / name
+            require(files[name].stat().st_size > 0, name)
+        model = json.loads(files["model-check.json"].read_text(encoding="utf-8"))
+        require(model["model_id"] == "4425ba64", "Wrong model")
+        require(len(model.get("chains", [])) >= 3 and all(
+            not c["fcl_hits"] and all(not s["limit_or_table_guard_indices"] for s in c["segments"])
+            for c in model["chains"]), "Re-run verify_model.py --templates")
+    output = ROOT / "deliverables" / f"arm-r9f-ble-0.4.0-{args.date:%Y%m%d}"
+    output.mkdir(parents=True, exist_ok=True)
+    names = ["Arm-R9F-firmware.zip"]
+    trial = {key: data for key, data in images.items() if "velocity-experiment-only" in key}
+    write_firmware(output / names[0], {key: data for key, data in images.items() if key not in trial})
+    if trial:
+        names.append("Arm-R9F-velocity-bench.zip")
+        write_firmware(output / names[-1], trial)
     for name, src in files.items():
-        shutil.copyfile(src, output / name)
-        require(digest(output / name) == digest(src), name)
-    names = sorted([firmware.name, *files])
+        pending = output / (name + ".partial")
+        shutil.copyfile(src, pending)
+        require(digest(pending) == digest(src), name)
+        pending.replace(output / name)
+    names = sorted([*names, *files])
     (output / "SHA256SUMS.txt").write_text("".join(f"{digest(output / n)}  {n}\n" for n in names),
                                            encoding="utf-8")
     print(f"Verified {len(images)} firmware images and {len(names)} delivery files in {output}")

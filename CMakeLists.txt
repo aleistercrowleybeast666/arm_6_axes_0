@@ -369,6 +369,7 @@ add_test(NAME consumer_link COMMAND consumer_link_tests)
 add_test(NAME consumer_link_no_j3 COMMAND consumer_link_tests no-j3)
 add_test(NAME consumer_action_control COMMAND consumer_link_tests action-control)
 add_test(NAME consumer_ble_remote COMMAND consumer_link_tests ble-remote)
+add_test(NAME consumer_ble_chain COMMAND consumer_link_tests ble-chain)
 find_package(OpenSSL QUIET COMPONENTS Crypto)
 if(TARGET OpenSSL::Crypto)
     add_executable(ble_service_tests tests/host/test_ble_service.c

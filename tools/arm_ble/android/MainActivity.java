@@ -51,6 +51,7 @@ public final class MainActivity extends Activity {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true); // Local chain library on the fixed asset origin.
         settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         page.setWebViewClient(new WebViewClient() {

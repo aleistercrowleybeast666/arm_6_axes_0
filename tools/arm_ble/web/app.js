@@ -4,6 +4,12 @@
   const rows = [];
   let mode = 'offline', step = 0.5, view = 0, client = null, sample = null, demoMove = null;
   let dialogAction = null, modal = '', lastDraw = '';
+  let chainOpen=false, runner=null, rehearsal=null, lastTrail=null;
+  const editor=ArmEditor.create({render,notice,show,getPose:()=>{
+    if(demoMove||runner||rehearsal||sample?.owned||client?.pending||!P.allowed(sample?.joints))return null;
+    return mode==='demo'||(mode==='device'&&performance.now()-client.seen<550&&[0,2,6].includes(sample.state))
+      ?sample.joints.map(v=>Math.round(v*100)/100):null;
+  }});
   function notice(message, error=false) {
     $('notice').textContent = message;
     $('notice').parentElement.classList.toggle('error',error);
@@ -63,10 +69,42 @@
     return q;
   }
   function canMove() {
+    if(runner||rehearsal||editor.selection)return false;
     if (mode==='demo') return !demoMove;
     return mode==='device' && !!client.auth && !client.pending && sample?.unlocked &&
       sample.execute && sample.seconds>1 && !sample.owned && [0,2,6].includes(sample.state) &&
       performance.now()-client.seen<550 && P.allowed(sample.joints);
+  }
+  function runBlock() {
+    if(editor.problem)return editor.problem;
+    if(mode!=='device')return '预演只在本机播放 · 连接蓝牙后可执行';
+    if(client.info.chain!==1)return '设备不支持动作链，请更新 ESP32 固件';
+    if(editor.selection)return '请先退出单点预览，核对实物与反馈';
+    if(!canMove())return '执行前请检查反馈并解锁';
+    if(ArmChain.matches(sample.joints,P.prone)&&!ArmChain.matches(P.prone,editor.plan.steps[0].q))
+      return '起点偏差超过 1°，前趴启动可选择「前趴完整演示」';
+    if(client.seq+editor.plan.steps.length>65535)return '请重新连接设备';
+    try {ArmChain.preflight(editor.plan,sample);}
+    catch(e){return e.message;}
+    return '';
+  }
+  function updatePanel(busy) {
+    $('manual').hidden=chainOpen;$('chain').hidden=!chainOpen;
+    $('jogTab').setAttribute('aria-pressed',String(!chainOpen));
+    $('chainTab').setAttribute('aria-pressed',String(chainOpen));
+    $('jogTab').disabled=$('chainTab').disabled=busy;
+    if(!chainOpen)return;
+    editor.update(busy,runner?.index??rehearsal?.index??-1);
+    const block=runBlock();
+    $('previewPlan').disabled=busy||!editor.plan;
+    $('previewPlan').hidden=!!runner;
+    $('playPlan').disabled=busy||!!block;
+    $('playPlan').textContent=runner?'执行中':rehearsal?'本机预演中':'执行动作链';
+    $('pausePlan').hidden=!runner;
+    $('pausePlan').textContent=runner?.paused?'继续下一段':'到点暂停';
+    $('runHint').textContent=runner?
+      (runner.paused?'本段完成后等待继续，授权仍倒计时':runner.phase==='wait'?'核对到位 · 停留中':'已发送单段，等待到位'):
+      rehearsal?'按 10% 速度预演 · 不发送指令':block||'起点匹配 · 首点仅核对，逐段执行';
   }
   function render() {
     const demo=mode==='demo', live=mode==='device', busy=mode==='connecting';
@@ -74,19 +112,25 @@
     $('demo').hidden=!!client;
     $('demo').textContent=demo?'退出演示':'离线演示';
     $('connectText').textContent=busy?'取消连接':client?'断开连接':'连接蓝牙';
-    $('connect').disabled=!!demoMove;
+    const working=!!(runner||rehearsal||demoMove||sample?.owned||client?.pending);
+    $('connect').disabled=!!(demoMove||rehearsal);
+    $('demo').disabled=!!rehearsal;
     $('device').textContent=demo?'离线演示':busy?'正在连接…':client?.info?.ssid||'尚未连接';
     $('state').textContent=demo?(demoMove?'模拟运动':'无硬件'):mode==='legacy'?'旧版固件':
       !live?'待机':!sample?.online?'主控离线':!sample.match?'机型不符':
       sample.state===7?'主控故障':!sample.execute?'只读':P.states[sample.state];
     $('detail').textContent=client?.info?'设备信息 ↗':'连接说明 ↗';
-    $('detail').disabled=!!(busy || sample?.owned || client?.pending || demoMove);
+    $('detail').disabled=busy||working;
+    updatePanel(busy||working);
     const q=sample?.joints;
-    $('pose').textContent=demo?'模拟姿态':q?'反馈姿态':'姿态示意';
-    const redraw=JSON.stringify([q,view]);
-    if (redraw!==lastDraw) {
-      ArmPreview.set(q,view);
-      const tcp=q && P.geometry(q).tcp;
+    const preview=rehearsal?.q||editor.selection,display=preview||q;
+    $('actual').hidden=!editor.selection;
+    $('pose').textContent=preview?(rehearsal?'预演 · 非反馈':'预览 · 非反馈'):demo?'模拟姿态':q?'反馈姿态':'姿态示意';
+    const redraw=JSON.stringify([display,view]),trail=chainOpen?editor.trail:null;
+    if (redraw!==lastDraw||trail!==lastTrail) {
+      ArmPreview.set(display,view,trail);
+      lastTrail=trail;
+      const tcp=display && P.geometry(display).tcp;
       ['x','y','z'].forEach((id,i)=>{ $(id).textContent=tcp?tcp[i].toFixed(1):'—'; });
       lastDraw=redraw;
     }
@@ -105,10 +149,10 @@
       sample?.unlocked && client.auth?'已解锁 · '+sample.seconds+' s':
       !sample?.online?'等待主控':!sample.match?'模型不符':!sample.execute?'只读监测':
       !q?'等待反馈':sample.window?'输入密码解锁':'短按 SW2 后解锁';
-    $('unlock').disabled=demo?!!demoMove:!live || !sample?.execute || !q || !!client.pending ||
-      !!sample.owned || !!(sample.unlocked && client.auth) || ![0,2,6].includes(sample.state);
-    $('stop').disabled=demo?!demoMove:!live || !client.auth ||
-      (!sample?.owned && !client.pending?.motion) || client.pending?.action===P.op.stop;
+    $('unlock').disabled=working||!!preview||(demo?false:!live || !sample?.execute || !q || !!client.pending ||
+      !!sample.owned || !!(sample.unlocked && client.auth) || ![0,2,6].includes(sample.state));
+    $('stop').disabled=!(runner||rehearsal||demoMove||
+      (live&&client.auth&&(sample?.owned||client.pending?.motion)&&client.pending?.action!==P.op.stop));
     if (live && sample?.state===7)
       notice('主控故障 · '+(P.motionErrors[sample.result]||'检查驱动器')+'。请先确认支撑和实体急停。',true);
   }
@@ -135,10 +179,16 @@
     };
   }
 
+  function finishChain(reason) {
+    if(!runner)return;
+    editor.storeReport({...runner.report,reason,elapsedMs:Math.round(performance.now()-runner.started)});
+    runner=null;
+  }
   function disconnect(message='连接已关闭，重新连接后仅查看状态。', error=false) {
     const old=client;
     const uncertain=!!sample?.owned || !!old?.pending?.motion || old?.pending?.action===P.op.stop;
     client=null; sample=null; mode='offline';demoMove=null;
+    finishChain('连接中断');rehearsal=null;editor.clear();editor.close();
     if (modal) dismiss();
     old?.transport.close();
     notice(uncertain?'蓝牙已断开，停止未确认。请立即核对实物状态和实体急停。':message, error||uncertain);
@@ -158,6 +208,7 @@
     return next;
   }
   async function connect() {
+    editor.clear();
     sample=null;mode='connecting';
     const c=client={seq:0,tail:Promise.resolve(),seen:0};
     c.transport=ArmTransport.create(()=>{if(client===c)disconnect('设备已断开，请检查距离和供电。',true);});
@@ -198,7 +249,7 @@
           notice(P.errors[sample.error]||'操作被拒绝',true);
         } else if(request.action===P.op.claim) {
           if (!sample.unlocked) {c.auth=null;notice('解锁未确认，请重新检查设备。',true);}
-          else notice('已解锁。每次点击只移动一步，断线后需重新授权。');
+          else notice('本次连接已解锁。点动每次一步，动作链逐段确认。');
         } else if(request.action===P.op.stop) {
           const confirmed=sample.online && !sample.owned && [0,2,6].includes(sample.state);
           notice(confirmed?'主控已确认停止。':'停止未确认，请核对实物状态。',!confirmed);
@@ -218,15 +269,34 @@
         notice('只读监测中。请核对固件、六轴反馈和驱动许可。');
       if(sample.online && sample.execute && sample.joints && !P.allowed(sample.joints))
         notice('反馈超出软限位或桌面保护范围，已禁用点动。',true);
+      if(runner) {
+        try {
+          const next=runner.tick(sample,c.seen,c.seq+1);
+          if(next) {
+            if(c.pending||!c.auth||document.hidden)throw Error('控制通道未就绪');
+            send(P.op.point,0,0,null,next);
+          } else if(runner.phase==='done') {
+            finishChain('已完成');
+            notice('动作链已完成。可从「管理」查看本次到位记录。');
+          }
+        } catch(error) {
+          finishChain(error.message);
+          if(sample.owned||c.pending?.motion) {
+            if(!c.auth)return disconnect(error.message,true);
+            send(P.op.stop);
+          }
+          notice('已取消后续动作 · '+error.message,true);
+        }
+      }
       render();
       setTimeout(()=>poll(c),160);
     } catch(error) { if(client===c)disconnect('状态读取失败 · '+error.message,true); }
   }
-  async function send(action,axis=0,delta=0,password) {
+  async function send(action,axis=0,delta=0,password,point) {
     const c=client;
     if(!c||mode!=='device'||(c.pending && action!==P.op.stop))return;
     if(action!==P.op.claim && !c.auth)return;
-    const r=c.pending={action,seq:++c.seq,time:performance.now(),motion:[P.op.step,P.op.prone].includes(action)};
+    const r=c.pending={action,seq:++c.seq,time:performance.now(),motion:[P.op.step,P.op.prone,P.op.point].includes(action)};
     notice(action===P.op.stop?'正在请求停止…':'正在等待主控确认…');render();
     try {
       if(action===P.op.claim) {
@@ -234,13 +304,18 @@
         c.challenge=P.session(await enqueue(c,()=>c.transport.read(4)));
         c.auth=true;
       }
-      const bytes=await P.encode(c.key,c.challenge,r.seq,action,axis,delta);
+      const frames=action===P.op.point?await P.encodePoint(c.key,c.challenge,r.seq,point.from,point.q):
+        [await P.encode(c.key,c.challenge,r.seq,action,axis,delta)];
       if(client!==c || c.pending!==r) return;
       await enqueue(c,async()=>{
-        if (c.pending!==r) return;
-        if (r.motion && (performance.now()-r.time>450 || !sample?.unlocked || !sample?.execute))
-          throw Error('状态过期，未下发运动');
-        await c.transport.write(bytes);
+        for(const bytes of frames) {
+          // A stop or disconnect during either staging write must suppress the commit.
+          if(client!==c||c.pending!==r)return;
+          if(r.motion&&(document.hidden||performance.now()-r.time>450||performance.now()-c.seen>550||
+              !sample?.unlocked||!sample?.execute||!sample.joints||sample.owned))
+            throw Error('状态过期，未下发运动');
+          await c.transport.write(bytes);
+        }
       });
     } catch(error) {
       if(client!==c||c.pending!==r)return;
@@ -279,14 +354,14 @@
     const info=client?.info;
     show('info', info?'设备信息':'连接说明',info?
       '设备编号　'+info.id+'\n直连热点　'+info.ssid+'\n热点地址　'+info.ap+'\n局域网　'+(info.ip||'未联网')+
-      '\n蓝牙协议　'+(info.ble===1?'遥控 v1':'仅设备信息与配网')+'\n主控　'+(sample?sample.online?'在线':'未确认':info.stm?'连接时在线':'连接时离线')+
+      '\n蓝牙协议　'+(info.ble===1?'遥控 v1':'仅设备信息与配网')+(info.chain===1?' · 动作链':'')+'\n主控　'+(sample?sample.online?'在线':'未确认':info.stm?'连接时在线':'连接时离线')+
       '\n\n请在独立测试网络中进行 Wi-Fi 维护。':
       '1　打开蓝牙，选择对应的 LQ- 设备。无需加入热点。\n2　先核对实物与反馈角度。设备按上电姿态建立参考，画面不能证明实际零位正确。\n3　短按 SW2 后输入设备密码。长按 3 秒会重置网络。\n4　每次点动仅走一步。切到后台将断开连接。');
   };
   $('unlock').onclick=()=>{
     if(mode==='demo') return animate(P.ready);
     if(!sample?.window)return notice('请先短按并松开 SW2。长按 3 秒会重置网络。');
-    show('claim','解锁点动','核对 '+client.info.ssid+'。本次授权将在按键后 120 秒内有效，重连需重新授权。',
+    show('claim','解锁控制','核对 '+client.info.ssid+'。本次授权将在按键后 120 秒内有效，重连需重新授权。',
       '解锁本次连接',password=>send(P.op.claim,0,0,password));
   };
   $('home').onclick=()=>{
@@ -297,11 +372,55 @@
       else notice('回位条件已变化，未下发运动。请重新检查反馈和路径。',true);
     });
   };
+  $('chainTab').onclick=()=>{chainOpen=true;render();};
+  $('jogTab').onclick=()=>{chainOpen=false;editor.clear();render();};
+  $('actual').onclick=()=>{editor.clear();render();};
+  $('previewPlan').onclick=()=>{
+    if(!editor.plan||runner||rehearsal||demoMove||sample?.owned||client?.pending)return;
+    editor.clear();
+    const start=performance.now(),plan=editor.plan,id=rehearsal={};
+    function frame(now) {
+      if(rehearsal!==id)return;
+      Object.assign(id,ArmChain.sample(plan,now-start));
+      if(id.done){rehearsal=null;notice('预演结束，未向设备发送运动指令。');}
+      else requestAnimationFrame(frame);
+      render();
+    }
+    notice('本机预演 · 画面和末端坐标均为规划值，未操作硬件。');
+    frame(start);
+  };
+  $('playPlan').onclick=()=>{
+    const c=client,plan=editor.plan;
+    if(runBlock()||runner||rehearsal)return;
+    show('execute','执行「'+plan.name+'」？',c.info.ssid+' · '+(plan.steps.length-1)+' 段 · 10% 速度 · 约 '+
+      (plan.total/1000).toFixed(1)+' 秒（另计到位确认）\n首点仅核对，逐段发送。请确认前趴上电参考正确、无抱闸支撑措施已就绪、全程无碰撞。切后台或断开将取消后续段。',
+      '确认执行一次',()=>{
+        const block=runBlock();
+        if(block||client!==c||plan!==editor.plan||document.hidden)
+          return notice(block||'连接或动作已变化，未执行。',true);
+        runner=new ArmChain.Runner(plan,sample,performance.now());
+        notice('已核对起点，等待下一次反馈。');render();
+      });
+  };
+  $('pausePlan').onclick=()=>{
+    if(!runner)return;
+    runner.paused=!runner.paused;
+    notice(runner.paused?'将在本段到位后暂停，授权仍在计时。':'将重新检查姿态后继续。');render();
+  };
   $('stop').onclick=()=>{
+    if(rehearsal){rehearsal=null;notice('已停止预演，未操作硬件。');render();return;}
+    if(runner) {
+      const moving=runner.phase==='moving'||sample?.owned||client?.pending?.motion;
+      finishChain('用户取消');
+      if(!moving){notice('动作链已取消，不再发送后续段。');render();return;}
+    }
     if(mode==='demo'){demoMove=null;notice('已停止模拟运动。');render();}
     else send(P.op.stop);
   };
-  document.addEventListener('visibilitychange',()=>{if(document.hidden && client)disconnect('已切到后台，控制已断开。');});
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden && client)disconnect('已切到后台，控制已断开。');
+    else if(document.hidden && (rehearsal||demoMove))$('stop').click();
+  });
   window.addEventListener('pagehide',()=>{if(client)disconnect();});
   setInterval(()=>{ if (mode==='device' && client.seen && performance.now()-client.seen>900)
     disconnect('蓝牙状态过期，已断开。',true); },250);

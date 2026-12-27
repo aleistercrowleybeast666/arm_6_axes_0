@@ -175,6 +175,14 @@ int main(int argc, char **argv)
         Test_ExerciseActionControl();
         return 0;
     }
+    if (argc > 1 && strcmp(argv[1], "ble-chain") == 0)
+    {
+        execute_permit = true;
+        actual = (TrackSample){.q_cdeg = {0, 10050, 1200, 0, -2250, 0}};
+        Test_ExerciseBleChain();
+        assert(holds == 7 && writes > 3000);
+        return 0;
+    }
     if (argc > 1 && strcmp(argv[1], "ble-remote") == 0)
     {
         execute_permit = true;

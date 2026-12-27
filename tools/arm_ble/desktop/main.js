@@ -40,7 +40,9 @@ app.whenReady().then(async () => {
       document.getElementById('demo').click();
       return document.body.dataset.mode==='demo' && !!navigator.bluetooth && !!crypto.subtle &&
         !!window.armDesktop && document.getElementById('x').textContent==='571.1' &&
-        document.querySelectorAll('.joint button:enabled').length===12;
+        document.querySelectorAll('.joint button:enabled').length===12 &&
+        window.ArmMesh?.length===7 && document.querySelectorAll('.waypoint').length===6 &&
+        !!document.getElementById('arm').dataset.renderer;
     })()`);
     app.exit(ok?0:2);
   } else win.show();
