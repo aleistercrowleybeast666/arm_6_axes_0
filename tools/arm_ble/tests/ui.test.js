@@ -142,13 +142,19 @@ for(const android of [false,true]) test(android?'Android bridge at 390px':'Windo
     assert.equal(await page.locator('.waypoint').count(),2);
     assert.equal(await writes(),0);
     await page.reload();await page.click('#demo');await page.click('#chainTab');
-    await page.selectOption('#library','3');
+    await page.selectOption('#library','4');
     assert.equal(await page.locator('.waypoint').count(),2);
     await page.click('#managePlan');await page.click('#deletePlan');await page.click('#accept');
-    assert.equal(await page.locator('#library option').count(),3);
+    assert.equal(await page.locator('#library option').count(),4);
     await page.selectOption('#library','2');
     assert.equal(await page.locator('.waypoint').count(),8);
     assert.match(await page.textContent('#totals'),/41.3/);
+    await page.selectOption('#library','3');
+    assert.match(await page.textContent('#totals'),/43.7/);
+    assert.match(await page.locator('.waypoint').nth(4).textContent(),/1.2 s/);
+    await page.click('#previewPlan');
+    await wait(()=>document.querySelector('#pose').textContent.includes('预演'));
+    await page.click('#stop');
     await page.selectOption('#library','0');
     await page.click('#jogTab');
     await page.click(inc);
@@ -258,7 +264,8 @@ for(const android of [false,true]) test(android?'Android bridge at 390px':'Windo
     await page.click('#managePlan');await page.click('#showReport');
     const report=JSON.parse(await page.inputValue('#report'));
     assert.equal(report.records.length,6);
-    assert.ok(report.records.every(p=>!p.fkDistanceMm));
+    assert.ok(report.records.every(p=>!p.fkDistanceMm && p.afterWait.fkDistanceMm===0 &&
+      p.afterWait.elapsedMs-p.elapsedMs>=p.waitMs));
     await page.click('#accept');
     const sent=await page.evaluate(()=>window.mock.commands.slice(6));
     assert.equal(sent.length,15);

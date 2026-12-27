@@ -65,7 +65,7 @@ process.stdout.write(JSON.stringify(result));
         steps = plan["steps"]
         if not custom:
             from arm_sim.demo_tracking import waypoints
-            expected = waypoints(("demo", "prone", "complete")[i])
+            expected = waypoints(("demo", "prone", "complete", "complete_dwell")[i])
             times = [(round(t * 1000), list(q)) for t, q in expected]
             actual = [(0, steps[0]["q"]), (steps[0]["end"], steps[0]["q"])]
             for item in steps[1:]:
@@ -107,6 +107,10 @@ def main() -> None:
                    mesh_table_threshold_mm=8, sha256={p.name: fingerprint(p) for p in [MODEL_JSON_PATH, *paths]},
                    paths=[inspect_segment(model, p, "INIT_PRONE", NAMED_POSES_DEG[p], NAMED_POSES_DEG["INIT_PRONE"])
                           for p in ("HOME_READY", "WORK_FRONT", "CAKE_APPROACH", "STOW_FOLDED")])
+    if args.templates or args.chain:
+        web = Path(__file__).resolve().parents[1] / "web"
+        for asset in ("chain.js", "protocol.js", "scene.js"):
+            results["sha256"][asset] = fingerprint(web / asset)
     results["chains"] = inspect_chains(model, None) if args.templates else []
     if args.chain:
         results["chains"].extend(inspect_chains(model, args.chain))

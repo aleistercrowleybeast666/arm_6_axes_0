@@ -108,15 +108,16 @@ def waypoints(path):
         return [(round(t*1.30, 3), q) for t, q in waypoints("stress")]
     poses = [PRONE, HOME, PRONE] if path == "prone" else [
         HOME, FRONT, [12, 55, 50, -8, -15, 12], [-12, 55, 50, 8, -15, -12], FRONT, HOME]
-    if path == "complete":
+    if path in ("complete", "complete_dwell"):
         poses = [PRONE, *poses, PRONE]
     points = [(0., poses[0]), (0.3, poses[0])]
-    for a, b in zip(poses, poses[1:]):
+    for index, (a, b) in enumerate(zip(poses, poses[1:]), 1):
         delta = np.abs(np.radians(np.subtract(a, b)))
         duration = max(0.35, (1.875 * delta / (0.1 * VMAX)).max(),
                        np.sqrt(5.7735026919 * delta / (0.1 * AMAX)).max())
         end = round(points[-1][0] + duration, 3)
-        points.extend([(end, b), (round(end + 0.4, 3), b)])
+        wait = 1.2 if path == "complete_dwell" and 3 <= index <= 5 else .4
+        points.extend([(end, b), (round(end + wait, 3), b)])
     return points
 
 

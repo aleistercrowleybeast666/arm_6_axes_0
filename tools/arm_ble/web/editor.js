@@ -177,8 +177,11 @@ const ArmEditor = (() => {
     $('showReport').onclick=()=>{
       close();
       const peak=Math.max(...report.records.map(p=>p.fkDistanceMm));
+      const settled=report.records.filter(p=>p.afterWait).map(p=>p.afterWait.fkDistanceMm);
+      const after=settled.length?' · 停留后 '+Math.max(...settled).toFixed(2)+' mm（'+settled.length+' 点）':'';
       show('report','到位记录 · '+report.plan,report.reason+' · 含起点 '+report.records.length+
-        ' / '+report.expectedPoints+' 点 · 最大末端计算差 '+peak.toFixed(2)+' mm。\n仅比较关节反馈与目标的正运动学结果，无法测出实体绝对误差。记录保留到下次执行或退出，可全选复制。');
+        ' / '+report.expectedPoints+' 点。\n末端最大计算差 · 到位时 '+peak.toFixed(2)+' mm'+after+
+        '。\n仅由电机角度推算，不能测出实体绝对误差。记录保留到下次执行或退出，可全选复制。');
       const box=document.createElement('textarea');
       box.id='report';box.rows=9;box.readOnly=true;box.value=JSON.stringify(report,null,2);
       box.setAttribute('aria-label','到位记录 JSON');

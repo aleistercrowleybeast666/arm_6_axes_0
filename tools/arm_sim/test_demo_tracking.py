@@ -55,7 +55,8 @@ class DemoTrackingTest(unittest.TestCase):
 
     def test_timing_and_limits(self):
         from demo_tracking import VMAX, AMAX
-        for path, duration in [("demo", 16.712), ("prone", 24.916), ("complete", 41.328)]:
+        for path, duration in [("demo", 16.712), ("prone", 24.916), ("complete", 41.328),
+                               ("complete_dwell", 43.728)]:
             t, q, v, a = reference(path)
             np.testing.assert_allclose(q[-1], q[0], atol=1e-12)
             self.assertAlmostEqual(t[-1], duration)

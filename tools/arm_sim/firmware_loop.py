@@ -23,6 +23,7 @@ POS_SCALE = 32768 * GEAR / math.tau
 VEL_SCALE = 256 * GEAR / math.tau
 PLAYING, DONE = 3, 6
 SEED = 27
+WEB = ROOT / "tools" / "arm_ble" / "web"
 
 
 def decode(can_id, can, uart, commands):
@@ -114,7 +115,7 @@ def simulate(proc, profile, poses, steps, payload_kg, force_n, dwell):
     return trace[:n], clipped
 
 
-def summarize(trace, profile, poses, steps, payload_kg, force_n, clipped, file, dwell=None):
+def summarize(trace, profile, poses, steps, payload_kg, force_n, clipped, file, dwell=None, custom=False):
     model = ArmV14Model()
     t, segment, state, elapsed, active = trace[:, :5].T
     q, target, tau, speed = (trace[:, i:i+6] for i in (5, 11, 17, 23))
@@ -123,7 +124,7 @@ def summarize(trace, profile, poses, steps, payload_kg, force_n, clipped, file, 
     motion = state == PLAYING
     if (np.max(np.abs(speed[~motion])) > .0005 or
             (profile == "board" and np.max(np.abs(speed)) > .0005) or
-            (profile == "velocity" and np.ptp(poses, axis=0).max() >= 1 and np.max(np.abs(speed)) < .01)):
+            (profile == "velocity" and not custom and np.max(np.abs(speed)) < .01)):
         raise ValueError("Unexpected speed command during motion or HOLD")
     def rms(values):
         return float(np.sqrt(np.mean(values**2)))
@@ -155,10 +156,19 @@ def summarize(trace, profile, poses, steps, payload_kg, force_n, clipped, file, 
                 clipped_axis_substeps=clipped)
 
 
-def read_chain(path):
+def dwell_example(ms):
+    """Repeat the dwell experiment using the same reference exported by the console."""
+    code = """
+const p = require('./chain.js').templates[2];
+p.name='前趴完整演示 · 延长停留';
+for(const i of [3,4,5])p.points[i].wait=Number(process.argv[1]);
+process.stdout.write(JSON.stringify(p,null,2)+'\\n');
+"""
+    return subprocess.check_output(["node", "-e", code, str(ms)], cwd=WEB, timeout=10)
+
+
+def parse_chain(data):
     """Run the packaged apps' real parser, planner and initial 120 s preflight."""
-    if path.stat().st_size > 65536:
-        raise ValueError("Chain JSON is too large")
     # Data goes over stdin, never in executable source or command arguments.
     code = """
 const A = require('./chain.js'), P = require('./protocol.js');
@@ -166,9 +176,7 @@ const plan = A.compile(A.parse(require('node:fs').readFileSync(0,'utf8').replace
 A.preflight(plan,{execute:true,unlocked:true,window:true,seconds:120,joints:P.prone,state:0});
 process.stdout.write(JSON.stringify(plan));
 """
-    data = path.read_bytes()
-    raw = subprocess.check_output(["node", "-e", code], cwd=ROOT / "tools" / "arm_ble" / "web",
-                                  input=data, timeout=10)
+    raw = subprocess.check_output(["node", "-e", code], cwd=WEB, input=data, timeout=10)
     steps = json.loads(raw)["steps"]
     return (np.array([s["q"] for s in steps]), [s["wait"] for s in steps],
             hashlib.sha256(data).hexdigest())
@@ -178,6 +186,8 @@ def run(directory, profile, steps, loaded, smoke, out, custom=None, legacy=False
     exe = directory / ("r9f_loop_" + profile + (".exe" if os.name == "nt" else ""))
     poses = np.array([p for _, p in waypoints("complete")[::2]])
     if custom:
+        if loaded and not np.array_equal(poses, custom[0]):
+            raise ValueError("The 2 N disturbance is timed for the full demonstration poses only")
         poses, dwell, digest = custom
     elif smoke:
         poses = np.array([PRONE, [1, 99.5, 13, 1, -21.5, 1], PRONE])
@@ -192,11 +202,14 @@ def run(directory, profile, steps, loaded, smoke, out, custom=None, legacy=False
             if proc.poll() is None:
                 proc.kill()
                 proc.wait()
-    case = f"chain-{digest[:16]}" if custom else ("load" if loaded else "empty")
+    case = "load" if loaded else "empty"
+    if custom:
+        case = f"chain-{digest[:16]}" + ("-load" if loaded else "")
     name = ("legacy-" if legacy else "") + f"{case}-{profile}-{steps}"
     path = out / name
     tracefile = path.with_suffix(".partial.npz")
-    result = summarize(trace, profile, poses, steps, kg, force, clipped, None if smoke else tracefile, dwell)
+    result = summarize(trace, profile, poses, steps, kg, force, clipped,
+                       None if smoke else tracefile, dwell, custom=bool(custom))
     if custom:
         result.update(chain_sha256=digest, poses_deg=poses.tolist(), dwell_ms=dwell)
     if not smoke:
@@ -218,11 +231,20 @@ def main():
     parser.add_argument("--loaded", action="store_true", help="Add 150 g and 2 N downward for 700 ms in move 4")
     parser.add_argument("--smoke", action="store_true", help="Two short simulated moves, no files")
     parser.add_argument("--chain", type=Path, help="Simulate an exported chain starting at prone (Node required)")
+    parser.add_argument("--wrist-wait-ms", type=int, help="Set left, right and centre waits in the full demo")
     parser.add_argument("--legacy-hold", action="store_true", help="Reproduce measured-position relatching on DONE")
     args = parser.parse_args()
-    if sum(map(bool, (args.loaded, args.smoke, args.chain))) > 1:
-        parser.error("Choose only one of --loaded, --smoke, --chain")
-    custom = read_chain(args.chain) if args.chain else None
+    if args.smoke and args.loaded or sum((args.smoke, args.chain is not None, args.wrist_wait_ms is not None)) > 1:
+        parser.error("Select only one of --chain, --wrist-wait-ms and --smoke. Smoke is always unloaded.")
+    custom = None
+    if args.chain:
+        if args.chain.stat().st_size > 65536:
+            raise ValueError("Chain JSON is too large")
+        custom = parse_chain(args.chain.read_bytes())
+    if args.wrist_wait_ms is not None:
+        if not 0 <= args.wrist_wait_ms <= 10000:
+            parser.error("Dwell must be 0 to 10000 ms")
+        custom = parse_chain(dwell_example(args.wrist_wait_ms))
     if not args.smoke:
         args.out.mkdir(exist_ok=True, parents=True)
     for profile in dict.fromkeys(args.profiles):

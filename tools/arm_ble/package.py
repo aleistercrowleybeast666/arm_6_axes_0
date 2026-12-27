@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 from datetime import date
 import hashlib
 import json
@@ -112,6 +113,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", type=date.fromisoformat, default=date.today())
     parser.add_argument("--with-qa", action="store_true", help="Include offline previews and the model check")
+    parser.add_argument("--with-tracking", action="store_true", help="Include simulation curves and CSV summaries")
     parser.add_argument("--with-velocity", action="store_true", help="Also package the separate bench-only image")
     args = parser.parse_args()
     check_clients()
@@ -123,9 +125,22 @@ def main() -> None:
             require(files[name].stat().st_size > 0, name)
         model = json.loads(files["model-check.json"].read_text(encoding="utf-8"))
         require(model["model_id"] == "4425ba64", "Wrong model")
-        require(len(model.get("chains", [])) >= 3 and all(
+        for asset in ("chain.js", "protocol.js", "scene.js"):
+            require(model["sha256"].get(asset) == digest(SOURCE / "web" / asset), f"Stale QA: {asset}")
+        require(len(model.get("chains", [])) >= 4 and all(
             not c["fcl_hits"] and all(not s["limit_or_table_guard_indices"] for s in c["segments"])
             for c in model["chains"]), "Re-run verify_model.py --templates")
+    if args.with_tracking:
+        for name in ("arm_r9f_tracking.png", "arm_r9f_tracking.csv",
+                     "arm_r9f_firmware_loop.csv", "arm_r9f_prone_bias.csv"):
+            files[name] = ROOT / "docs" / "verification" / name
+            require(files[name].stat().st_size > 0, name)
+        with files["arm_r9f_firmware_loop.csv"].open(encoding="utf8", newline="") as source:
+            rows = list(csv.DictReader(source))
+        expected = {(c, p, t) for c in ("empty", "load") for p in ("board", "velocity")
+                    for t in ("400", "1200", "1800")}
+        require({(r["case"], r["profile"], r["wrist_wait_ms"]) for r in rows
+                 if r["segments"] == "7"} == expected, "Incomplete simulation report")
     output = ROOT / "deliverables" / f"arm-r9f-ble-0.4.0-{args.date:%Y%m%d}"
     output.mkdir(parents=True, exist_ok=True)
     names = ["Arm-R9F-firmware.zip"]

@@ -13,6 +13,8 @@ const ArmChain = (() => {
   ].map(p=>({...p,model,version:1}));
   templates.push({name:'前趴完整演示',model,version:1,points:[
     point('前趴',P.prone,300),...templates[0].points.map(p=>point(p.name,p.q)),point('前趴',P.prone)]});
+  templates.push({name:'前趴完整演示 · 延长停留',model,version:1,
+    points:templates[2].points.map((p,i)=>point(p.name,p.q,i>=3&&i<=5?1200:p.wait))});
   const presets=[point('就绪',P.ready),point('向前',front),point('前趴',P.prone)];
   function label(value) {
     if(typeof value!=='string' || !value.trim() || value.length>24 || /[\x00-\x1f]/.test(value))
@@ -102,7 +104,7 @@ const ArmChain = (() => {
     const expected=P.geometry(step.q).tcp,feedback=P.geometry(s.joints).tcp;
     const diff=feedback.map((x,i)=>x-expected[i]);
     const jointDelta=s.joints.map((x,i)=>Number((x-step.q[i]).toFixed(2)));
-    return {name:step.name,elapsedMs:Math.round(ms),ack:s.ack,targetDeg:step.q,feedbackDeg:[...s.joints],
+    return {name:step.name,elapsedMs:Math.round(ms),waitMs:step.wait,ack:s.ack,targetDeg:step.q,feedbackDeg:[...s.joints],
       deltaDeg:jointDelta,maxJointDeltaDeg:Math.max(...jointDelta.map(Math.abs)),
       fkDeltaMm:diff.map(x=>Number(x.toFixed(3))),fkDistanceMm:Number(Math.hypot(...diff).toFixed(3))};
   }
@@ -144,8 +146,15 @@ const ArmChain = (() => {
       if(this.phase!=='wait')return;
       if(s.ack!==this.seq||s.owned||![0,2,6].includes(s.state)||
          (this.index>0&&(s.state!==6||s.error||s.result)))throw Error('停留时设备状态变化');
-      checkPose(s,cur.q);
+      const record=this.report.records[this.index];
+      if(!matches(s.joints,cur.q)) {
+        record.holdFailure=measure(cur,s,now-this.started);
+        throw Error('停留期间姿态偏差超过 1°');
+      }
       if(now<this.until)return;
+      // Preserve the first fresh read after the scheduled dwell. A pause
+      // must not overwrite it or cause another motion command.
+      if(!record.afterWait)record.afterWait=measure(cur,s,now-this.started);
       if(this.index+1===this.plan.steps.length){this.phase='done';return;}
       if(this.paused)return;
       const next=this.plan.steps[this.index+1];

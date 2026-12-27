@@ -26,7 +26,7 @@ test('Three ATT frames match the signed ESP worker vectors; malformed poses are 
 test('Presets reproduce the analytical quintic references and exactly reach each waypoint',()=>{
   for(const [i,p] of A.templates.entries()){
     const r=A.compile(p);
-    assert.equal(r.total,[16712,24916,41328][i]);
+    assert.equal(r.total,[16712,24916,41328,43728][i]);
     for(const s of r.steps) {
       const q=A.sample(r,s.start+s.move).q;
       q.forEach((v,j)=>assert.ok(Math.abs(v-s.q[j])<1e-6));
@@ -68,7 +68,25 @@ test('Only issue the next move on a matching ACK, DONE state, measured pose, dwe
   assert.equal(r.phase,'done');
   assert.equal(r.report.records.length,6);
   assert.ok(r.report.records.every(p=>p.fkDistanceMm===0&&p.maxJointDeltaDeg===0));
+  assert.ok(r.report.records.every(p=>p.afterWait.fkDistanceMm===0&&p.afterWait.elapsedMs-p.elapsedMs===p.waitMs));
   assert.equal(r.tick(s,30000,7),undefined);
+});
+test('Capture the first post-dwell sample and keep evidence if the joint drifts during pause',()=>{
+  const s=fresh(),r=new A.Runner(plan,s,0);
+  r.paused=true;
+  s.joints[0]=.5;
+  assert.equal(r.tick(s,330,2),undefined);
+  const entry=r.report.records[0];
+  assert.equal(entry.feedbackDeg[0],0);
+  assert.equal(entry.afterWait.feedbackDeg[0],.5);
+  assert.ok(entry.afterWait.fkDistanceMm>0);
+  s.joints[0]=.2;
+  assert.equal(r.tick(s,520,2),undefined);
+  assert.equal(entry.afterWait.feedbackDeg[0],.5);
+  s.joints[0]=1.01;
+  assert.throws(()=>r.tick(s,710,2),/停留期间/);
+  assert.equal(entry.holdFailure.feedbackDeg[0],1.01);
+  assert.equal(r.index,0);
 });
 test('Abort on stale authorization, unknown sequence, fault, wrong end posture, timeout or change during dwell',()=>{
   for(const patch of [{seconds:2},{window:false},{unlocked:false},{owned:true},{state:7},{joints:P.prone}])
