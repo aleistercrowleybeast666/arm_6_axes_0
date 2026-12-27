@@ -118,6 +118,15 @@ class ArmV14Model:
         self._I_tup = [tuple(tuple(float(x) for x in r) for r in mat) for mat in self.link_inertia]
         self._neg_g_tup = (-float(self.g_vec[0]), -float(self.g_vec[1]), -float(self.g_vec[2]))
         self._tcp_mid_tup = tuple(float(x) for x in self.tcp_mid_local)
+        # Repeated np.eye() allocations retained flat iterators in the local
+        # CPython 3.14.0 / NumPy 2.4.0 build. No flat assignment in hot loops.
+        self._identities = {}
+        for size in (3, 4, 6):
+            identity = np.zeros((size, size))
+            for i in range(size):
+                identity[i, i] = 1.
+            identity.flags.writeable = False
+            self._identities[size] = identity
 
         # Actuator reflected rotor inertias on joint diagonal (N^2 * J_r)
         self.j_reflected = np.array([a.j_reflected_out_kgm2 for a in self.actuators], dtype=float)
@@ -137,13 +146,13 @@ class ArmV14Model:
     def fk_all(self, q: np.ndarray) -> List[np.ndarray]:
         """Return transforms [T_0, T_1, ..., T_6] (each 4x4 in meters) from base to Link k."""
         q = np.asarray(q, dtype=float)
-        Ts = [np.eye(4)]
-        R = np.eye(3)
+        Ts = [self._identities[4].copy()]
+        R = self._identities[3]
         p = np.zeros(3)
         for j in range(6):
             p = p + R @ self.joint_trans[j]
             R = R @ _rot_axis_angle(self.joint_axes[j], float(q[j]))
-            T = np.eye(4)
+            T = self._identities[4].copy()
             T[:3, :3] = R
             T[:3, 3] = p
             Ts.append(T)
@@ -203,7 +212,7 @@ class ArmV14Model:
                 return q, True, pos_err, rot_err
             lam = 1e-3 + 0.05 * (pos_err ** 2)
             JT = J.T
-            dq = JT @ np.linalg.solve(J @ JT + lam * np.eye(J.shape[0]), err)
+            dq = JT @ np.linalg.solve(J @ JT + lam * self._identities[J.shape[0]], err)
             step_norm = np.linalg.norm(dq)
             if step_norm > 0.35:
                 dq *= 0.35 / step_norm
@@ -327,8 +336,8 @@ class ArmV14Model:
         d1 = c0 - c_new
         d2 = pl - c_new
         I_new = (self.link_inertia[5]
-                 + m0 * (float(np.dot(d1, d1)) * np.eye(3) - np.outer(d1, d1))
-                 + payload_kg * (float(np.dot(d2, d2)) * np.eye(3) - np.outer(d2, d2)))
+                 + m0 * (float(np.dot(d1, d1)) * self._identities[3] - np.outer(d1, d1))
+                 + payload_kg * (float(np.dot(d2, d2)) * self._identities[3] - np.outer(d2, d2)))
         return (
             m_new,
             (float(c_new[0]), float(c_new[1]), float(c_new[2])),
@@ -357,7 +366,7 @@ class ArmV14Model:
         f_ext_6 = None
         n_ext_6 = None
         if ext_force_world is not None or ext_moment_world is not None:
-            R6 = np.eye(3)
+            R6 = self._identities[3]
             for Rk in R_par:
                 R6 = R6 @ np.array(Rk)
             R6T = R6.T
