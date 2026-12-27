@@ -8,8 +8,12 @@
 #define MOTION_PROGRAM_TEACH_PERIOD_MS 40U
 #define MOTION_PROGRAM_SPEED_MIN_PCT 10U
 #define MOTION_PROGRAM_SPEED_MAX_PCT 100U
+#define MOTION_PROGRAM_POSE_TOLERANCE_CDEG 100
 #ifndef ARM_BUS_VELOCITY_FF
 #define ARM_BUS_VELOCITY_FF 0
+#endif
+#ifndef ARM_BUS_POINT_HOLD
+#define ARM_BUS_POINT_HOLD 0
 #endif
 
 typedef enum
@@ -57,6 +61,11 @@ typedef struct
     uint32_t (*get_tick_ms)(void);
     /* Optional, side-effect-free preflight using this boot's encoder offsets. */
     bool (*can_encode_target)(const int16_t q_cdeg[AXIS_COUNT]);
+#if ARM_BUS_POINT_HOLD
+    /* Successful 10% point moves only. Preserve the settled command without
+     * retargeting. Faults and explicit stops must always go through stop. */
+    MotionProgramResult (*finish_point)(const int16_t goal_cdeg[AXIS_COUNT]);
+#endif
 #if ARM_BUS_VELOCITY_FF
     /* Optional experimental 10% point-move velocity reference. Holding,
      * recorded tracks and direct writes always use write_joints instead. */

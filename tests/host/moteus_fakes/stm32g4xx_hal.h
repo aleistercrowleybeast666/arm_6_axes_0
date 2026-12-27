@@ -7,8 +7,13 @@ typedef struct
 {
     uint32_t PSR;
 } FDCAN_TypeDef;
+#ifdef R9F_SIM_LOOP
+FDCAN_TypeDef *Sim_GetCanController(void);
+#define FDCAN1 Sim_GetCanController()
+#else
 extern FDCAN_TypeDef fake_fdcan;
 #define FDCAN1 (&fake_fdcan)
+#endif
 typedef struct
 {
     uint32_t ClockDivider, FrameFormat, Mode, AutoRetransmission, ProtocolException;

@@ -624,6 +624,29 @@ static MotionProgramResult ArmBus_StartTeach(void)
     return ArmBus_ConfirmMode(BUS_TEACH);
 }
 
+#if ARM_BUS_POINT_HOLD
+/* Re-latching measured position here used to turn a transient tracking
+ * error into a new target while the PI trim was still settling. A successful
+ * completion may only preserve the command that was already on the bus. */
+static MotionProgramResult ArmBus_FinishPoint(const int16_t goal_cdeg[AXIS_COUNT])
+{
+    if (mode != BUS_PLAY || !MoteusBus_CanExecute() || !goal_cdeg ||
+        memcmp(target_joint_cdeg, goal_cdeg, sizeof(target_joint_cdeg)) != 0)
+        return MOTION_PROGRAM_NOT_READY;
+    ArmBus_ResetMode(BUS_HOLD);
+    MotionProgramResult result = ArmBus_ConfirmMode(BUS_HOLD);
+    if (result != MOTION_PROGRAM_OK)
+        return result;
+    for (unsigned i = 0; i < AXIS_COUNT; ++i)
+    {
+        int32_t error = (int32_t)goal_cdeg[i] - nodes[i].joint_position_cdeg;
+        if (error < -MOTION_PROGRAM_POSE_TOLERANCE_CDEG || error > MOTION_PROGRAM_POSE_TOLERANCE_CDEG)
+            return MOTION_PROGRAM_FOLLOW_ERROR;
+    }
+    return MOTION_PROGRAM_OK;
+}
+#endif
+
 static MotionProgramResult ArmBus_Stop(void)
 {
     if (lost_control)
@@ -649,6 +672,9 @@ MotionProgramIo MoteusBus_GetIo(void)
                              .can_encode_target = ArmBus_IsTargetRepresentable,
                              .start_teach = ArmBus_StartTeach,
                              .write_joints = ArmBus_WriteJoints,
+#if ARM_BUS_POINT_HOLD
+                             .finish_point = ArmBus_FinishPoint,
+#endif
 #if ARM_BUS_VELOCITY_FF
                              .write_motion = ArmBus_WriteMotion,
 #endif

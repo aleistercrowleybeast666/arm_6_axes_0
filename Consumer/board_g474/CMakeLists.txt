@@ -73,9 +73,10 @@ endfunction()
 
 # Default application (0x08008000): Arm-R9F Classic CAN CyberGear + RS-485 GO-M8010-6.
 consumer_add_g474(consumer_g474 1)
+target_compile_definitions(consumer_g474 PRIVATE ARM_BUS_POINT_HOLD=1)
 # Explicit opt-in only. Evaluate the 10% point trajectory velocity on a supported rig.
 consumer_add_g474(consumer_g474_velocity 1)
-target_compile_definitions(consumer_g474_velocity PRIVATE ARM_BUS_VELOCITY_FF=1)
+target_compile_definitions(consumer_g474_velocity PRIVATE ARM_BUS_POINT_HOLD=1 ARM_BUS_VELOCITY_FF=1)
 set_target_properties(consumer_g474_velocity PROPERTIES EXCLUDE_FROM_ALL TRUE)
 # Read-only bringup application (0x08008000): polls all 6 motors without actuation.
 consumer_add_g474(consumer_g474_no_j3 0)

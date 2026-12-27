@@ -8,7 +8,7 @@
 /* SRA_ver1.4 motion supervision thresholds. Per-axis velocity/acceleration caps
  * come from RobotLimits_GetDynamicDefaults(); return-to-init uses conservative
  * low-speed caps for safe homing back to the forward-prone rest pose. */
-#define MOTION_START_TOLERANCE_CDEG 100
+#define MOTION_START_TOLERANCE_CDEG MOTION_PROGRAM_POSE_TOLERANCE_CDEG
 #define MOTION_FOLLOW_TOLERANCE_CDEG 500
 #define MOTION_MAX_TICK_GAP_MS 30U
 #define MOTION_TEACH_JITTER_MS 10U
@@ -34,8 +34,8 @@ static bool point_move_active;
 static RobotTrajectory point_trajectory;
 static TrackSample point_goal;
 static uint32_t point_duration_ms;
-#if ARM_BUS_VELOCITY_FF
-static bool point_velocity_enabled;
+#if ARM_BUS_VELOCITY_FF || ARM_BUS_POINT_HOLD
+static bool point_low_speed;
 #endif
 
 static bool Program_CanReplace(void)
@@ -199,8 +199,8 @@ static MotionProgramResult Program_StartPointTrajectory(const JointVec6f *target
         return Program_Fault(result);
 
     point_trajectory = traj;
-#if ARM_BUS_VELOCITY_FF
-    point_velocity_enabled = false;
+#if ARM_BUS_VELOCITY_FF || ARM_BUS_POINT_HOLD
+    point_low_speed = false;
 #endif
     point_goal = quantized_goal;
     point_duration_ms = (uint32_t)lroundf(traj.duration_s * 1000.0f);
@@ -361,9 +361,9 @@ MotionProgramResult MotionProgram_MoveToJoints(const int16_t target_cdeg[AXIS_CO
     }
     MotionProgramResult result = Program_StartPointTrajectory(&target_rad, &scaled,
                                                                MOTION_POINT_MOVE_MIN_DURATION_S, now_ms);
-#if ARM_BUS_VELOCITY_FF
+#if ARM_BUS_VELOCITY_FF || ARM_BUS_POINT_HOLD
     if (result == MOTION_PROGRAM_OK)
-        point_velocity_enabled = speed_pct == 10U;
+        point_low_speed = speed_pct == 10U;
 #endif
     return result;
 }
@@ -502,6 +502,21 @@ static void Program_UpdatePlayback(const TrackSample *actual, uint32_t now_ms)
             }
             else if (now_ms - settled_ms >= MOTION_SETTLE_MS)
             {
+#if ARM_BUS_POINT_HOLD
+                if (point_move_active && point_low_speed && program_io.finish_point)
+                {
+                    MotionProgramResult finished = program_io.finish_point(last_target.q_cdeg);
+                    if (finished != MOTION_PROGRAM_OK)
+                    {
+                        (void)Program_Fault(finished);
+                        return;
+                    }
+                    point_move_active = false;
+                    status.result = MOTION_PROGRAM_OK;
+                    status.state = MOTION_PROGRAM_DONE;
+                    return;
+                }
+#endif
                 point_move_active = false;
                 status.result = Program_RequestHold();
                 status.state = status.result == MOTION_PROGRAM_OK ? MOTION_PROGRAM_DONE : MOTION_PROGRAM_FAULT;
@@ -529,7 +544,7 @@ static void Program_UpdatePlayback(const TrackSample *actual, uint32_t now_ms)
             return;
         }
 #if ARM_BUS_VELOCITY_FF
-        if (point_velocity_enabled && program_io.write_motion)
+        if (point_low_speed && program_io.write_motion)
         {
             MotionProgramResult sent = program_io.write_motion(last_target.q_cdeg, target.dq_rad_s.q);
             if (sent != MOTION_PROGRAM_OK)

@@ -27,6 +27,9 @@ static uint8_t can_rx_data[8];
 static bool rs485_rx_ready;
 static uint8_t rs485_rx_data[UNITREE_FBK_BYTES];
 static bool inject_fault_j3;
+#if ARM_BUS_POINT_HOLD
+static float feedback_bias_j6_rad;
+#endif
 
 uint32_t HAL_GetTick(void)
 {
@@ -122,7 +125,12 @@ int HAL_FDCAN_AddMessageToTxFifoQ(FDCAN_HandleTypeDef *bus, const FDCAN_TxHeader
         .BitRateSwitch = FDCAN_BRS_OFF,
         .FDFormat = FDCAN_CLASSIC_CAN
     };
-    WriteBe16(can_rx_data + 0, Map(cg_pos_rad[axis], -4.0f * ROBOT_PI, 4.0f * ROBOT_PI));
+    float feedback = cg_pos_rad[axis];
+#if ARM_BUS_POINT_HOLD
+    if (axis == AXIS_J6)
+        feedback += feedback_bias_j6_rad;
+#endif
+    WriteBe16(can_rx_data + 0, Map(feedback, -4.0f * ROBOT_PI, 4.0f * ROBOT_PI));
     WriteBe16(can_rx_data + 2, Map(0.0f, -30.0f, 30.0f));
     WriteBe16(can_rx_data + 4, Map(cg_last_tau[axis], -12.0f, 12.0f));
     WriteBe16(can_rx_data + 6, 300U); /* 30.0 C */
@@ -249,6 +257,32 @@ static void Test_CheckVelocityReference(MotionProgramIo io, const int16_t home[A
 }
 #endif
 
+#if ARM_BUS_POINT_HOLD
+static void Test_CheckHoldTarget(MotionProgramIo io, const int16_t home[AXIS_COUNT])
+{
+    assert(io.finish_point && io.write_joints(home) == MOTION_PROGRAM_OK);
+    PollFor(8);
+    float target = cg_pos_rad[AXIS_J6];
+    feedback_bias_j6_rad = RobotMath_DegToRad(0.6f);
+    PollFor(8);
+    int16_t measured[AXIS_COUNT];
+    assert(io.read_joints(measured) == MOTION_PROGRAM_OK);
+    assert(abs(measured[AXIS_J6] - home[AXIS_J6] - 60) <= 5);
+    assert(io.finish_point(measured) == MOTION_PROGRAM_NOT_READY);
+    assert(io.finish_point(home) == MOTION_PROGRAM_OK);
+    PollFor(8);
+    assert(cg_pos_rad[AXIS_J6] == target);
+    Test_CheckZeroVelocity();
+    assert(io.finish_point(home) == MOTION_PROGRAM_NOT_READY);
+    assert(io.write_joints(home) == MOTION_PROGRAM_OK);
+    assert(io.stop() == MOTION_PROGRAM_OK);
+    assert(fabsf(RobotMath_RadToDeg(cg_pos_rad[AXIS_J6] - target) - 0.6f) < 0.06f);
+    feedback_bias_j6_rad = 0.0f;
+    assert(io.write_joints(home) == MOTION_PROGRAM_OK);
+    PollFor(8);
+}
+#endif
+
 static void Test_CheckEncoderOffsets(void)
 {
     /* The profile carries +/-720 degrees. Neither CAN readings nor a
@@ -352,6 +386,9 @@ int main(int argc, char **argv)
     assert(fabsf(cg_last_kp[AXIS_J4] - 16.0f) < 0.2f);
     assert(cg_last_tau[AXIS_J4] < -0.50f && cg_last_tau[AXIS_J4] > -0.90f);
     Test_CheckZeroVelocity();
+#if ARM_BUS_POINT_HOLD
+    Test_CheckHoldTarget(io, home);
+#endif
 #if ARM_BUS_VELOCITY_FF
     Test_CheckVelocityReference(io, home);
 #endif

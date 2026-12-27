@@ -285,6 +285,55 @@ static void Test_ReturnToInitAndMoveJoints(void)
     assert(MotionProgram_MoveToJoints(bad_table, 50U, 13000) == MOTION_PROGRAM_LIMIT);
 }
 
+#if ARM_BUS_POINT_HOLD
+static unsigned finishes;
+static MotionProgramResult finish_result;
+
+static MotionProgramResult Test_FinishPoint(const int16_t goal[AXIS_COUNT])
+{
+    ++finishes;
+    assert(memcmp(goal, actual.q_cdeg, sizeof(actual.q_cdeg)) == 0);
+    return finish_result;
+}
+
+static void Test_PlayUntilStopped(uint32_t now)
+{
+    for (uint32_t i = 1; i <= 5000 && MotionProgram_GetStatus().state == MOTION_PROGRAM_PLAYING; ++i)
+        MotionProgram_Tick(now + i);
+    assert(MotionProgram_GetStatus().state != MOTION_PROGRAM_PLAYING);
+}
+
+static void Test_CheckPointCompletion(void)
+{
+    Test_Reset();
+    finishes = 0;
+    finish_result = MOTION_PROGRAM_OK;
+    MotionProgram_Init((MotionProgramIo){.read_joints = Test_ReadJoints, .write_joints = Test_WriteJoints,
+                                         .stop = Test_Hold, .finish_point = Test_FinishPoint});
+    const int16_t shift[AXIS_COUNT] = {100, 0, 0, 0, 0, 0};
+    const int16_t zero[AXIS_COUNT] = {0};
+    assert(MotionProgram_MoveToJoints(shift, 10U, 0) == MOTION_PROGRAM_OK);
+    Test_PlayUntilStopped(0);
+    assert(MotionProgram_GetStatus().state == MOTION_PROGRAM_DONE && finishes == 1 && holds == 0);
+    assert(MotionProgram_MoveToJoints(zero, 20U, 5000) == MOTION_PROGRAM_OK);
+    Test_PlayUntilStopped(5000);
+    assert(MotionProgram_GetStatus().state == MOTION_PROGRAM_DONE && finishes == 1 && holds == 1);
+    assert(MotionProgram_MoveToJoints(shift, 10U, 10000) == MOTION_PROGRAM_OK);
+    MotionProgram_Tick(10010);
+    assert(MotionProgram_Stop() == MOTION_PROGRAM_OK && finishes == 1 && holds == 2);
+    /* A failed confirmation must fault and request the measured-position hold. */
+    finish_result = MOTION_PROGRAM_TIMEOUT;
+    assert(MotionProgram_MoveToJoints(shift, 10U, 15000) == MOTION_PROGRAM_OK);
+    Test_PlayUntilStopped(15000);
+    assert(MotionProgram_GetStatus().state == MOTION_PROGRAM_FAULT && finishes == 2 && holds == 3);
+    assert(MotionProgram_GetStatus().result == MOTION_PROGRAM_TIMEOUT);
+    assert(MotionProgram_Stop() == MOTION_PROGRAM_OK);
+    assert(MotionProgram_MoveToJoints(zero, 10U, 20000) == MOTION_PROGRAM_OK);
+    MotionProgram_Tick(20031);
+    assert(MotionProgram_GetStatus().state == MOTION_PROGRAM_FAULT && finishes == 2 && holds == 5);
+}
+#endif
+
 int main(void)
 {
     Test_UploadAndPlay();
@@ -295,6 +344,9 @@ int main(void)
     Test_LimitGrid();
     Test_CheckPointGuardCrossings();
     Test_ReturnToInitAndMoveJoints();
+#if ARM_BUS_POINT_HOLD
+    Test_CheckPointCompletion();
+#endif
     puts("Consumer A6TR upload / arm / record / hold / replay / return-init / move-joints passed");
     return 0;
 }

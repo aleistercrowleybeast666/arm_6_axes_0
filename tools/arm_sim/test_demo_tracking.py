@@ -1,6 +1,7 @@
 """Small offline regressions. Run with python tools/arm_sim/test_demo_tracking.py."""
 import gc
 import json
+import struct
 from pathlib import Path
 import tempfile
 import tracemalloc
@@ -13,6 +14,23 @@ from demo_tracking import (ArmV14Model, CASES, PROFILES, HOME, encode_cybergear,
 
 
 class DemoTrackingTest(unittest.TestCase):
+    def test_mixed_bus_physical_scales_and_signed_feedback(self):
+        from firmware_loop import decode, feedback
+        commands = np.zeros((5, 6))
+        # Actual payloads, no C structs. J1 is at +4 pi, J2 has negative
+        # rotor position, speed and torque; both use output-side gains.
+        can = struct.pack(">4H", 65535, 0, 65535, 65535)
+        uart = b"\xfe\xee\x12" + struct.pack("<hhiHH", -256, -256, -32768, 5120, 410) + b"\0\0"
+        self.assertEqual(decode(0x01FFFF01, can, uart, commands), (0, 1))
+        np.testing.assert_allclose(commands[:, 0], [4*np.pi, -30., 12., 500., 5.])
+        np.testing.assert_allclose(commands[:, 1], [-2*np.pi/6.33, -2*np.pi/6.33, -6.33,
+                                                     4*6.33**2, 410*6.33**2/1280])
+        packet = feedback(0, 1, *commands[:3])
+        self.assertEqual(struct.unpack(">4H", packet[:8]), (65535, 0, 65535, 300))
+        self.assertEqual(struct.unpack("<hhi", packet[8:]), (-256, -256, -32768))
+        with self.assertRaises(ValueError):
+            decode(0x01FFFF02, can, uart, commands)
+
     def test_repeated_kinematics_does_not_retain_frame_allocations(self):
         model = ArmV14Model()
         q = np.radians(HOME)
