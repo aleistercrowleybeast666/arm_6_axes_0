@@ -70,6 +70,12 @@ typedef struct
     uint16_t foot_force;
 } UnitreeFeedback;
 
+typedef enum
+{
+    UNITREE_ENCODE_OK,
+    UNITREE_ENCODE_INVALID
+} UnitreeEncodeResult;
+
 uint16_t Unitree_CrcCcitt(uint16_t crc, const uint8_t *data, size_t length);
 int32_t Unitree_JointCdegToRotorCounts(int16_t position_cdeg);
 bool Unitree_RotorCountsToJointCdeg(int32_t rotor_counts, int16_t *position_cdeg);
@@ -81,6 +87,10 @@ size_t Unitree_EncodeCommand(uint8_t frame[UNITREE_CMD_BYTES], uint8_t motor_id,
 size_t Unitree_EncodeCommandEx(uint8_t frame[UNITREE_CMD_BYTES], uint8_t motor_id, UnitreeCommand command,
                                int16_t position_cdeg, float torque_ff_out_nm, uint16_t kp_raw,
                                uint16_t kd_raw);
+/* Position mode only. Velocity is measured at the joint, in radians per second. */
+UnitreeEncodeResult Unitree_EncodeMotion(uint8_t frame[UNITREE_CMD_BYTES], uint8_t motor_id,
+                                         int16_t position_cdeg, float velocity_rad_s,
+                                         float torque_ff_out_nm, uint16_t kp_raw, uint16_t kd_raw);
 UnitreeReplyResult Unitree_DecodeFeedback(const uint8_t *frame, size_t length, uint8_t expected_motor_id,
                                           UnitreeFeedback *feedback);
 

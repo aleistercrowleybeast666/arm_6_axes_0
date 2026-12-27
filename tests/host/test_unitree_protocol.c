@@ -1,6 +1,7 @@
 #include "unitree_protocol.h"
 
 #include <assert.h>
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -89,6 +90,24 @@ int main(void)
     memcpy(&kp, cmd + 11, sizeof(kp));
     memcpy(&kd, cmd + 13, sizeof(kd));
     assert(kp == UNITREE_J2_KP_RAW && kd == UNITREE_J2_KD_RAW);
+    assert(cmd[5] == 0U && cmd[6] == 0U);
+    uint8_t motion[UNITREE_CMD_BYTES];
+    assert(Unitree_EncodeMotion(motion, 2U, 10050, 0.0f, -8.524f, kp, kd) == UNITREE_ENCODE_OK);
+    assert(memcmp(motion, cmd, sizeof(cmd)) == 0);
+    for (int sign = -1; sign <= 1; sign += 2)
+    {
+        /* 0.1 output revolutions/s is 162.048 counts/s in the wire field. */
+        assert(Unitree_EncodeMotion(motion, 2U, 10050, sign * 0.62831853f, -8.524f, kp, kd) ==
+               UNITREE_ENCODE_OK);
+        int16_t raw;
+        memcpy(&raw, motion + 5, sizeof(raw));
+        assert(raw == sign * 162);
+        assert(Unitree_CrcCcitt(0, motion, 15) == (uint16_t)(motion[15] + 256U * motion[16]));
+    }
+    assert(Unitree_EncodeMotion(motion, 2U, 0, NAN, 0, kp, kd) == UNITREE_ENCODE_INVALID);
+    assert(Unitree_EncodeMotion(motion, 2U, 0, 200, 0, kp, kd) == UNITREE_ENCODE_INVALID);
+    assert(Unitree_EncodeMotion(motion, 2U, 0, 0, INFINITY, kp, kd) == UNITREE_ENCODE_INVALID);
+    assert(Unitree_EncodeMotion(motion, 15U, 0, 0, 0, kp, kd) == UNITREE_ENCODE_INVALID);
 
     /* Verify feedback decoding and fault/CRC/ID/range rejections. */
     uint8_t fbk[UNITREE_FBK_BYTES];

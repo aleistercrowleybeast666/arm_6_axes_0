@@ -34,6 +34,9 @@ static bool point_move_active;
 static RobotTrajectory point_trajectory;
 static TrackSample point_goal;
 static uint32_t point_duration_ms;
+#if ARM_BUS_VELOCITY_FF
+static bool point_velocity_enabled;
+#endif
 
 static bool Program_CanReplace(void)
 {
@@ -196,6 +199,9 @@ static MotionProgramResult Program_StartPointTrajectory(const JointVec6f *target
         return Program_Fault(result);
 
     point_trajectory = traj;
+#if ARM_BUS_VELOCITY_FF
+    point_velocity_enabled = false;
+#endif
     point_goal = quantized_goal;
     point_duration_ms = (uint32_t)lroundf(traj.duration_s * 1000.0f);
     if (point_duration_ms == 0U)
@@ -353,7 +359,13 @@ MotionProgramResult MotionProgram_MoveToJoints(const int16_t target_cdeg[AXIS_CO
         scaled.velocity_rad_s.q[i] *= scale;
         scaled.acceleration_rad_s2.q[i] *= scale;
     }
-    return Program_StartPointTrajectory(&target_rad, &scaled, MOTION_POINT_MOVE_MIN_DURATION_S, now_ms);
+    MotionProgramResult result = Program_StartPointTrajectory(&target_rad, &scaled,
+                                                               MOTION_POINT_MOVE_MIN_DURATION_S, now_ms);
+#if ARM_BUS_VELOCITY_FF
+    if (result == MOTION_PROGRAM_OK)
+        point_velocity_enabled = speed_pct == 10U;
+#endif
+    return result;
 }
 
 MotionProgramResult MotionProgram_ReadCurrentJoints(int16_t q_cdeg[AXIS_COUNT])
@@ -516,6 +528,15 @@ static void Program_UpdatePlayback(const TrackSample *actual, uint32_t now_ms)
             (void)Program_Fault(MOTION_PROGRAM_LIMIT);
             return;
         }
+#if ARM_BUS_VELOCITY_FF
+        if (point_velocity_enabled && program_io.write_motion)
+        {
+            MotionProgramResult sent = program_io.write_motion(last_target.q_cdeg, target.dq_rad_s.q);
+            if (sent != MOTION_PROGRAM_OK)
+                (void)Program_Fault(sent);
+            return;
+        }
+#endif
     }
     else
     {

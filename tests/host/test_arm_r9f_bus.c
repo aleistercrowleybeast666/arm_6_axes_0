@@ -16,6 +16,7 @@ static uint8_t cg_mode[AXIS_COUNT];
 static float cg_pos_rad[AXIS_COUNT];
 static float cg_last_tau[AXIS_COUNT];
 static float cg_last_kp[AXIS_COUNT];
+static float last_velocity_rad_s[AXIS_COUNT];
 static uint8_t u_mode[AXIS_COUNT];
 static int32_t u_pos_counts[AXIS_COUNT];
 static int16_t u_last_tor_raw[AXIS_COUNT];
@@ -102,6 +103,7 @@ int HAL_FDCAN_AddMessageToTxFifoQ(FDCAN_HandleTypeDef *bus, const FDCAN_TxHeader
     {
         cg_mode[axis] = 2U;
         cg_last_tau[axis] = Unmap(meta, -12.0f, 12.0f);
+        last_velocity_rad_s[axis] = Unmap(ReadBe16(data + 2), -30.0f, 30.0f);
         float pos_des = Unmap(ReadBe16(data), -4.0f * ROBOT_PI, 4.0f * ROBOT_PI);
         float kp = Unmap(ReadBe16(data + 4), 0.0f, 500.0f);
         cg_last_kp[axis] = kp;
@@ -141,6 +143,9 @@ Rs485BusStatus Rs485Bus_StartExchange(const uint8_t *tx_data, size_t tx_len, siz
     unsigned axis = (unsigned)(id - 1U);
 
     memcpy(&u_last_tor_raw[axis], tx_data + 3, sizeof(int16_t));
+    int16_t raw_velocity;
+    memcpy(&raw_velocity, tx_data + 5, sizeof(raw_velocity));
+    last_velocity_rad_s[axis] = (float)raw_velocity * (2.0f * ROBOT_PI) / (256.0f * 6.33f);
     memcpy(&u_last_kp_raw[axis], tx_data + 11, sizeof(uint16_t));
     if (cmd_mode == UNITREE_MODE_FOC)
     {
@@ -188,6 +193,61 @@ static void PollFor(unsigned ms)
     while (HAL_GetTick() - start < ms)
         MoteusBus_Poll();
 }
+
+static void Test_CheckZeroVelocity(void)
+{
+    for (unsigned i = 0; i < AXIS_COUNT; ++i)
+        assert(fabsf(last_velocity_rad_s[i]) < 0.001f);
+}
+
+#if ARM_BUS_VELOCITY_FF
+static void Test_CheckVelocityReference(MotionProgramIo io, const int16_t home[AXIS_COUNT])
+{
+    float speed[AXIS_COUNT] = {0.11f, -0.14f, 0.17f, -0.20f, 0.21f, -0.23f};
+    assert(io.write_motion && io.write_motion(home, speed) == MOTION_PROGRAM_OK);
+    PollFor(5);
+    for (unsigned i = 0; i < AXIS_COUNT; ++i)
+        assert(fabsf(last_velocity_rad_s[i] - speed[i]) < 0.002f);
+    PollFor(12);
+    Test_CheckZeroVelocity();
+    speed[AXIS_J2] = 0.181f;
+    assert(io.write_motion(home, speed) == MOTION_PROGRAM_LIMIT);
+    speed[AXIS_J2] = NAN;
+    assert(io.write_motion(home, speed) == MOTION_PROGRAM_LIMIT);
+    speed[AXIS_J2] = -0.14f;
+    assert(io.write_motion(home, speed) == MOTION_PROGRAM_OK);
+    assert(io.write_joints(home) == MOTION_PROGRAM_OK);
+    PollFor(5);
+    Test_CheckZeroVelocity();
+    assert(io.write_motion(home, speed) == MOTION_PROGRAM_OK);
+    assert(io.stop() == MOTION_PROGRAM_OK);
+    assert(io.write_motion(home, speed) == MOTION_PROGRAM_NOT_READY);
+    PollFor(6);
+    Test_CheckZeroVelocity();
+
+    MotionProgram_Init(io);
+    const int16_t shift[AXIS_COUNT] = {200, 3300, 7700, -200, -1800, -200};
+    for (unsigned pct = 10; pct <= 20; pct += 10)
+    {
+        const int16_t *goal = pct == 10 ? shift : home;
+        assert(MotionProgram_MoveToJoints(goal, pct, HAL_GetTick()) == MOTION_PROGRAM_OK);
+        bool moving[AXIS_COUNT] = {false};
+        uint32_t start = HAL_GetTick();
+        while (MotionProgram_GetStatus().state == MOTION_PROGRAM_PLAYING)
+        {
+            MoteusBus_Poll();
+            MotionProgram_Tick(HAL_GetTick());
+            assert(HAL_GetTick() - start < 2500);
+            for (unsigned i = 0; i < AXIS_COUNT; ++i)
+                moving[i] |= fabsf(last_velocity_rad_s[i]) > 0.01f;
+        }
+        assert(MotionProgram_GetStatus().state == MOTION_PROGRAM_DONE);
+        for (unsigned i = 0; i < AXIS_COUNT; ++i)
+            assert(moving[i] == (pct == 10));
+        Test_CheckZeroVelocity();
+    }
+}
+#endif
 
 static void Test_CheckEncoderOffsets(void)
 {
@@ -266,6 +326,9 @@ int main(int argc, char **argv)
     {
         assert(!MoteusBus_CanExecute() && !MoteusBus_CanTeach());
         assert(!io.write_joints && !io.start_teach && !io.stop);
+#if ARM_BUS_VELOCITY_FF
+        assert(!io.write_motion);
+#endif
         assert(cg_mode[AXIS_J1] == 0U && u_mode[AXIS_J2] == UNITREE_MODE_STOP);
         inject_fault_j3 = true;
         PollFor(40);
@@ -288,6 +351,10 @@ int main(int argc, char **argv)
     /* Verify CyberGear J4 received tuned Kp and gravity FF (~ -0.69 Nm). */
     assert(fabsf(cg_last_kp[AXIS_J4] - 16.0f) < 0.2f);
     assert(cg_last_tau[AXIS_J4] < -0.50f && cg_last_tau[AXIS_J4] > -0.90f);
+    Test_CheckZeroVelocity();
+#if ARM_BUS_VELOCITY_FF
+    Test_CheckVelocityReference(io, home);
+#endif
 
     /* Verify gravity-compensated compliant teach mode (Kp=0, ~85% gravity FF). */
     assert(io.stop() == MOTION_PROGRAM_OK);
@@ -295,6 +362,7 @@ int main(int argc, char **argv)
     PollFor(20);
     assert(u_last_kp_raw[AXIS_J2] == 0U && u_last_tor_raw[AXIS_J2] < -170);
     assert(cg_last_kp[AXIS_J4] == 0.0f && cg_last_tau[AXIS_J4] < -0.45f);
+    Test_CheckZeroVelocity();
 
     /* Verify J3 drive fault latches lost_control and disables execution. */
     inject_fault_j3 = true;

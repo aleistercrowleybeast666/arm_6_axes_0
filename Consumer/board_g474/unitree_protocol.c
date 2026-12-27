@@ -13,6 +13,7 @@
  *   output_1e5_tps = raw_speed / (256 * 6.33) * 100000 = raw_speed * 78125 / 1266 */
 #define UNITREE_VEL_SCALE_NUM 78125LL
 #define UNITREE_VEL_SCALE_DEN 1266LL
+#define UNITREE_SPEED_PER_JOINT_RAD_S (256.0f * UNITREE_GEAR_RATIO_F / 6.28318530718f)
 
 #define UNITREE_TORQUE_RAW_PER_ROTOR_NM 256.0f
 #define UNITREE_CRC_SEED 0x0000U
@@ -194,6 +195,23 @@ size_t Unitree_EncodeCommandEx(uint8_t frame[UNITREE_CMD_BYTES], uint8_t motor_i
     uint16_t crc = Unitree_CrcCcitt(UNITREE_CRC_SEED, frame, UNITREE_CMD_BYTES - 2U);
     Unitree_WriteU16(frame + 15, crc);
     return UNITREE_CMD_BYTES;
+}
+
+UnitreeEncodeResult Unitree_EncodeMotion(uint8_t frame[UNITREE_CMD_BYTES], uint8_t motor_id,
+                                         int16_t position_cdeg, float velocity_rad_s,
+                                         float torque_ff_out_nm, uint16_t kp_raw, uint16_t kd_raw)
+{
+    float raw = velocity_rad_s * UNITREE_SPEED_PER_JOINT_RAD_S;
+    if (!isfinite(raw) || raw < INT16_MIN || raw > INT16_MAX || !isfinite(torque_ff_out_nm))
+        return UNITREE_ENCODE_INVALID;
+    /* Keep the released position/teach/idle encoder byte-for-byte independent
+     * of the experiment. Only the experimental motion path patches speed. */
+    if (Unitree_EncodeCommandEx(frame, motor_id, UNITREE_CMD_POSITION, position_cdeg,
+                                torque_ff_out_nm, kp_raw, kd_raw) != UNITREE_CMD_BYTES)
+        return UNITREE_ENCODE_INVALID;
+    Unitree_WriteS16(frame + 5, (int16_t)lroundf(raw));
+    Unitree_WriteU16(frame + 15, Unitree_CrcCcitt(UNITREE_CRC_SEED, frame, UNITREE_CMD_BYTES - 2U));
+    return UNITREE_ENCODE_OK;
 }
 
 size_t Unitree_EncodeCommand(uint8_t frame[UNITREE_CMD_BYTES], uint8_t motor_id, UnitreeCommand command,

@@ -3,6 +3,7 @@
 #include "cybergear_protocol.h"
 #include "robot_dynamics.h"
 #include "robot_geometry.h"
+#include "robot_limits.h"
 #include "rs485_bus.h"
 #include "stm32g4xx_hal.h"
 #include "unitree_protocol.h"
@@ -89,6 +90,12 @@ static FDCAN_HandleTypeDef can_bus;
 static ArmAxisNode nodes[AXIS_COUNT];
 static int32_t zero_offset_cdeg[AXIS_COUNT];
 static int16_t target_joint_cdeg[AXIS_COUNT];
+#if ARM_BUS_VELOCITY_FF
+/* One complete CAN rotation takes 4 ms. Do not retransmit stale velocities. */
+#define ARM_VELOCITY_VALID_MS 6U
+static float target_velocity_rad_s[AXIS_COUNT];
+static uint32_t velocity_updated_ms;
+#endif
 static float gravity_ff_nm[AXIS_COUNT];
 static float integral_trim_nm[AXIS_COUNT];
 static ArmBusMode mode;
@@ -231,6 +238,9 @@ bool MoteusBus_CanTeach(void)
 
 static void ArmBus_ResetMode(ArmBusMode new_mode)
 {
+#if ARM_BUS_VELOCITY_FF
+    memset(target_velocity_rad_s, 0, sizeof(target_velocity_rad_s));
+#endif
     (void)HAL_FDCAN_AbortTxRequest(&can_bus, FDCAN_TX_BUFFER0 | FDCAN_TX_BUFFER1 | FDCAN_TX_BUFFER2);
     Rs485Bus_Abort();
     rs485_pending_axis = AXIS_COUNT;
@@ -390,6 +400,15 @@ static void ArmBus_ReceiveRs485(void)
     node->last_reply_ms = HAL_GetTick();
 }
 
+#if ARM_BUS_VELOCITY_FF
+static float ArmBus_GetTargetVelocity(unsigned axis)
+{
+    if (mode != BUS_PLAY || last_send_ms - velocity_updated_ms > ARM_VELOCITY_VALID_MS)
+        return 0.0f;
+    return target_velocity_rad_s[axis];
+}
+#endif
+
 static void ArmBus_SendCan(unsigned axis)
 {
     uint8_t motor_id = ArmBus_MotorId(axis);
@@ -409,7 +428,11 @@ static void ArmBus_SendCan(unsigned axis)
         int32_t motor_cdeg = target_joint_cdeg[axis] + zero_offset_cdeg[axis];
         CyberGearCommand cmd = {
             .position_rad = ArmBus_CdegToRad(motor_cdeg),
+#if ARM_BUS_VELOCITY_FF
+            .velocity_rad_s = ArmBus_GetTargetVelocity(axis),
+#else
             .velocity_rad_s = 0.0f,
+#endif
             .torque_nm = ArmBus_GetFeedforwardNm(axis),
             .kp = (mode == BUS_TEACH) ? 0.0f : cg_kp_tuned[axis],
             .kd = (mode == BUS_TEACH) ? ARM_CYBERGEAR_TEACH_KD : cg_kd_tuned[axis],
@@ -466,7 +489,19 @@ static void ArmBus_SendRs485(unsigned axis)
     }
 
     uint8_t frame[UNITREE_CMD_BYTES];
-    size_t tx_len = Unitree_EncodeCommandEx(frame, ArmBus_MotorId(axis), cmd, motor_cdeg, ff_nm, kp_raw, kd_raw);
+    size_t tx_len;
+#if ARM_BUS_VELOCITY_FF
+    if (cmd == UNITREE_CMD_POSITION && mode == BUS_PLAY)
+    {
+        UnitreeEncodeResult encoded = Unitree_EncodeMotion(frame, ArmBus_MotorId(axis), motor_cdeg,
+                                                          ArmBus_GetTargetVelocity(axis), ff_nm, kp_raw, kd_raw);
+        if (encoded != UNITREE_ENCODE_OK)
+            return;
+        tx_len = UNITREE_CMD_BYTES;
+    }
+    else
+#endif
+        tx_len = Unitree_EncodeCommandEx(frame, ArmBus_MotorId(axis), cmd, motor_cdeg, ff_nm, kp_raw, kd_raw);
     if (tx_len == UNITREE_CMD_BYTES && Rs485Bus_StartExchange(frame, tx_len, UNITREE_FBK_BYTES) == RS485_BUS_OK)
         rs485_pending_axis = (uint8_t)axis;
 }
@@ -541,6 +576,9 @@ static MotionProgramResult ArmBus_ConfirmMode(ArmBusMode expected)
 
 static MotionProgramResult ArmBus_WriteJoints(const int16_t q_cdeg[AXIS_COUNT])
 {
+#if ARM_BUS_VELOCITY_FF
+    memset(target_velocity_rad_s, 0, sizeof(target_velocity_rad_s));
+#endif
     if (!q_cdeg || !MoteusBus_CanExecute() || mode == BUS_TEACH)
         return MOTION_PROGRAM_NOT_READY;
     if (!ArmBus_IsTargetRepresentable(q_cdeg))
@@ -551,6 +589,30 @@ static MotionProgramResult ArmBus_WriteJoints(const int16_t q_cdeg[AXIS_COUNT])
     ArmBus_ResetMode(BUS_PLAY);
     return ArmBus_ConfirmMode(BUS_PLAY);
 }
+
+#if ARM_BUS_VELOCITY_FF
+static MotionProgramResult ArmBus_WriteMotion(const int16_t q_cdeg[AXIS_COUNT], const float dq_rad_s[AXIS_COUNT])
+{
+    /* Enter BUS_PLAY at zero velocity via ArmBus_WriteJoints first. Only the
+     * trajectory generator can supply the in-flight derivative. */
+    RobotDynamicLimits limits;
+    memset(target_velocity_rad_s, 0, sizeof(target_velocity_rad_s));
+    if (mode != BUS_PLAY || !dq_rad_s || RobotLimits_GetDynamicDefaults(&limits) != ARM_OK)
+        return MOTION_PROGRAM_NOT_READY;
+    for (unsigned axis = 0; axis < AXIS_COUNT; ++axis)
+    {
+        if (!isfinite(dq_rad_s[axis]) ||
+            fabsf(dq_rad_s[axis]) > limits.velocity_rad_s.q[axis] * 0.1f + 1.0e-6f)
+            return MOTION_PROGRAM_LIMIT;
+    }
+    MotionProgramResult result = ArmBus_WriteJoints(q_cdeg);
+    if (result != MOTION_PROGRAM_OK)
+        return result;
+    memcpy(target_velocity_rad_s, dq_rad_s, sizeof(target_velocity_rad_s));
+    velocity_updated_ms = HAL_GetTick();
+    return MOTION_PROGRAM_OK;
+}
+#endif
 
 static MotionProgramResult ArmBus_StartTeach(void)
 {
@@ -587,6 +649,9 @@ MotionProgramIo MoteusBus_GetIo(void)
                              .can_encode_target = ArmBus_IsTargetRepresentable,
                              .start_teach = ArmBus_StartTeach,
                              .write_joints = ArmBus_WriteJoints,
+#if ARM_BUS_VELOCITY_FF
+                             .write_motion = ArmBus_WriteMotion,
+#endif
                              .stop = ArmBus_Stop,
                              .service = MoteusBus_Poll,
                              .get_tick_ms = HAL_GetTick};

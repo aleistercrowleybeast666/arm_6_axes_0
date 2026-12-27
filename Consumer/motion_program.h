@@ -8,6 +8,9 @@
 #define MOTION_PROGRAM_TEACH_PERIOD_MS 40U
 #define MOTION_PROGRAM_SPEED_MIN_PCT 10U
 #define MOTION_PROGRAM_SPEED_MAX_PCT 100U
+#ifndef ARM_BUS_VELOCITY_FF
+#define ARM_BUS_VELOCITY_FF 0
+#endif
 
 typedef enum
 {
@@ -54,6 +57,11 @@ typedef struct
     uint32_t (*get_tick_ms)(void);
     /* Optional, side-effect-free preflight using this boot's encoder offsets. */
     bool (*can_encode_target)(const int16_t q_cdeg[AXIS_COUNT]);
+#if ARM_BUS_VELOCITY_FF
+    /* Optional experimental 10% point-move velocity reference. Holding,
+     * recorded tracks and direct writes always use write_joints instead. */
+    MotionProgramResult (*write_motion)(const int16_t q_cdeg[AXIS_COUNT], const float dq_rad_s[AXIS_COUNT]);
+#endif
 } MotionProgramIo;
 
 typedef struct
