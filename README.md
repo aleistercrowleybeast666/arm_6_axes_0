@@ -1,4 +1,4 @@
-> **当前样机 Arm-R9F · SRA 1.4** 使用 STM32G474RET6 + ESP32-S3、四轴 CyberGear 经典 CAN 和两轴宇树 GO-M8010-6 RS-485。先看[开发交接](docs/ARM_R9F_HANDOFF.md)、[无线与产品方案](docs/ARM_R9F_WIRELESS_DESIGN.md)、[Windows / Android 蓝牙控制台](docs/ARM_R9F_BLE.md)、[首次安装](docs/CONSUMER_G474_QUICKSTART.md)和[板级接线](hardware/docs/CONSUMER_G474.md)。当前仍在台架联调阶段，未完成整机验收。
+> **当前样机 Arm-R9F · SRA 1.4** 使用 STM32G474RET6 + ESP32-S3、四轴 CyberGear 经典 CAN 和两轴宇树 GO-M8010-6 RS-485。样机无抱闸，前趴定位启动。先看[开发交接](docs/ARM_R9F_HANDOFF.md)、[蓝牙动作链与三维预演](docs/ARM_R9F_BLE.md)、[跟踪精度与固件闭环仿真](docs/ARM_R9F_TRACKING.md)、[首次安装](docs/CONSUMER_G474_QUICKSTART.md)、[板级接线](hardware/docs/CONSUMER_G474.md)和[无线方案](docs/ARM_R9F_WIRELESS_DESIGN.md)。当前仍在台架联调阶段，未完成整机验收。
 
 > `release/consumer/` 是 12 月 3 日的历史包（模型 `6683cdeb`）。请勿与本工作树的模型 `4425ba64`、固件和动作混用。以下 F407、触屏及单轴说明归档保留。
 

@@ -37,6 +37,9 @@ python Wireless/esp32s3/wireless_flash.py flash esp32 build/wireless-g4/linqiao_
 cmake --preset consumer-g474
 cmake --build --preset consumer-g474 --target consumer_g474_bootloader consumer_g474_no_j3 consumer_g474
 
+# 可选的速度前馈对照镜像，独立构建。使用动作链不需要此镜像。
+cmake --build --preset consumer-g474 --target consumer_g474_velocity
+
 # 运行全部主机单元测试（含 GO-M8010-6 协议、混合六轴总线与 STM32 OTA 链路测试）
 cmake --preset host
 cmake --build --preset host
@@ -47,6 +50,8 @@ Push-Location Wireless/esp32s3
 idf.py -B ../../build/wireless-g4 -D IDF_TARGET=esp32s3 build
 Pop-Location
 ```
+
+**动作链版本配对**　使用报告 `chain=1` 的 ESP32-S3 程序和本版本 G474 运行程序。旧 G474 能接收点位命令，但正常到位时可能把瞬时偏差锁为新目标，在停留中越过 1° 后取消后续段。新版运行程序只在 10% 的 `MOVE_JOINTS` 正常完成时保留已经下发的目标。主动停止和异常仍按反馈请求保持。试验程序另启用轨迹速度前馈，两份应用共用同一地址，只能选一份。先看[固件闭环对照](ARM_R9F_TRACKING.md)。两份应用均未通过实机验收。
 
 上机前请确认：J2/J3 宇树 GO-M8010-6 的 RS-485 电机 ID 已设为 `2` 和 `3`，总线端点按需拨通 `SW3` 120 Ω 终端电阻，电机与主控在电源配电点共地；整机实体急停与重力轴机械支撑由独立硬件保证。
 
